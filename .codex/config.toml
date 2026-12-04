@@ -1,0 +1,19 @@
+default_permissions = "secure-workspace"
+approval_policy = "never"
+
+[permissions.secure-workspace]
+extends = ":workspace"
+
+[permissions.secure-workspace.filesystem]
+glob_scan_max_depth = 5
+
+[permissions.secure-workspace.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.development" = "deny"
+"**/.env.production" = "deny"
+"**/.env.test" = "deny"
+"**/.env.*.local" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/secrets/**" = "deny"
