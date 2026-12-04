@@ -50,7 +50,7 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
     expect(provider).toMatchObject({
       name: "openai",
       model: "gpt-6-luna",
-      settings: { reasoningEffort: "medium", imageDetail: "high" },
+      settings: { reasoningEffort: "low", imageDetail: "high" },
     });
     expect(await judgeOutfit(theme, outfit, { provider })).toMatchObject({
       ok: true,
@@ -68,7 +68,7 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
     const body = JSON.parse(String(request?.body));
     expect(body).toMatchObject({
       model: "gpt-6-luna",
-      reasoning: { effort: "medium" },
+      reasoning: { effort: "low" },
       max_output_tokens: 16_000,
       text: { format: {
         type: "json_schema",
@@ -101,9 +101,9 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
 
   it.each([
     [" gpt-custom-test ", " minimal ", " auto ", "gpt-custom-test", "minimal", "auto"],
-    ["", "low", "low", "gpt-6-luna", "low", "low"],
-    ["  ", "  ", "  ", "gpt-6-luna", "medium", "high"],
-    ["", "", "", "gpt-6-luna", "medium", "high"],
+    ["", "medium", "low", "gpt-6-luna", "medium", "low"],
+    ["  ", "  ", "  ", "gpt-6-luna", "low", "high"],
+    ["", "", "", "gpt-6-luna", "low", "high"],
   ])("reads model '%s', effort '%s', and image detail '%s'", async (
     modelEnv, effortEnv, detailEnv, model, reasoningEffort, imageDetail,
   ) => {
