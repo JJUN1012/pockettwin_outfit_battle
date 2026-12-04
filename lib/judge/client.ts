@@ -4,15 +4,16 @@ import { readOutfitImage } from "./image";
 import { buildJudgePrompt } from "./prompt";
 import { createAnthropicProvider } from "./providers/anthropic";
 import { createGeminiProvider } from "./providers/gemini";
+import { createMockProvider } from "./providers/mock";
 import { createOpenAIProvider } from "./providers/openai";
 import { ProviderApiError, type JudgeImage, type JudgeProvider, type ProviderResponse } from "./providers/types";
 import type { OutfitScore } from "./schema";
 import { JudgeValidationError, parseJudgeResponse, type ValidationStage } from "./score";
 
-type JudgeFailure = {
+type JudgeFailure = { retryable: boolean } & ({
   stage: ValidationStage | "image" | "refusal";
   message: string;
-} | { stage: "api"; message: string; status?: number; detail: string };
+} | { stage: "api"; message: string; status?: number; detail: string });
 
 // Model responses that break the rules and transient API failures are retried separately.
 const INVALID_RESPONSE_RETRIES = 2;
@@ -41,18 +42,21 @@ export function createJudgeProvider(): JudgeProvider {
       return createAnthropicProvider();
     case "openai":
       return createOpenAIProvider();
+    case "mock":
+      return createMockProvider();
     default:
-      throw new Error("JUDGE_PROVIDER must be gemini, anthropic, or openai.");
+      throw new Error("JUDGE_PROVIDER must be gemini, anthropic, openai, or mock.");
   }
 }
 
 export async function judgeOutfit(
   theme: Theme,
   outfit: Outfit,
-  { provider = createJudgeProvider(), retry = true, sleep = wait }: {
+  { provider = createJudgeProvider(), retry = true, sleep = wait, random }: {
     provider?: JudgeProvider;
     retry?: boolean;
     sleep?: typeof wait;
+    random?: () => number;
   } = {},
 ): Promise<JudgeResult> {
   const attempts: JudgeAttempt[] = [];
@@ -62,7 +66,11 @@ export async function judgeOutfit(
     const { mediaType, base64 } = await readOutfitImage(outfit.imageRef);
     image = { mediaType, base64 };
   } catch {
-    return { ...result, ok: false, error: { stage: "image", message: "Could not read a PNG or JPEG outfit image." } };
+    return {
+      ...result,
+      ok: false,
+      error: { stage: "image", message: "Could not read a PNG or JPEG outfit image.", retryable: false },
+    };
   }
 
   const prompt = buildJudgePrompt(theme, outfit);
@@ -72,10 +80,16 @@ export async function judgeOutfit(
     const start = performance.now();
     let response: ProviderResponse;
     try {
-      response = await provider.call({ image, prompt });
+      response = await provider.call({ image, prompt, outfitId: outfit.outfitId });
     } catch (cause) {
       if (!(cause instanceof ProviderApiError)) throw cause;
-      const error: JudgeFailure = { stage: "api", message: cause.message, status: cause.status, detail: cause.detail };
+      const error: JudgeFailure = {
+        stage: "api",
+        message: cause.message,
+        status: cause.status,
+        detail: cause.detail,
+        retryable: cause.transient,
+      };
       attempts.push({ valid: false, error, durationMs: performance.now() - start });
       if (cause.transient && apiRetriesRemaining-- > 0) {
         await sleep(API_RETRY_BASE_DELAY_MS * 2 ** apiRetry++);
@@ -87,17 +101,17 @@ export async function judgeOutfit(
     const durationMs = performance.now() - start;
     const { stopReason, text, usage } = response;
     if (stopReason === "refusal") {
-      const error: JudgeFailure = { stage: "refusal", message: "Model declined to judge this image." };
+      const error: JudgeFailure = { stage: "refusal", message: "Model declined to judge this image.", retryable: true };
       attempts.push({ valid: false, error, durationMs, usage });
       return { ...result, ok: false, error };
     }
     try {
-      const score = parseJudgeResponse({ stop_reason: stopReason, text }, outfit.outfitId);
+      const score = parseJudgeResponse({ stop_reason: stopReason, text }, outfit.outfitId, { random });
       attempts.push({ valid: true, total: score.total, durationMs, usage });
       return { ...result, ok: true, score };
     } catch (cause) {
       if (!(cause instanceof JudgeValidationError)) throw cause;
-      const error: JudgeFailure = { stage: cause.stage, message: cause.message };
+      const error: JudgeFailure = { stage: cause.stage, message: cause.message, retryable: true };
       attempts.push({ valid: false, error, durationMs, usage });
       if (invalidRetriesRemaining-- <= 0) return { ...result, ok: false, error };
     }

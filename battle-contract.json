@@ -50,70 +50,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-01",
-        "themeReference": 44,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 44,
-            "individualScore": 42,
-            "score": 86
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": -2,
-            "commonScore": 42,
-            "individualScore": 33,
-            "score": 75
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": 1,
-            "commonScore": 45,
-            "individualScore": 38,
-            "score": 83
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 3,
-            "commonScore": 47,
-            "individualScore": 43,
-            "score": 90
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 0,
-            "commonScore": 44,
-            "individualScore": 37,
-            "score": 81
-          }
-        ],
-        "total": 415
+        "scores": {
+          "theme": 44,
+          "artist": 33,
+          "design": 38,
+          "story": 43,
+          "impact": 37
+        }
       }
     },
     {
@@ -153,70 +123,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-02",
-        "themeReference": 40,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 40,
-            "individualScore": 38,
-            "score": 78
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": -3,
-            "commonScore": 37,
-            "individualScore": 28,
-            "score": 65
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": 0,
-            "commonScore": 40,
-            "individualScore": 33,
-            "score": 73
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 2,
-            "commonScore": 42,
-            "individualScore": 39,
-            "score": 81
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": -1,
-            "commonScore": 39,
-            "individualScore": 27,
-            "score": 66
-          }
-        ],
-        "total": 363
+        "scores": {
+          "theme": 40,
+          "artist": 28,
+          "design": 33,
+          "story": 39,
+          "impact": 27
+        }
       }
     },
     {
@@ -256,70 +196,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-03",
-        "themeReference": 47,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 47,
-            "individualScore": 44,
-            "score": 91
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": 2,
-            "commonScore": 49,
-            "individualScore": 45,
-            "score": 94
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": -1,
-            "commonScore": 46,
-            "individualScore": 38,
-            "score": 84
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 4,
-            "commonScore": 50,
-            "individualScore": 44,
-            "score": 94
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 1,
-            "commonScore": 48,
-            "individualScore": 39,
-            "score": 87
-          }
-        ],
-        "total": 450
+        "scores": {
+          "theme": 47,
+          "artist": 45,
+          "design": 38,
+          "story": 44,
+          "impact": 39
+        }
       }
     },
     {
@@ -359,70 +269,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-04",
-        "themeReference": 34,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 34,
-            "individualScore": 33,
-            "score": 67
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": 3,
-            "commonScore": 37,
-            "individualScore": 39,
-            "score": 76
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": 1,
-            "commonScore": 35,
-            "individualScore": 34,
-            "score": 69
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 2,
-            "commonScore": 36,
-            "individualScore": 38,
-            "score": 74
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 0,
-            "commonScore": 34,
-            "individualScore": 33,
-            "score": 67
-          }
-        ],
-        "total": 353
+        "scores": {
+          "theme": 34,
+          "artist": 39,
+          "design": 34,
+          "story": 38,
+          "impact": 33
+        }
       }
     },
     {
@@ -462,70 +342,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-05",
-        "themeReference": 39,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 39,
-            "individualScore": 37,
-            "score": 76
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": 1,
-            "commonScore": 40,
-            "individualScore": 39,
-            "score": 79
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": -2,
-            "commonScore": 37,
-            "individualScore": 32,
-            "score": 69
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 5,
-            "commonScore": 44,
-            "individualScore": 45,
-            "score": 89
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 0,
-            "commonScore": 39,
-            "individualScore": 35,
-            "score": 74
-          }
-        ],
-        "total": 387
+        "scores": {
+          "theme": 39,
+          "artist": 39,
+          "design": 32,
+          "story": 45,
+          "impact": 35
+        }
       }
     },
     {
@@ -565,70 +415,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-06",
-        "themeReference": 29,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 29,
-            "individualScore": 28,
-            "score": 57
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": 4,
-            "commonScore": 33,
-            "individualScore": 39,
-            "score": 72
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": 2,
-            "commonScore": 31,
-            "individualScore": 34,
-            "score": 65
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 1,
-            "commonScore": 30,
-            "individualScore": 33,
-            "score": 63
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 3,
-            "commonScore": 32,
-            "individualScore": 34,
-            "score": 66
-          }
-        ],
-        "total": 323
+        "scores": {
+          "theme": 29,
+          "artist": 39,
+          "design": 34,
+          "story": 33,
+          "impact": 34
+        }
       }
     },
     {
@@ -668,70 +488,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-07",
-        "themeReference": 39,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 39,
-            "individualScore": 38,
-            "score": 77
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": -1,
-            "commonScore": 38,
-            "individualScore": 34,
-            "score": 72
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": 1,
-            "commonScore": 40,
-            "individualScore": 39,
-            "score": 79
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 1,
-            "commonScore": 40,
-            "individualScore": 39,
-            "score": 79
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 2,
-            "commonScore": 41,
-            "individualScore": 39,
-            "score": 80
-          }
-        ],
-        "total": 387
+        "scores": {
+          "theme": 39,
+          "artist": 34,
+          "design": 39,
+          "story": 39,
+          "impact": 39
+        }
       }
     },
     {
@@ -771,70 +561,40 @@
           }
         ],
         "scoring": {
-          "themeReference": [
-            0,
-            50
-          ],
-          "themeAdjustment": {
-            "theme": [
-              0,
-              0
+          "scores": {
+            "judges": [
+              "theme",
+              "artist",
+              "design",
+              "story",
+              "impact"
             ],
-            "others": [
-              -5,
-              5
-            ]
+            "minimum": 0,
+            "maximum": 50,
+            "type": "integer"
           },
-          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
-          "individualScore": [
-            0,
-            50
-          ],
-          "score": "commonScore + individualScore (0~100)",
-          "total": "sum of 5 scores (0~500)"
+          "serverCalculation": {
+            "themeReference": "scores.theme",
+            "themeAdjustment": {
+              "theme": "random integer from -1 to +1 (inclusive)",
+              "others": 0
+            },
+            "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
+            "individualScore": "scores[judgeId]",
+            "score": "commonScore + individualScore (0~100)",
+            "total": "sum of 5 scores (0~500)"
+          }
         }
       },
       "output": {
         "outfitId": "outfit-08",
-        "themeReference": 48,
-        "reviews": [
-          {
-            "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 48,
-            "individualScore": 45,
-            "score": 93
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": 3,
-            "commonScore": 50,
-            "individualScore": 44,
-            "score": 94
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": 0,
-            "commonScore": 48,
-            "individualScore": 38,
-            "score": 86
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 5,
-            "commonScore": 50,
-            "individualScore": 45,
-            "score": 95
-          },
-          {
-            "judgeId": "impact",
-            "themeAdjustment": 4,
-            "commonScore": 50,
-            "individualScore": 44,
-            "score": 94
-          }
-        ],
-        "total": 462
+        "scores": {
+          "theme": 48,
+          "artist": 44,
+          "design": 38,
+          "story": 45,
+          "impact": 44
+        }
       }
     }
   ],
@@ -850,17 +610,17 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 48,
-            "individualScore": 45,
-            "score": 93
+            "themeAdjustment": 1,
+            "commonScore": 49,
+            "individualScore": 48,
+            "score": 97
           },
           {
             "judgeId": "artist",
-            "themeAdjustment": 3,
-            "commonScore": 50,
+            "themeAdjustment": 0,
+            "commonScore": 48,
             "individualScore": 44,
-            "score": 94
+            "score": 92
           },
           {
             "judgeId": "design",
@@ -871,20 +631,20 @@
           },
           {
             "judgeId": "story",
-            "themeAdjustment": 5,
-            "commonScore": 50,
+            "themeAdjustment": 0,
+            "commonScore": 48,
             "individualScore": 45,
-            "score": 95
+            "score": 93
           },
           {
             "judgeId": "impact",
-            "themeAdjustment": 4,
-            "commonScore": 50,
+            "themeAdjustment": 0,
+            "commonScore": 48,
             "individualScore": 44,
-            "score": 94
+            "score": 92
           }
         ],
-        "total": 462,
+        "total": 460,
         "rank": 1
       },
       {
@@ -895,39 +655,39 @@
             "judgeId": "theme",
             "themeAdjustment": 0,
             "commonScore": 47,
+            "individualScore": 47,
+            "score": 94
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 45,
+            "score": 92
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 38,
+            "score": 85
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 47,
             "individualScore": 44,
             "score": 91
           },
           {
-            "judgeId": "artist",
-            "themeAdjustment": 2,
-            "commonScore": 49,
-            "individualScore": 45,
-            "score": 94
-          },
-          {
-            "judgeId": "design",
-            "themeAdjustment": -1,
-            "commonScore": 46,
-            "individualScore": 38,
-            "score": 84
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 4,
-            "commonScore": 50,
-            "individualScore": 44,
-            "score": 94
-          },
-          {
             "judgeId": "impact",
-            "themeAdjustment": 1,
-            "commonScore": 48,
+            "themeAdjustment": 0,
+            "commonScore": 47,
             "individualScore": 39,
-            "score": 87
+            "score": 86
           }
         ],
-        "total": 450,
+        "total": 448,
         "rank": 2
       },
       {
@@ -936,31 +696,31 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 44,
-            "individualScore": 42,
-            "score": 86
+            "themeAdjustment": 1,
+            "commonScore": 45,
+            "individualScore": 44,
+            "score": 89
           },
           {
             "judgeId": "artist",
-            "themeAdjustment": -2,
-            "commonScore": 42,
+            "themeAdjustment": 0,
+            "commonScore": 44,
             "individualScore": 33,
-            "score": 75
+            "score": 77
           },
           {
             "judgeId": "design",
-            "themeAdjustment": 1,
-            "commonScore": 45,
+            "themeAdjustment": 0,
+            "commonScore": 44,
             "individualScore": 38,
-            "score": 83
+            "score": 82
           },
           {
             "judgeId": "story",
-            "themeAdjustment": 3,
-            "commonScore": 47,
+            "themeAdjustment": 0,
+            "commonScore": 44,
             "individualScore": 43,
-            "score": 90
+            "score": 87
           },
           {
             "judgeId": "impact",
@@ -970,7 +730,7 @@
             "score": 81
           }
         ],
-        "total": 415,
+        "total": 416,
         "rank": 3
       },
       {
@@ -979,31 +739,31 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 39,
-            "individualScore": 37,
-            "score": 76
-          },
-          {
-            "judgeId": "artist",
             "themeAdjustment": 1,
             "commonScore": 40,
             "individualScore": 39,
             "score": 79
           },
           {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 39,
+            "score": 78
+          },
+          {
             "judgeId": "design",
-            "themeAdjustment": -2,
-            "commonScore": 37,
+            "themeAdjustment": 0,
+            "commonScore": 39,
             "individualScore": 32,
-            "score": 69
+            "score": 71
           },
           {
             "judgeId": "story",
-            "themeAdjustment": 5,
-            "commonScore": 44,
+            "themeAdjustment": 0,
+            "commonScore": 39,
             "individualScore": 45,
-            "score": 89
+            "score": 84
           },
           {
             "judgeId": "impact",
@@ -1013,7 +773,7 @@
             "score": 74
           }
         ],
-        "total": 387,
+        "total": 386,
         "rank": 4
       },
       {
@@ -1022,41 +782,41 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 39,
-            "individualScore": 38,
-            "score": 77
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "artist",
-            "themeAdjustment": -1,
-            "commonScore": 38,
+            "themeAdjustment": 0,
+            "commonScore": 39,
             "individualScore": 34,
-            "score": 72
+            "score": 73
           },
           {
             "judgeId": "design",
-            "themeAdjustment": 1,
-            "commonScore": 40,
+            "themeAdjustment": 0,
+            "commonScore": 39,
             "individualScore": 39,
-            "score": 79
+            "score": 78
           },
           {
             "judgeId": "story",
-            "themeAdjustment": 1,
-            "commonScore": 40,
+            "themeAdjustment": 0,
+            "commonScore": 39,
             "individualScore": 39,
-            "score": 79
+            "score": 78
           },
           {
             "judgeId": "impact",
-            "themeAdjustment": 2,
-            "commonScore": 41,
+            "themeAdjustment": 0,
+            "commonScore": 39,
             "individualScore": 39,
-            "score": 80
+            "score": 78
           }
         ],
-        "total": 387,
+        "total": 386,
         "rank": 4
       },
       {
@@ -1065,17 +825,17 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 40,
-            "individualScore": 38,
-            "score": 78
+            "themeAdjustment": -1,
+            "commonScore": 39,
+            "individualScore": 40,
+            "score": 79
           },
           {
             "judgeId": "artist",
-            "themeAdjustment": -3,
-            "commonScore": 37,
+            "themeAdjustment": 0,
+            "commonScore": 40,
             "individualScore": 28,
-            "score": 65
+            "score": 68
           },
           {
             "judgeId": "design",
@@ -1086,20 +846,20 @@
           },
           {
             "judgeId": "story",
-            "themeAdjustment": 2,
-            "commonScore": 42,
+            "themeAdjustment": 0,
+            "commonScore": 40,
             "individualScore": 39,
-            "score": 81
+            "score": 79
           },
           {
             "judgeId": "impact",
-            "themeAdjustment": -1,
-            "commonScore": 39,
+            "themeAdjustment": 0,
+            "commonScore": 40,
             "individualScore": 27,
-            "score": 66
+            "score": 67
           }
         ],
-        "total": 363,
+        "total": 366,
         "rank": 6
       },
       {
@@ -1108,31 +868,31 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 34,
-            "individualScore": 33,
-            "score": 67
-          },
-          {
-            "judgeId": "artist",
-            "themeAdjustment": 3,
-            "commonScore": 37,
-            "individualScore": 39,
-            "score": 76
-          },
-          {
-            "judgeId": "design",
             "themeAdjustment": 1,
             "commonScore": 35,
             "individualScore": 34,
             "score": 69
           },
           {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 39,
+            "score": 73
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 34,
+            "score": 68
+          },
+          {
             "judgeId": "story",
-            "themeAdjustment": 2,
-            "commonScore": 36,
+            "themeAdjustment": 0,
+            "commonScore": 34,
             "individualScore": 38,
-            "score": 74
+            "score": 72
           },
           {
             "judgeId": "impact",
@@ -1142,7 +902,7 @@
             "score": 67
           }
         ],
-        "total": 353,
+        "total": 349,
         "rank": 7
       },
       {
@@ -1151,43 +911,406 @@
         "reviews": [
           {
             "judgeId": "theme",
-            "themeAdjustment": 0,
-            "commonScore": 29,
-            "individualScore": 28,
+            "themeAdjustment": -1,
+            "commonScore": 28,
+            "individualScore": 29,
             "score": 57
           },
           {
             "judgeId": "artist",
-            "themeAdjustment": 4,
-            "commonScore": 33,
+            "themeAdjustment": 0,
+            "commonScore": 29,
             "individualScore": 39,
-            "score": 72
+            "score": 68
           },
           {
             "judgeId": "design",
-            "themeAdjustment": 2,
-            "commonScore": 31,
+            "themeAdjustment": 0,
+            "commonScore": 29,
             "individualScore": 34,
-            "score": 65
-          },
-          {
-            "judgeId": "story",
-            "themeAdjustment": 1,
-            "commonScore": 30,
-            "individualScore": 33,
             "score": 63
           },
           {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 29,
+            "individualScore": 33,
+            "score": 62
+          },
+          {
             "judgeId": "impact",
-            "themeAdjustment": 3,
-            "commonScore": 32,
+            "themeAdjustment": 0,
+            "commonScore": 29,
             "individualScore": 34,
-            "score": 66
+            "score": 63
           }
         ],
-        "total": 323,
+        "total": 313,
         "rank": 8
       }
     ]
+  },
+  "uiResponseWithFallback": {
+    "theme": {
+      "id": "late-mage",
+      "title": "지각한 마법학교 학생"
+    },
+    "rankings": [
+      {
+        "outfitId": "outfit-08",
+        "themeReference": 48,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 1,
+            "commonScore": 49,
+            "individualScore": 48,
+            "score": 97
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 44,
+            "score": 92
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 38,
+            "score": 86
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 45,
+            "score": 93
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 44,
+            "score": 92
+          }
+        ],
+        "total": 460,
+        "rank": 1
+      },
+      {
+        "outfitId": "outfit-03",
+        "themeReference": 47,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 47,
+            "score": 94
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 45,
+            "score": 92
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 38,
+            "score": 85
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 44,
+            "score": 91
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 39,
+            "score": 86
+          }
+        ],
+        "total": 448,
+        "rank": 2
+      },
+      {
+        "outfitId": "outfit-01",
+        "themeReference": 44,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 1,
+            "commonScore": 45,
+            "individualScore": 44,
+            "score": 89
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 33,
+            "score": 77
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 38,
+            "score": 82
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 43,
+            "score": 87
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 37,
+            "score": 81
+          }
+        ],
+        "total": 416,
+        "rank": 3
+      },
+      {
+        "outfitId": "outfit-06",
+        "themeReference": 42,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 0,
+            "commonScore": 42,
+            "individualScore": 42,
+            "score": 84
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 42,
+            "individualScore": 37,
+            "score": 79
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 42,
+            "individualScore": 36,
+            "score": 78
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 42,
+            "individualScore": 42,
+            "score": 84
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 42,
+            "individualScore": 36,
+            "score": 78
+          }
+        ],
+        "total": 403,
+        "rank": 4,
+        "fallback": "average"
+      },
+      {
+        "outfitId": "outfit-05",
+        "themeReference": 39,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 39,
+            "score": 78
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 32,
+            "score": 71
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 45,
+            "score": 84
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 35,
+            "score": 74
+          }
+        ],
+        "total": 386,
+        "rank": 5
+      },
+      {
+        "outfitId": "outfit-07",
+        "themeReference": 39,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 34,
+            "score": 73
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 39,
+            "score": 78
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 39,
+            "score": 78
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 39,
+            "score": 78
+          }
+        ],
+        "total": 386,
+        "rank": 5
+      },
+      {
+        "outfitId": "outfit-02",
+        "themeReference": 40,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": -1,
+            "commonScore": 39,
+            "individualScore": 40,
+            "score": 79
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 28,
+            "score": 68
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 33,
+            "score": 73
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 27,
+            "score": 67
+          }
+        ],
+        "total": 366,
+        "rank": 7
+      },
+      {
+        "outfitId": "outfit-04",
+        "themeReference": 34,
+        "reviews": [
+          {
+            "judgeId": "theme",
+            "themeAdjustment": 1,
+            "commonScore": 35,
+            "individualScore": 34,
+            "score": 69
+          },
+          {
+            "judgeId": "artist",
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 39,
+            "score": 73
+          },
+          {
+            "judgeId": "design",
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 34,
+            "score": 68
+          },
+          {
+            "judgeId": "story",
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 38,
+            "score": 72
+          },
+          {
+            "judgeId": "impact",
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 33,
+            "score": 67
+          }
+        ],
+        "total": 349,
+        "rank": 8
+      }
+    ]
+  },
+  "uiErrorResponse": {
+    "error": {
+      "code": "game_cancelled",
+      "reason": "multiple_failures",
+      "failedOutfitIds": [
+        "outfit-04",
+        "outfit-06"
+      ]
+    }
   }
 }

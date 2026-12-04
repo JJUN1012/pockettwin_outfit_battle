@@ -29,6 +29,9 @@ async function main() {
   }
   const provider = createJudgeProvider();
   console.log(`Provider ${provider.name}. Model ${provider.model}. Settings ${JSON.stringify(provider.settings)}.`);
+  if (provider.name === "mock") {
+    console.log("Mock provider: no API calls, fixed sample scores.");
+  }
 
   const theme = findTheme("cheer-second");
   if (!theme) throw new Error("Sample theme cheer-second is missing.");
@@ -53,6 +56,16 @@ async function main() {
     if (!runs.some((run) => run.outfitId === outfitId && run.result.attempts.length > 0)) continue;
     const { width, height, bytes } = await readOutfitImage(imageRef);
     console.log(`${outfitId} image ${width}×${height}, ${bytes} bytes.`);
+  }
+
+  for (const { outfitId } of outfits) {
+    const firstSuccess = runs.find((run) => run.outfitId === outfitId && run.result.ok);
+    if (firstSuccess?.result.ok) {
+      const scores = Object.fromEntries(firstSuccess.result.score.reviews.map(({ judgeId, individualScore }) =>
+        [judgeId, individualScore],
+      ));
+      console.log(`${outfitId} first successful model scores ${JSON.stringify(scores)}.`);
+    }
   }
 
   console.table(runs.flatMap(({ round, outfitId, result }) =>

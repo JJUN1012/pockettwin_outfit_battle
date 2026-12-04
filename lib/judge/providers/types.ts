@@ -10,10 +10,10 @@ export type JudgeImage = {
 };
 
 export interface JudgeProvider {
-  name: "gemini" | "anthropic" | "openai";
+  name: "gemini" | "anthropic" | "openai" | "mock";
   model: string;
-  settings: Record<string, string>;
-  call(input: { image: JudgeImage; prompt: string }): Promise<ProviderResponse>;
+  settings: Record<string, string | number>;
+  call(input: { image: JudgeImage; prompt: string; outfitId: string }): Promise<ProviderResponse>;
 }
 
 function formatTransportError(error: Error): string {
@@ -39,6 +39,7 @@ export class ProviderApiError extends Error {
     readonly status: number | undefined,
     cause: unknown,
     apiKey: string | null,
+    imageBase64?: string,
   ) {
     super(status === undefined ? `${provider} request failed.` : `${provider} request failed (HTTP ${status}).`);
     this.name = "ProviderApiError";
@@ -53,6 +54,13 @@ export class ProviderApiError extends Error {
     }
     detail = detail.replace(/([?&]key=)[^&#\s"'<>`]*/gi, "$1[REDACTED]");
     if (apiKey) detail = detail.replaceAll(apiKey, "[REDACTED]");
+    if (imageBase64) {
+      detail = detail.replaceAll(imageBase64, "[REDACTED IMAGE]");
+      // A provider may echo only the beginning of the image in its error message.
+      detail = detail.replace(/[A-Za-z0-9+/]{32,}={0,2}/g, (value) =>
+        imageBase64.includes(value) ? "[REDACTED IMAGE]" : value,
+      );
+    }
     this.detail = detail.slice(0, 1000);
   }
 }

@@ -1,7 +1,8 @@
 import {
   JUDGE_IDS,
-  judgeIdSchema,
+  judgeOutputSchema,
   modelResponseSchema,
+  type ModelScores,
   type OutfitScore,
 } from "./schema";
 
@@ -10,9 +11,7 @@ export type ValidationStage =
   | "json"
   | "schema"
   | "outfitId"
-  | "judges"
-  | "range"
-  | "derived_scores";
+  | "range";
 
 export class JudgeValidationError extends Error {
   constructor(
@@ -24,10 +23,6 @@ export class JudgeValidationError extends Error {
   }
 }
 
-function inRange(value: number, min: number, max: number): boolean {
-  return value >= min && value <= max;
-}
-
 function sumScores(reviews: readonly { score: number }[]): number {
   return reviews.reduce((total, review) => total + review.score, 0);
 }
@@ -35,6 +30,7 @@ function sumScores(reviews: readonly { score: number }[]): number {
 export function parseJudgeResponse(
   response: { stop_reason: string | null; text: string },
   expectedOutfitId: string,
+  { random = Math.random }: { random?: () => number } = {},
 ): OutfitScore {
   if (response.stop_reason !== "end_turn") {
     throw new JudgeValidationError("stop_reason", `Model stopped with ${response.stop_reason}.`);
@@ -52,52 +48,33 @@ export function parseJudgeResponse(
     throw new JudgeValidationError("schema", "Model response does not match the score schema.");
   }
 
-  const { outfitId, themeReference, reviews, total } = parsed.data;
+  const { outfitId, scores } = parsed.data;
   if (outfitId !== expectedOutfitId) {
     throw new JudgeValidationError("outfitId", "Model returned a different outfitId.");
   }
 
-  const identifiedReviews = reviews.map((review) => {
-    const judgeId = judgeIdSchema.safeParse(review.judgeId);
-    if (!judgeId.success) {
-      throw new JudgeValidationError("judges", "Model returned an unknown judgeId.");
-    }
-    return { ...review, judgeId: judgeId.data };
+  if (!judgeOutputSchema.shape.scores.safeParse(scores).success) {
+    throw new JudgeValidationError("range", "Each judge score must be an integer between 0 and 50.");
+  }
+
+  return buildOutfitScore(outfitId, scores, Math.floor(random() * 3) - 1);
+}
+
+export function buildOutfitScore(
+  outfitId: string,
+  scores: ModelScores,
+  themeAdjustment: number,
+): OutfitScore {
+  const themeReference = scores.theme;
+  const reviews = JUDGE_IDS.map((judgeId) => {
+    const adjustment = judgeId === "theme" ? themeAdjustment : 0;
+    const commonScore = Math.min(50, Math.max(0, themeReference + adjustment));
+    const individualScore = scores[judgeId];
+    const score = commonScore + individualScore;
+    return { judgeId, themeAdjustment: adjustment, commonScore, individualScore, score };
   });
-  const uniqueJudges = new Set(identifiedReviews.map((review) => review.judgeId));
-  if (uniqueJudges.size !== JUDGE_IDS.length || uniqueJudges.size !== reviews.length) {
-    throw new JudgeValidationError("judges", "Each judge must appear exactly once.");
-  }
 
-  if (!inRange(themeReference, 0, 50)) {
-    throw new JudgeValidationError("range", "themeReference must be between 0 and 50.");
-  }
-  for (const { judgeId, themeAdjustment, individualScore } of identifiedReviews) {
-    const validAdjustment = judgeId === "theme"
-      ? themeAdjustment === 0
-      : inRange(themeAdjustment, -5, 5);
-    if (!validAdjustment || !inRange(individualScore, 0, 50)) {
-      throw new JudgeValidationError("range", `Adjustment or individualScore out of range for ${judgeId}.`);
-    }
-  }
-
-  const calculatedReviews = identifiedReviews.map((review) => {
-    const commonScore = Math.min(50, Math.max(0, themeReference + review.themeAdjustment));
-    const score = commonScore + review.individualScore;
-    if (commonScore !== review.commonScore || score !== review.score) {
-      throw new JudgeValidationError("derived_scores", `Calculated scores differ for ${review.judgeId}.`);
-    }
-    return { ...review, commonScore, score };
-  });
-  const calculatedTotal = sumScores(calculatedReviews);
-  if (calculatedTotal !== total) {
-    throw new JudgeValidationError("derived_scores", "Calculated total differs from the model total.");
-  }
-  if (!calculatedReviews.every(({ score }) => inRange(score, 0, 100)) || !inRange(calculatedTotal, 0, 500)) {
-    throw new JudgeValidationError("range", "Calculated score or total is out of range.");
-  }
-
-  return { outfitId, themeReference, reviews: calculatedReviews, total: calculatedTotal };
+  return { outfitId, themeReference, reviews, total: sumScores(reviews) };
 }
 
 export function rankOutfits(

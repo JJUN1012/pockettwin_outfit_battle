@@ -1,53 +1,75 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import contract from "../../battle-contract.json";
 import { parseJudgeResponse, rankOutfits, type ValidationStage } from "./score";
 
-const sample = contract.modelCalls[0].output;
+const sample = {
+  outfitId: "outfit-01",
+  scores: { theme: 40, artist: 30, design: 35, story: 20, impact: 45 },
+};
 
-function validate(output: unknown, outfitId = sample.outfitId) {
-  return parseJudgeResponse({ stop_reason: "end_turn", text: JSON.stringify(output) }, outfitId);
+function validate(output: unknown, outfitId = sample.outfitId, random = () => 0.5) {
+  return parseJudgeResponse({ stop_reason: "end_turn", text: JSON.stringify(output) }, outfitId, { random });
 }
 
 function expectInvalid(output: unknown, stage: ValidationStage) {
-  expect(() => validate(output)).toThrow(expect.objectContaining({ stage }));
-}
-
-function withReference(themeReference: number, artistAdjustment: number) {
-  const reviews = sample.reviews.map(({ judgeId }) => {
-    const themeAdjustment = judgeId === "artist" ? artistAdjustment : 0;
-    const commonScore = judgeId === "artist"
-      ? (artistAdjustment > 0 ? 50 : 0)
-      : themeReference;
-    const individualScore = artistAdjustment > 0 ? 50 : 0;
-    return { judgeId, themeAdjustment, commonScore, individualScore, score: commonScore + individualScore };
-  });
-  return { ...sample, themeReference, reviews, total: reviews.reduce((sum, review) => sum + review.score, 0) };
+  const random = vi.fn(() => 0.5);
+  expect(() => validate(output, sample.outfitId, random)).toThrow(expect.objectContaining({ stage }));
+  expect(random).not.toHaveBeenCalled();
 }
 
 describe("parseJudgeResponse", () => {
-  it("accepts every sample model response with its requested outfit ID", () => {
-    for (const { input, output } of contract.modelCalls) {
-      expect(validate(output, input.outfit.outfitId)).toEqual(output);
+  it("builds reviews in judge order and draws a single adjustment for the theme judge", () => {
+    const random = vi.fn(() => 0.999);
+
+    expect(validate(sample, sample.outfitId, random)).toEqual({
+      outfitId: sample.outfitId,
+      themeReference: 40,
+      reviews: [
+        { judgeId: "theme", themeAdjustment: 1, commonScore: 41, individualScore: 40, score: 81 },
+        { judgeId: "artist", themeAdjustment: 0, commonScore: 40, individualScore: 30, score: 70 },
+        { judgeId: "design", themeAdjustment: 0, commonScore: 40, individualScore: 35, score: 75 },
+        { judgeId: "story", themeAdjustment: 0, commonScore: 40, individualScore: 20, score: 60 },
+        { judgeId: "impact", themeAdjustment: 0, commonScore: 40, individualScore: 45, score: 85 },
+      ],
+      total: 371,
+    });
+    expect(random).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [0, -1],
+    [0.5, 0],
+    [0.999, 1],
+  ])("maps random %f to a theme adjustment of %i", (draw, themeAdjustment) => {
+    const [themeReview, ...otherReviews] = validate(sample, sample.outfitId, () => draw).reviews;
+    expect(themeReview).toMatchObject({
+      themeAdjustment,
+      commonScore: 40 + themeAdjustment,
+      score: 80 + themeAdjustment,
+    });
+    for (const review of otherReviews) {
+      expect(review).toMatchObject({ themeAdjustment: 0, commonScore: 40 });
     }
   });
 
-  it("accepts the five judges in any order", () => {
-    const output = { ...sample, reviews: [...sample.reviews].reverse() };
-    expect(validate(output)).toEqual(output);
+  it.each([
+    [50, 0.999, 1],
+    [0, 0, -1],
+  ])("clamps commonScore for a theme score of %i with random %f", (theme, draw, themeAdjustment) => {
+    const output = { ...sample, scores: { ...sample.scores, theme } };
+    const [themeReview, ...otherReviews] = validate(output, sample.outfitId, () => draw).reviews;
+    expect(themeReview).toMatchObject({ themeAdjustment, commonScore: theme, score: 2 * theme });
+    for (const review of otherReviews) {
+      expect(review).toMatchObject({ themeAdjustment: 0, commonScore: theme });
+    }
   });
 
   it.each([
-    [48, 5, 50, 100],
-    [2, -5, 0, 0],
-  ])("clamps reference %i with adjustment %i to a commonScore of %i", (reference, adjustment, commonScore, score) => {
-    expect(validate(withReference(reference, adjustment)).reviews[1]).toMatchObject({ commonScore, score });
-  });
-
-  it.each([
-    [0, -5, 0],
-    [50, 5, 500],
-  ])("accepts the full total range at themeReference %i", (reference, adjustment, total) => {
-    expect(validate(withReference(reference, adjustment)).total).toBe(total);
+    [0, 0, 0],
+    [50, 0.999, 500],
+  ])("accepts the full total range when all judges give %i", (points, draw, total) => {
+    const output = { ...sample, scores: { theme: points, artist: points, design: points, story: points, impact: points } };
+    expect(validate(output, sample.outfitId, () => draw).total).toBe(total);
   });
 
   it.each(["refusal", "max_tokens", "stop_sequence", null])("rejects stop reason %s before parsing", (stop_reason) => {
@@ -61,67 +83,42 @@ describe("parseJudgeResponse", () => {
   });
 
   it.each([
-    { ...sample, total: undefined },
-    { ...sample, reviews: null },
-    { ...sample, themeReference: "44" },
-    { ...sample, themeReference: 40.5 },
-    { ...sample, rationale: "extra output" },
-    { ...sample, reviews: [{ ...sample.reviews[0], comment: "extra output" }, ...sample.reviews.slice(1)] },
+    { ...sample, scores: undefined },
+    { ...sample, scores: null },
+    { ...sample, scores: { ...sample.scores, theme: undefined } },
+    { ...sample, scores: { ...sample.scores, theme: "40" } },
+    { ...sample, scores: { ...sample.scores, unknown: 40 } },
+    { ...sample, total: 371 },
   ])("rejects invalid response shapes %#", (output) => {
     expectInvalid(output, "schema");
   });
 
-  it("rejects a different outfit ID", () => {
-    expectInvalid({ ...sample, outfitId: "outfit-02" }, "outfitId");
+  it("checks shape before outfit ID and outfit ID before range", () => {
+    const differentOutfit = { ...sample, outfitId: "outfit-02" };
+    expectInvalid({ ...differentOutfit, scores: null }, "schema");
+    expectInvalid({ ...differentOutfit, scores: { ...sample.scores, theme: 51 } }, "outfitId");
   });
 
   it.each([
-    ["missing", sample.reviews.slice(1)],
-    ["duplicate in a five-review response", [sample.reviews[1], ...sample.reviews.slice(1)]],
-    ["extra duplicate", [...sample.reviews, sample.reviews[0]]],
-    ["unknown", [{ ...sample.reviews[0], judgeId: "unknown" }, ...sample.reviews.slice(1)]],
-  ])("rejects %s judges", (_case, reviews) => {
-    expectInvalid({ ...sample, reviews }, "judges");
-  });
-
-  it.each([-1, 51])("rejects themeReference %i", (themeReference) => {
-    expectInvalid({ ...sample, themeReference }, "range");
-  });
-
-  it.each([
-    [0, { themeAdjustment: -1 }],
-    [0, { themeAdjustment: 1 }],
-    [1, { themeAdjustment: -6 }],
-    [1, { themeAdjustment: 6 }],
-    [1, { individualScore: -1 }],
-    [1, { individualScore: 51 }],
-  ])("rejects review %i with out-of-range fields %j", (index, fields) => {
-    const output = structuredClone(sample);
-    Object.assign(output.reviews[index], fields);
-    expectInvalid(output, "range");
-  });
-
-  it.each([
-    { commonScore: 43 },
-    { commonScore: 51 },
-    { score: 87 },
-    { score: 101 },
-  ])("rejects inconsistent review fields %j even if the total matches the submitted scores", (fields) => {
-    const output = structuredClone(sample);
-    Object.assign(output.reviews[0], fields);
-    output.total = output.reviews.reduce((sum, review) => sum + review.score, 0);
-    expectInvalid(output, "derived_scores");
-  });
-
-  it.each([-1, 414, 501])("rejects an inconsistent total of %i", (total) => {
-    expectInvalid({ ...sample, total }, "derived_scores");
+    { theme: 51 },
+    { artist: -1 },
+    { design: 40.5 },
+    { story: 51 },
+    { impact: -1 },
+  ])("rejects invalid score %j", (scores) => {
+    expectInvalid({ ...sample, scores: { ...sample.scores, ...scores } }, "range");
   });
 });
 
 describe("rankOutfits", () => {
-  const scores = contract.modelCalls.map(({ input, output }) => validate(output, input.outfit.outfitId));
+  const scores = contract.modelCalls.map(({ input, output }) => {
+    const ranking = contract.uiResponse.rankings.find(({ outfitId }) => outfitId === output.outfitId);
+    if (!ranking) throw new Error(`Fixture is missing a ranking for ${output.outfitId}.`);
+    const draw = (ranking.reviews[0].themeAdjustment + 1.5) / 3;
+    return validate(output, input.outfit.outfitId, () => draw);
+  });
 
-  it("reproduces the sample UI rankings from validated model scores", () => {
+  it("reproduces the sample UI rankings from validated model scores and sample adjustments", () => {
     expect(rankOutfits(scores)).toEqual(contract.uiResponse.rankings);
   });
 
@@ -129,10 +126,10 @@ describe("rankOutfits", () => {
     const shuffled = [scores[6], scores[1], scores[4], scores[7]].map((outfit) => ({ ...outfit, total: 0 }));
     const before = structuredClone(shuffled);
     expect(rankOutfits(shuffled).map(({ outfitId, total, rank }) => [outfitId, total, rank])).toEqual([
-      ["outfit-08", 462, 1],
-      ["outfit-05", 387, 2],
-      ["outfit-07", 387, 2],
-      ["outfit-02", 363, 4],
+      ["outfit-08", 460, 1],
+      ["outfit-05", 386, 2],
+      ["outfit-07", 386, 2],
+      ["outfit-02", 366, 4],
     ]);
     expect(shuffled).toEqual(before);
   });

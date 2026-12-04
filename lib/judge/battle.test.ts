@@ -1,0 +1,206 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import contract from "../../battle-contract.json";
+import type { Outfit } from "../../data/outfits";
+import { THEMES } from "../../data/themes";
+import { runBattle } from "./battle";
+import { ProviderApiError, type JudgeProvider } from "./providers/types";
+
+vi.mock("./image", () => ({
+  readOutfitImage: async () => ({ mediaType: "image/jpeg", base64: "test-image" }),
+}));
+
+const theme = THEMES[1];
+const outfits: Outfit[] = contract.uiRequest.outfitIds.map((outfitId) => ({ outfitId, imageRef: "test.png" }));
+const refusal = { stopReason: "refusal", text: "" };
+
+function success(outfitId: string, score = 30) {
+  return {
+    stopReason: "end_turn",
+    text: JSON.stringify({ outfitId, scores: { theme: score, artist: score, design: score, story: score, impact: score } }),
+    usage: { inputTokens: 100, outputTokens: 40 },
+  };
+}
+
+function mockProvider() {
+  const call = vi.fn<JudgeProvider["call"]>(async ({ outfitId }) => success(outfitId));
+  const provider: JudgeProvider = { name: "mock", model: "test", settings: {}, call };
+  return { provider, call };
+}
+
+describe("runBattle", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("ranks eight successes by total and breaks display ties by outfit ID", async () => {
+    const { provider, call } = mockProvider();
+    call.mockImplementation(async ({ outfitId }) => {
+      const score = outfitId === "outfit-08" ? 40 : outfitId === "outfit-01" ? 20 : 30;
+      return success(outfitId, score);
+    });
+
+    const result = await runBattle(theme, [...outfits].reverse(), { provider, random: () => 0.5 });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("Expected a successful battle");
+    expect(result.theme).toEqual(theme);
+    expect(result.rankings.map(({ outfitId, rank }) => [outfitId, rank])).toEqual([
+      ["outfit-08", 1],
+      ...outfits.slice(1, -1).map(({ outfitId }) => [outfitId, 2]),
+      ["outfit-01", 8],
+    ]);
+    expect(result.rankings.every((ranked) => !("fallback" in ranked))).toBe(true);
+    expect(call).toHaveBeenCalledTimes(8);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("retries invalid scores, then averages the seven successes with zero theme adjustment", async () => {
+    const { provider, call } = mockProvider();
+    const random = vi.fn();
+    for (const entry of contract.uiResponse.rankings) {
+      if (entry.outfitId !== "outfit-06") {
+        random.mockReturnValueOnce((entry.reviews[0].themeAdjustment + 1.5) / 3);
+      }
+    }
+    call.mockImplementation(async ({ outfitId }) =>
+      outfitId === "outfit-06"
+        ? success(outfitId, 51)
+        : {
+          stopReason: "end_turn",
+          text: JSON.stringify(contract.modelCalls.find(({ output }) => output.outfitId === outfitId)?.output),
+        },
+    );
+    const rankedOutfits = contract.uiResponse.rankings.map(({ outfitId }) => ({ outfitId, imageRef: "test.png" }));
+
+    const result = await runBattle(theme, rankedOutfits, { provider, random, concurrency: 1 });
+    expect(result).toEqual({ ok: true, ...contract.uiResponseWithFallback });
+    expect(call.mock.calls.filter(([{ outfitId }]) => outfitId === "outfit-06")).toHaveLength(3);
+    expect(random).toHaveBeenCalledTimes(7);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(
+      '"attempts":3,"ok":false,"stage":"range","inputTokens":300,"outputTokens":120',
+    ));
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(JSON.stringify({
+      event: "average_fallback",
+      themeId: "late-mage",
+      outfitId: "outfit-06",
+      failure: { stage: "range", attempts: 3 },
+      averagedScores: { theme: 42, artist: 37, design: 36, story: 42, impact: 36 },
+      sourceOutfitIds: ["outfit-01", "outfit-02", "outfit-03", "outfit-04", "outfit-05", "outfit-07", "outfit-08"],
+      total: 403,
+    }));
+  });
+
+  it("cancels after two outfit failures and returns their IDs in ascending order", async () => {
+    const { provider, call } = mockProvider();
+    call.mockResolvedValueOnce(refusal).mockResolvedValueOnce(refusal);
+
+    expect(await runBattle(theme, [...outfits].reverse(), { provider, concurrency: 1 })).toEqual({
+      ok: false,
+      reason: "multiple_failures",
+      failedOutfitIds: ["outfit-07", "outfit-08"],
+    });
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("stops scheduling after a non-transient API error and skips the retry", async () => {
+    const { provider, call } = mockProvider();
+    call.mockRejectedValueOnce(new ProviderApiError("OpenAI", false, 401, "Invalid credentials", null));
+
+    expect(await runBattle(theme, outfits, { provider, concurrency: 1 })).toEqual({
+      ok: false,
+      reason: "unrecoverable",
+      failedOutfitIds: ["outfit-01"],
+    });
+    expect(call).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ outfitId: "outfit-01" }));
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("treats an exhausted transient API error as eligible for averaging", async () => {
+    vi.useFakeTimers();
+    const { provider, call } = mockProvider();
+    call.mockImplementation(async ({ outfitId }) => {
+      if (outfitId === "outfit-01") throw new ProviderApiError("OpenAI", true, 503, "Unavailable", null);
+      return success(outfitId);
+    });
+
+    const battle = runBattle(theme, outfits, { provider });
+    await vi.runAllTimersAsync();
+    expect(await battle).toMatchObject({
+      ok: true,
+      rankings: expect.arrayContaining([expect.objectContaining({ outfitId: "outfit-01", fallback: "average" })]),
+    });
+    expect(call.mock.calls.filter(([{ outfitId }]) => outfitId === "outfit-01")).toHaveLength(3);
+  });
+
+  it("waits for in-flight outfits and gives their unrecoverable errors precedence", async () => {
+    const { provider, call } = mockProvider();
+    const fourthStarted = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    call.mockImplementation(async ({ outfitId }) => {
+      switch (outfitId) {
+        case "outfit-01":
+          return refusal;
+        case "outfit-02":
+          await fourthStarted.promise;
+          return refusal;
+        case "outfit-03":
+          await release.promise;
+          throw new ProviderApiError("OpenAI", false, 429, "insufficient_quota", null);
+        case "outfit-04":
+          fourthStarted.resolve();
+          await release.promise;
+          return success(outfitId);
+        default:
+          throw new Error(`Unexpected outfit ${outfitId}`);
+      }
+    });
+
+    const onComplete = vi.fn();
+    const battle = runBattle(theme, outfits, { provider, concurrency: 3 }).then(onComplete);
+    try {
+      await vi.waitFor(() => expect(console.error).toHaveBeenCalledTimes(2));
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(call).toHaveBeenCalledTimes(4);
+    } finally {
+      release.resolve();
+      await battle;
+    }
+    expect(onComplete).toHaveBeenCalledWith({
+      ok: false,
+      reason: "unrecoverable",
+      failedOutfitIds: ["outfit-01", "outfit-02", "outfit-03"],
+    });
+    expect(call).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([[2, 2], [undefined, 4], [8, 4]])("limits concurrency %s to %s active calls", async (concurrency, limit) => {
+    const { provider, call } = mockProvider();
+    const release = Promise.withResolvers<void>();
+    let active = 0;
+    let peak = 0;
+    call.mockImplementation(async ({ outfitId }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await release.promise;
+      active--;
+      return success(outfitId);
+    });
+
+    const battle = runBattle(theme, outfits, { provider, concurrency });
+    try {
+      await vi.waitFor(() => expect(call).toHaveBeenCalledTimes(limit));
+    } finally {
+      release.resolve();
+      await battle;
+    }
+    expect(peak).toBe(limit);
+    expect(call).toHaveBeenCalledTimes(8);
+  });
+});

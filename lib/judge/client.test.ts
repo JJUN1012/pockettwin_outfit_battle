@@ -44,8 +44,13 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const output = { ...sample, outfitId: outfit.outfitId };
     fetch.mockResolvedValueOnce(message({ content: [{ type: "text", text: JSON.stringify(output) }] }));
     const items = ["응원봉"];
-    const result = await judgeOutfit(theme, { ...outfit, items }, { provider });
-    expect(result).toMatchObject({ ok: true, score: output, provider: "anthropic", model: "claude-opus-5-5" });
+    const result = await judgeOutfit(theme, { ...outfit, items }, { provider, random: () => 0.5 });
+    expect(result).toMatchObject({
+      ok: true,
+      score: { outfitId: outfit.outfitId, themeReference: 44, total: 415 },
+      provider: "anthropic",
+      model: "claude-opus-5-5",
+    });
     expect(provider.settings).toEqual({ effort: "low" });
     expect(fetch).toHaveBeenCalledTimes(1);
 
@@ -59,8 +64,33 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
       fallbacks: "default",
       output_config: {
         effort: "low",
-        format: { type: "json_schema", schema: { additionalProperties: false } },
+        format: { type: "json_schema", schema: {
+          type: "object",
+          additionalProperties: false,
+          required: ["outfitId", "scores"],
+          properties: {
+            outfitId: { type: "string" },
+            scores: {
+              type: "object",
+              additionalProperties: false,
+              required: ["theme", "artist", "design", "story", "impact"],
+            },
+          },
+        } },
       },
+    });
+    const { schema } = body.output_config.format;
+    const scoreReference = schema.properties.scores.properties.theme.$ref;
+    expect(scoreReference).toMatch(/^#\/\$defs\//);
+    const scoreSchema = schema.$defs[scoreReference.split("/").at(-1)];
+    // Anthropic's SDK expresses unsupported numeric bounds in a description.
+    expect(scoreSchema).toEqual({ type: "integer", description: "{minimum: 0, maximum: 50}" });
+    expect(schema.properties.scores.properties).toEqual({
+      theme: { $ref: scoreReference },
+      artist: { $ref: scoreReference },
+      design: { $ref: scoreReference },
+      story: { $ref: scoreReference },
+      impact: { $ref: scoreReference },
     });
 
     const [{ role, content: [image, prompt] }] = body.messages;
@@ -78,6 +108,8 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     expect(prompt.text).toContain("의상, 소품, 배경, 말풍선, 글자 카드");
     expect(prompt.text).toContain("심사평과 점수 근거는 생성하지 않는다");
     expect(prompt.text).toContain("0~50점 척도");
+    expect(prompt.text).toContain("scores에는 theme, artist, design, story, impact의 점수만 넣는다");
+    expect(prompt.text).not.toMatch(/themeReference|themeAdjustment|commonScore|individualScore|total/);
   });
 
   it.each([
@@ -104,21 +136,23 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const { provider, fetch } = mockProvider();
     fetch.mockResolvedValueOnce(message({ stop_reason: "max_tokens" }));
     fetch.mockResolvedValueOnce(message({
-      content: [{ type: "text", text: JSON.stringify({ ...sample, total: 0 }) }],
+      content: [{ type: "text", text: JSON.stringify({ ...sample, scores: { ...sample.scores, theme: 51 } }) }],
     }));
     fetch.mockResolvedValueOnce(message());
 
-    const result = await judgeOutfit(theme, outfit, { provider });
+    const random = vi.fn(() => 0);
+    const result = await judgeOutfit(theme, outfit, { provider, random });
     expect(result).toMatchObject({
       ok: true,
-      score: sample,
+      score: { outfitId: sample.outfitId, themeReference: 44, total: 414 },
       attempts: [
         { valid: false, error: { stage: "stop_reason" }, usage: { inputTokens: 100, outputTokens: 50 } },
-        { valid: false, error: { stage: "derived_scores" } },
-        { valid: true, total: sample.total },
+        { valid: false, error: { stage: "range" } },
+        { valid: true, total: 414 },
       ],
     });
     expect(fetch).toHaveBeenCalledTimes(3);
+    expect(random).toHaveBeenCalledTimes(1);
     expect(new Set(fetch.mock.calls.map(([, request]) => request?.body)).size).toBe(1);
   });
 
@@ -126,7 +160,7 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const { provider, fetch } = mockProvider();
     fetch.mockImplementation(async () => message({ stop_reason: "max_tokens" }));
     const result = await judgeOutfit(theme, outfit, { provider });
-    expect(result).toMatchObject({ ok: false, error: { stage: "stop_reason" } });
+    expect(result).toMatchObject({ ok: false, error: { stage: "stop_reason", retryable: true } });
     expect(result.attempts).toHaveLength(3);
     expect(fetch).toHaveBeenCalledTimes(3);
   });
@@ -156,9 +190,9 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
         ],
       },
     }));
-    expect(await judgeOutfit(theme, outfit, { provider })).toMatchObject({
+    expect(await judgeOutfit(theme, outfit, { provider, random: () => 0.5 })).toMatchObject({
       ok: true,
-      score: sample,
+      score: { outfitId: sample.outfitId, themeReference: 44, total: 415 },
       attempts: [{ valid: true, usage: { inputTokens: 250, outputTokens: 55 } }],
     });
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -168,7 +202,7 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const { provider, fetch } = mockProvider();
     fetch.mockResolvedValueOnce(message({ stop_reason: "refusal" }));
     expect(await judgeOutfit(theme, outfit, { provider }))
-      .toMatchObject({ ok: false, error: { stage: "refusal" }, attempts: [{ valid: false }] });
+      .toMatchObject({ ok: false, error: { stage: "refusal", retryable: true }, attempts: [{ valid: false }] });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -201,7 +235,7 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const { provider, fetch } = mockProvider();
     fetch.mockImplementation(async () => Response.json({ error: { type: "overloaded_error" } }, { status: 529 }));
     const result = await judgeOutfit(theme, outfit, { provider, sleep: async () => {} });
-    expect(result).toMatchObject({ ok: false, error: { stage: "api" } });
+    expect(result).toMatchObject({ ok: false, error: { stage: "api", retryable: true } });
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
@@ -220,7 +254,10 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const { provider, fetch } = mockProvider();
     fetch.mockResolvedValueOnce(Response.json({ error: { type: "invalid_request_error" } }, { status: 400 }));
     expect(await judgeOutfit(theme, outfit, { provider, sleep: async () => {} }))
-      .toMatchObject({ ok: false, error: { stage: "api", message: "Anthropic request failed (HTTP 400)." } });
+      .toMatchObject({
+        ok: false,
+        error: { stage: "api", message: "Anthropic request failed (HTTP 400).", retryable: false },
+      });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -235,7 +272,7 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
   it("returns an image error before making an API request", async () => {
     const { provider, fetch } = mockProvider();
     expect(await judgeOutfit(theme, { ...outfit, imageRef: "outfits/missing.png" }, { provider }))
-      .toMatchObject({ ok: false, error: { stage: "image" }, attempts: [] });
+      .toMatchObject({ ok: false, error: { stage: "image", retryable: false }, attempts: [] });
     expect(fetch).not.toHaveBeenCalled();
   });
 });

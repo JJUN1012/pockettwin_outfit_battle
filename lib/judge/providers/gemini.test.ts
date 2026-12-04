@@ -52,12 +52,12 @@ describe("judgeOutfit with a mocked Gemini transport", () => {
   it.each(OUTFITS)("sends the processed image and scoring rules for $outfitId", async (outfit) => {
     fetch.mockResolvedValueOnce(response(outfit.outfitId));
     const items = ["응원봉"];
-    const result = await judgeOutfit(theme, { ...outfit, items });
+    const result = await judgeOutfit(theme, { ...outfit, items }, { random: () => 0.5 });
     expect(result).toMatchObject({
       ok: true,
       provider: "gemini",
       model: "gemini-3.8-flash",
-      score: { ...sample, outfitId: outfit.outfitId },
+      score: { outfitId: outfit.outfitId, themeReference: 44, total: 415 },
       attempts: [{ valid: true, usage: { inputTokens: 100, outputTokens: 62 } }],
     });
 
@@ -67,15 +67,21 @@ describe("judgeOutfit with a mocked Gemini transport", () => {
     expect(request?.method).toBe("POST");
     expect(new Headers(request?.headers).get("x-goog-api-key")).toBe(testKey);
     const body = JSON.parse(String(request?.body));
+    const scoreSchema = { type: "integer", minimum: 0, maximum: 50 };
     expect(body.generationConfig).toMatchObject({
       responseMimeType: "application/json",
       responseJsonSchema: {
         type: "object",
         additionalProperties: false,
+        required: ["outfitId", "scores"],
         properties: {
-          themeReference: { minimum: 0, maximum: 50 },
-          reviews: { items: { additionalProperties: false } },
-          total: { maximum: 500 },
+          outfitId: { type: "string" },
+          scores: {
+            type: "object",
+            additionalProperties: false,
+            required: ["theme", "artist", "design", "story", "impact"],
+            properties: { theme: scoreSchema, artist: scoreSchema, design: scoreSchema, story: scoreSchema, impact: scoreSchema },
+          },
         },
       },
       maxOutputTokens: 16_000,
@@ -301,7 +307,7 @@ describe("judge provider selection", () => {
 
   it("rejects an unknown selection without echoing it", () => {
     vi.stubEnv("JUDGE_PROVIDER", testKey);
-    expect(() => createJudgeProvider()).toThrow(new Error("JUDGE_PROVIDER must be gemini, anthropic, or openai."));
+    expect(() => createJudgeProvider()).toThrow(new Error("JUDGE_PROVIDER must be gemini, anthropic, openai, or mock."));
   });
 
   it.each([

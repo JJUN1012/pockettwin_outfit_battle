@@ -50,13 +50,13 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
     expect(provider).toMatchObject({
       name: "openai",
       model: "gpt-6-luna",
-      settings: { reasoningEffort: "low", imageDetail: "high" },
+      settings: { reasoningEffort: "medium", imageDetail: "high" },
     });
-    expect(await judgeOutfit(theme, outfit, { provider })).toMatchObject({
+    expect(await judgeOutfit(theme, outfit, { provider, random: () => 0.5 })).toMatchObject({
       ok: true,
       provider: "openai",
       model: "gpt-6-luna",
-      score: sample,
+      score: { outfitId: sample.outfitId, themeReference: 44, total: 415 },
       attempts: [{ valid: true, usage: { inputTokens: 100, outputTokens: 50 } }],
     });
 
@@ -66,9 +66,10 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
     expect(request?.method).toBe("POST");
     expect(new Headers(request?.headers).get("authorization")).toBe(`Bearer ${testKey}`);
     const body = JSON.parse(String(request?.body));
+    const scoreSchema = { type: "integer", minimum: 0, maximum: 50 };
     expect(body).toMatchObject({
       model: "gpt-6-luna",
-      reasoning: { effort: "low" },
+      reasoning: { effort: "medium" },
       max_output_tokens: 16_000,
       text: { format: {
         type: "json_schema",
@@ -77,11 +78,15 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
         schema: {
           type: "object",
           additionalProperties: false,
-          required: ["outfitId", "themeReference", "reviews", "total"],
+          required: ["outfitId", "scores"],
           properties: {
-            themeReference: { minimum: 0, maximum: 50 },
-            reviews: { minItems: 5, maxItems: 5, items: { additionalProperties: false } },
-            total: { minimum: 0, maximum: 500 },
+            outfitId: { type: "string" },
+            scores: {
+              type: "object",
+              additionalProperties: false,
+              required: ["theme", "artist", "design", "story", "impact"],
+              properties: { theme: scoreSchema, artist: scoreSchema, design: scoreSchema, story: scoreSchema, impact: scoreSchema },
+            },
           },
         },
       } },
@@ -101,9 +106,9 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
 
   it.each([
     [" gpt-custom-test ", " minimal ", " auto ", "gpt-custom-test", "minimal", "auto"],
-    ["", "medium", "low", "gpt-6-luna", "medium", "low"],
-    ["  ", "  ", "  ", "gpt-6-luna", "low", "high"],
-    ["", "", "", "gpt-6-luna", "low", "high"],
+    ["", "low", "low", "gpt-6-luna", "low", "low"],
+    ["  ", "  ", "  ", "gpt-6-luna", "medium", "high"],
+    ["", "", "", "gpt-6-luna", "medium", "high"],
   ])("reads model '%s', effort '%s', and image detail '%s'", async (
     modelEnv, effortEnv, detailEnv, model, reasoningEffort, imageDetail,
   ) => {

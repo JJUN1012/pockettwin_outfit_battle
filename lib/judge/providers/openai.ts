@@ -35,7 +35,7 @@ export function createOpenAIProvider(): JudgeProvider {
     throw new Error("Set OPENAI_API_KEY in .env.local or the environment.");
   }
   const model = process.env.OPENAI_MODEL?.trim() || "gpt-6-luna";
-  const reasoningEffort = process.env.OPENAI_REASONING_EFFORT?.trim() || "low";
+  const reasoningEffort = process.env.OPENAI_REASONING_EFFORT?.trim() || "medium";
   if (reasoningEffort !== "minimal" && reasoningEffort !== "low"
     && reasoningEffort !== "medium" && reasoningEffort !== "high") {
     throw new Error("Invalid OPENAI_REASONING_EFFORT. Use minimal, low, medium, or high.");
@@ -68,7 +68,7 @@ export function createOpenAIProvider(): JudgeProvider {
         });
       } catch (cause) {
         const status = cause instanceof OpenAI.APIError ? cause.status : undefined;
-        throw new ProviderApiError("OpenAI", isTransientApiError(cause), status, cause, apiKey);
+        throw new ProviderApiError("OpenAI", isTransientApiError(cause), status, cause, apiKey, image.base64);
       }
 
       const usage = response.usage;

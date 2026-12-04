@@ -88,7 +88,7 @@ export function createGeminiProvider(): JudgeProvider {
       } catch (cause) {
         const status = cause instanceof ApiError ? cause.status : undefined;
         const transient = status === undefined ? isTransportError(cause) : TRANSIENT_STATUSES.has(status);
-        throw new ProviderApiError("Gemini", transient, status, cause, apiKey);
+        throw new ProviderApiError("Gemini", transient, status, cause, apiKey, image.base64);
       }
 
       const usage = response.usageMetadata;

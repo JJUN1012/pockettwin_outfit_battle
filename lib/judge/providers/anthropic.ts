@@ -77,7 +77,7 @@ export function createAnthropicProvider({ client }: { client?: Anthropic } = {})
         }, { maxRetries: 0, timeout: 120_000 });
       } catch (cause) {
         const status = cause instanceof Anthropic.APIError ? cause.status : undefined;
-        throw new ProviderApiError("Anthropic", isTransientApiError(cause), status, cause, sdk.apiKey);
+        throw new ProviderApiError("Anthropic", isTransientApiError(cause), status, cause, sdk.apiKey, image.base64);
       }
 
       return {
