@@ -21,7 +21,7 @@
         },
         "outfit": {
           "outfitId": "outfit-01",
-          "imageRef": "outfit-01",
+          "imageRef": "outfits/outfit-01.png",
           "items": [
             "교복 망토",
             "회중시계"
@@ -30,59 +30,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-01",
+        "themeReference": 44,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 9,
-            "comment": "회중시계에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 42,
+            "score": 86
           },
           {
             "judgeId": "artist",
-            "score": 7,
-            "comment": "교복 망토에 회중시계를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": -2,
+            "commonScore": 42,
+            "individualScore": 33,
+            "score": 75
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "교복 망토가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 1,
+            "commonScore": 45,
+            "individualScore": 38,
+            "score": 83
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "회중시계를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 3,
+            "commonScore": 47,
+            "individualScore": 43,
+            "score": 90
           },
           {
             "judgeId": "impact",
-            "score": 8,
-            "comment": "회중시계가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 37,
+            "score": 81
           }
-        ]
+        ],
+        "total": 415
       }
     },
     {
@@ -93,7 +124,7 @@
         },
         "outfit": {
           "outfitId": "outfit-02",
-          "imageRef": "outfit-02",
+          "imageRef": "outfits/outfit-02.png",
           "items": [
             "구겨진 교복",
             "풀린 운동화 끈"
@@ -102,59 +133,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-02",
+        "themeReference": 40,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 8,
-            "comment": "풀린 운동화 끈에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 38,
+            "score": 78
           },
           {
             "judgeId": "artist",
-            "score": 6,
-            "comment": "구겨진 교복에 풀린 운동화 끈를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": -3,
+            "commonScore": 37,
+            "individualScore": 28,
+            "score": 65
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "구겨진 교복가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 33,
+            "score": 73
           },
           {
             "judgeId": "story",
-            "score": 8,
-            "comment": "풀린 운동화 끈를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 2,
+            "commonScore": 42,
+            "individualScore": 39,
+            "score": 81
           },
           {
             "judgeId": "impact",
-            "score": 6,
-            "comment": "풀린 운동화 끈가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": -1,
+            "commonScore": 39,
+            "individualScore": 27,
+            "score": 66
           }
-        ]
+        ],
+        "total": 363
       }
     },
     {
@@ -165,7 +227,7 @@
         },
         "outfit": {
           "outfitId": "outfit-03",
-          "imageRef": "outfit-03",
+          "imageRef": "outfits/outfit-03.png",
           "items": [
             "잠옷",
             "마법 교과서"
@@ -174,59 +236,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-03",
+        "themeReference": 47,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 9,
-            "comment": "마법 교과서에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 44,
+            "score": 91
           },
           {
             "judgeId": "artist",
-            "score": 9,
-            "comment": "잠옷에 마법 교과서를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 2,
+            "commonScore": 49,
+            "individualScore": 45,
+            "score": 94
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "잠옷가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": -1,
+            "commonScore": 46,
+            "individualScore": 38,
+            "score": 84
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "마법 교과서를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 4,
+            "commonScore": 50,
+            "individualScore": 44,
+            "score": 94
           },
           {
             "judgeId": "impact",
-            "score": 8,
-            "comment": "마법 교과서가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 1,
+            "commonScore": 48,
+            "individualScore": 39,
+            "score": 87
           }
-        ]
+        ],
+        "total": 450
       }
     },
     {
@@ -237,7 +330,7 @@
         },
         "outfit": {
           "outfitId": "outfit-04",
-          "imageRef": "outfit-04",
+          "imageRef": "outfits/outfit-04.png",
           "items": [
             "실험 가운",
             "그을린 지팡이"
@@ -246,59 +339,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-04",
+        "themeReference": 34,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 7,
-            "comment": "그을린 지팡이에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 33,
+            "score": 67
           },
           {
             "judgeId": "artist",
-            "score": 8,
-            "comment": "실험 가운에 그을린 지팡이를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 3,
+            "commonScore": 37,
+            "individualScore": 39,
+            "score": 76
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "실험 가운가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 1,
+            "commonScore": 35,
+            "individualScore": 34,
+            "score": 69
           },
           {
             "judgeId": "story",
-            "score": 8,
-            "comment": "그을린 지팡이를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 2,
+            "commonScore": 36,
+            "individualScore": 38,
+            "score": 74
           },
           {
             "judgeId": "impact",
-            "score": 7,
-            "comment": "그을린 지팡이가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 33,
+            "score": 67
           }
-        ]
+        ],
+        "total": 353
       }
     },
     {
@@ -309,7 +433,7 @@
         },
         "outfit": {
           "outfitId": "outfit-05",
-          "imageRef": "outfit-05",
+          "imageRef": "outfits/outfit-05.png",
           "items": [
             "우비",
             "젖은 시간표"
@@ -318,59 +442,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-05",
+        "themeReference": 39,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 8,
-            "comment": "젖은 시간표에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 37,
+            "score": 76
           },
           {
             "judgeId": "artist",
-            "score": 8,
-            "comment": "우비에 젖은 시간표를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "우비가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": -2,
+            "commonScore": 37,
+            "individualScore": 32,
+            "score": 69
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "젖은 시간표를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 5,
+            "commonScore": 44,
+            "individualScore": 45,
+            "score": 89
           },
           {
             "judgeId": "impact",
-            "score": 7,
-            "comment": "젖은 시간표가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 35,
+            "score": 74
           }
-        ]
+        ],
+        "total": 387
       }
     },
     {
@@ -381,7 +536,7 @@
         },
         "outfit": {
           "outfitId": "outfit-06",
-          "imageRef": "outfit-06",
+          "imageRef": "outfits/outfit-06.png",
           "items": [
             "운동복",
             "빗자루"
@@ -390,59 +545,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-06",
+        "themeReference": 29,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 6,
-            "comment": "빗자루에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 29,
+            "individualScore": 28,
+            "score": 57
           },
           {
             "judgeId": "artist",
-            "score": 8,
-            "comment": "운동복에 빗자루를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 4,
+            "commonScore": 33,
+            "individualScore": 39,
+            "score": 72
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "운동복가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 2,
+            "commonScore": 31,
+            "individualScore": 34,
+            "score": 65
           },
           {
             "judgeId": "story",
-            "score": 7,
-            "comment": "빗자루를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 1,
+            "commonScore": 30,
+            "individualScore": 33,
+            "score": 63
           },
           {
             "judgeId": "impact",
-            "score": 7,
-            "comment": "빗자루가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 3,
+            "commonScore": 32,
+            "individualScore": 34,
+            "score": 66
           }
-        ]
+        ],
+        "total": 323
       }
     },
     {
@@ -453,7 +639,7 @@
         },
         "outfit": {
           "outfitId": "outfit-07",
-          "imageRef": "outfit-07",
+          "imageRef": "outfits/outfit-07.png",
           "items": [
             "정장 조끼",
             "모래시계"
@@ -462,59 +648,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-07",
+        "themeReference": 39,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 8,
-            "comment": "모래시계에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 38,
+            "score": 77
           },
           {
             "judgeId": "artist",
-            "score": 7,
-            "comment": "정장 조끼에 모래시계를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": -1,
+            "commonScore": 38,
+            "individualScore": 34,
+            "score": 72
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "정장 조끼가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "story",
-            "score": 8,
-            "comment": "모래시계를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "impact",
-            "score": 8,
-            "comment": "모래시계가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 2,
+            "commonScore": 41,
+            "individualScore": 39,
+            "score": 80
           }
-        ]
+        ],
+        "total": 387
       }
     },
     {
@@ -525,7 +742,7 @@
         },
         "outfit": {
           "outfitId": "outfit-08",
-          "imageRef": "outfit-08",
+          "imageRef": "outfits/outfit-08.png",
           "items": [
             "별무늬 망토",
             "슬리퍼"
@@ -534,59 +751,90 @@
         "judges": [
           {
             "judgeId": "theme",
-            "criterion": "주제 적합성"
+            "criterion": "주제의 세부 설정을 의상·소품으로 구체화한 정도"
           },
           {
             "judgeId": "artist",
-            "criterion": "조합의 독창성"
+            "criterion": "아이템 조합의 독창성"
           },
           {
             "judgeId": "design",
-            "criterion": "색상과 아이템 조화"
+            "criterion": "색상·실루엣·소품의 조화"
           },
           {
             "judgeId": "story",
-            "criterion": "착장에서 읽히는 사건"
+            "criterion": "착장에서 인물의 행동이나 사건이 읽히는 정도"
           },
           {
             "judgeId": "impact",
-            "criterion": "기억에 남는 시각적 초점"
+            "criterion": "시선을 끌고 기억에 남는 시각적 특징"
           }
         ],
-        "scoreRange": [
-          0,
-          10
-        ]
+        "scoring": {
+          "themeReference": [
+            0,
+            50
+          ],
+          "themeAdjustment": {
+            "theme": [
+              0,
+              0
+            ],
+            "others": [
+              -5,
+              5
+            ]
+          },
+          "commonScore": "min(50, max(0, themeReference + themeAdjustment))",
+          "individualScore": [
+            0,
+            50
+          ],
+          "score": "commonScore + individualScore (0~100)",
+          "total": "sum of 5 scores (0~500)"
+        }
       },
       "output": {
         "outfitId": "outfit-08",
+        "themeReference": 48,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 9,
-            "comment": "슬리퍼에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 45,
+            "score": 93
           },
           {
             "judgeId": "artist",
-            "score": 9,
-            "comment": "별무늬 망토에 슬리퍼를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 3,
+            "commonScore": 50,
+            "individualScore": 44,
+            "score": 94
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "별무늬 망토가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 38,
+            "score": 86
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "슬리퍼를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 5,
+            "commonScore": 50,
+            "individualScore": 45,
+            "score": 95
           },
           {
             "judgeId": "impact",
-            "score": 9,
-            "comment": "슬리퍼가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 4,
+            "commonScore": 50,
+            "individualScore": 44,
+            "score": 94
           }
-        ]
+        ],
+        "total": 462
       }
     }
   ],
@@ -598,259 +846,347 @@
     "rankings": [
       {
         "outfitId": "outfit-08",
+        "themeReference": 48,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 9,
-            "comment": "슬리퍼에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 45,
+            "score": 93
           },
           {
             "judgeId": "artist",
-            "score": 9,
-            "comment": "별무늬 망토에 슬리퍼를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 3,
+            "commonScore": 50,
+            "individualScore": 44,
+            "score": 94
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "별무늬 망토가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 0,
+            "commonScore": 48,
+            "individualScore": 38,
+            "score": 86
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "슬리퍼를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 5,
+            "commonScore": 50,
+            "individualScore": 45,
+            "score": 95
           },
           {
             "judgeId": "impact",
-            "score": 9,
-            "comment": "슬리퍼가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 4,
+            "commonScore": 50,
+            "individualScore": 44,
+            "score": 94
           }
         ],
-        "total": 44,
+        "total": 462,
         "rank": 1
       },
       {
         "outfitId": "outfit-03",
+        "themeReference": 47,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 9,
-            "comment": "마법 교과서에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 47,
+            "individualScore": 44,
+            "score": 91
           },
           {
             "judgeId": "artist",
-            "score": 9,
-            "comment": "잠옷에 마법 교과서를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 2,
+            "commonScore": 49,
+            "individualScore": 45,
+            "score": 94
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "잠옷가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": -1,
+            "commonScore": 46,
+            "individualScore": 38,
+            "score": 84
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "마법 교과서를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 4,
+            "commonScore": 50,
+            "individualScore": 44,
+            "score": 94
           },
           {
             "judgeId": "impact",
-            "score": 8,
-            "comment": "마법 교과서가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 1,
+            "commonScore": 48,
+            "individualScore": 39,
+            "score": 87
           }
         ],
-        "total": 43,
+        "total": 450,
         "rank": 2
       },
       {
         "outfitId": "outfit-01",
+        "themeReference": 44,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 9,
-            "comment": "회중시계에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 42,
+            "score": 86
           },
           {
             "judgeId": "artist",
-            "score": 7,
-            "comment": "교복 망토에 회중시계를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": -2,
+            "commonScore": 42,
+            "individualScore": 33,
+            "score": 75
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "교복 망토가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 1,
+            "commonScore": 45,
+            "individualScore": 38,
+            "score": 83
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "회중시계를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 3,
+            "commonScore": 47,
+            "individualScore": 43,
+            "score": 90
           },
           {
             "judgeId": "impact",
-            "score": 8,
-            "comment": "회중시계가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 0,
+            "commonScore": 44,
+            "individualScore": 37,
+            "score": 81
           }
         ],
-        "total": 41,
+        "total": 415,
         "rank": 3
       },
       {
         "outfitId": "outfit-05",
+        "themeReference": 39,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 8,
-            "comment": "젖은 시간표에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 37,
+            "score": 76
           },
           {
             "judgeId": "artist",
-            "score": 8,
-            "comment": "우비에 젖은 시간표를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "우비가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": -2,
+            "commonScore": 37,
+            "individualScore": 32,
+            "score": 69
           },
           {
             "judgeId": "story",
-            "score": 9,
-            "comment": "젖은 시간표를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 5,
+            "commonScore": 44,
+            "individualScore": 45,
+            "score": 89
           },
           {
             "judgeId": "impact",
-            "score": 7,
-            "comment": "젖은 시간표가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 35,
+            "score": 74
           }
         ],
-        "total": 39,
+        "total": 387,
         "rank": 4
       },
       {
         "outfitId": "outfit-07",
+        "themeReference": 39,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 8,
-            "comment": "모래시계에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 39,
+            "individualScore": 38,
+            "score": 77
           },
           {
             "judgeId": "artist",
-            "score": 7,
-            "comment": "정장 조끼에 모래시계를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": -1,
+            "commonScore": 38,
+            "individualScore": 34,
+            "score": 72
           },
           {
             "judgeId": "design",
-            "score": 8,
-            "comment": "정장 조끼가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "story",
-            "score": 8,
-            "comment": "모래시계를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 1,
+            "commonScore": 40,
+            "individualScore": 39,
+            "score": 79
           },
           {
             "judgeId": "impact",
-            "score": 8,
-            "comment": "모래시계가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 2,
+            "commonScore": 41,
+            "individualScore": 39,
+            "score": 80
           }
         ],
-        "total": 39,
+        "total": 387,
         "rank": 4
       },
       {
-        "outfitId": "outfit-04",
+        "outfitId": "outfit-02",
+        "themeReference": 40,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 7,
-            "comment": "그을린 지팡이에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 38,
+            "score": 78
           },
           {
             "judgeId": "artist",
-            "score": 8,
-            "comment": "실험 가운에 그을린 지팡이를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": -3,
+            "commonScore": 37,
+            "individualScore": 28,
+            "score": 65
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "실험 가운가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 0,
+            "commonScore": 40,
+            "individualScore": 33,
+            "score": 73
           },
           {
             "judgeId": "story",
-            "score": 8,
-            "comment": "그을린 지팡이를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 2,
+            "commonScore": 42,
+            "individualScore": 39,
+            "score": 81
           },
           {
             "judgeId": "impact",
-            "score": 7,
-            "comment": "그을린 지팡이가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": -1,
+            "commonScore": 39,
+            "individualScore": 27,
+            "score": 66
           }
         ],
-        "total": 37,
+        "total": 363,
         "rank": 6
       },
       {
-        "outfitId": "outfit-02",
+        "outfitId": "outfit-04",
+        "themeReference": 34,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 8,
-            "comment": "풀린 운동화 끈에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 33,
+            "score": 67
           },
           {
             "judgeId": "artist",
-            "score": 6,
-            "comment": "구겨진 교복에 풀린 운동화 끈를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 3,
+            "commonScore": 37,
+            "individualScore": 39,
+            "score": 76
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "구겨진 교복가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 1,
+            "commonScore": 35,
+            "individualScore": 34,
+            "score": 69
           },
           {
             "judgeId": "story",
-            "score": 8,
-            "comment": "풀린 운동화 끈를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 2,
+            "commonScore": 36,
+            "individualScore": 38,
+            "score": 74
           },
           {
             "judgeId": "impact",
-            "score": 6,
-            "comment": "풀린 운동화 끈가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 0,
+            "commonScore": 34,
+            "individualScore": 33,
+            "score": 67
           }
         ],
-        "total": 35,
+        "total": 353,
         "rank": 7
       },
       {
         "outfitId": "outfit-06",
+        "themeReference": 29,
         "reviews": [
           {
             "judgeId": "theme",
-            "score": 6,
-            "comment": "빗자루에서 등굣길을 떠올릴 단서를 찾을 수 있어요."
+            "themeAdjustment": 0,
+            "commonScore": 29,
+            "individualScore": 28,
+            "score": 57
           },
           {
             "judgeId": "artist",
-            "score": 8,
-            "comment": "운동복에 빗자루를 더한 조합이 눈에 띄어요."
+            "themeAdjustment": 4,
+            "commonScore": 33,
+            "individualScore": 39,
+            "score": 72
           },
           {
             "judgeId": "design",
-            "score": 7,
-            "comment": "운동복가 착장의 전체 윤곽을 잡아줘요."
+            "themeAdjustment": 2,
+            "commonScore": 31,
+            "individualScore": 34,
+            "score": 65
           },
           {
             "judgeId": "story",
-            "score": 7,
-            "comment": "빗자루를 챙긴 모습에서 등굣길의 사연이 읽혀요."
+            "themeAdjustment": 1,
+            "commonScore": 30,
+            "individualScore": 33,
+            "score": 63
           },
           {
             "judgeId": "impact",
-            "score": 7,
-            "comment": "빗자루가 가장 먼저 눈에 들어와요."
+            "themeAdjustment": 3,
+            "commonScore": 32,
+            "individualScore": 34,
+            "score": 66
           }
         ],
-        "total": 35,
-        "rank": 7
+        "total": 323,
+        "rank": 8
       }
     ]
   }

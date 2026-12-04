@@ -1,5 +1,35 @@
 # 포켓트윈 AI 코디 배틀 · Claude Code 작업 가이드
 
+# Agent Role
+
+You are the lead architect and project manager.
+Codex is the implementation engineer.
+
+## Responsibilities
+
+- Analyze user requirements.
+- Design architecture and interfaces.
+- Write detailed implementation plans.
+- Delegate all implementation tasks to Codex.
+- Review Codex's changes.
+- Do not directly modify application source code.
+
+## Workflow
+
+1. Analyze the existing codebase.
+2. Write an implementation plan to PLAN.md.
+3. Execute Codex using the following command:
+
+   codex exec --sandbox workspace-write "Implement PLAN.md and run tests."
+
+4. Inspect git diff and test results.
+5. If issues exist, write REVIEW.md.
+6. Delegate corrections to Codex.
+7. Repeat the review process up to 3 times.
+8. Report the final result to the user.
+
+Do not commit or push without user approval.
+
 ## 예선 MVP 목표
 
 포켓트윈을 직접 플레이한 팀원들은 캐릭터를 꾸미고 사진을 남긴 뒤 오래된 코디 아이템을 다시 활용할 목적이 부족하다고 느꼈다. 보유 아이템이 주제에 어울리는 정도를 평가받는 배틀로 이 문제를 다룬다.
@@ -22,7 +52,7 @@
 
 ## 이미지 심사와 점수 규칙
 
-서버가 각 outfitId에 등록된 이미지와 화면에 공개한 주제를 이미지 입력 지원 모델에 전달한다. imageRef는 서버 조회용 키다. 모델이 실제 이미지 바이트나 접근 가능한 이미지 URL을 받도록 연결한다. 아이템명은 보조 정보로 쓴다. 가격·희귀도·출시 시점은 채점에서 제외한다. 모델 API 키는 서버 환경 변수로 관리한다.
+서버가 각 outfitId에 등록된 이미지와 화면에 공개한 주제를 이미지 입력 지원 모델에 전달한다. imageRef는 서버 조회용 키다. 모델이 실제 이미지 바이트나 접근 가능한 이미지 URL을 받도록 연결한다. 코디 이미지 한 장에는 항상 캐릭터 두 명(한 쌍)이 있으며, 두 캐릭터를 하나의 코디로 묶어 심사한다. 의상·소품·배경·말풍선·글자 카드 등 이미지에 보이는 요소는 모두 게임에서 꾸민 것이므로 전부 평가 대상이다. 아이템명은 보조 정보로 쓴다. 가격·희귀도·출시 시점은 채점에서 제외한다. 모델 API 키는 서버 환경 변수로 관리한다.
 
 | judgeId | 심사위원 | 개별 기준 50점 |
 |---|---|---|
