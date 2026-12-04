@@ -39,7 +39,7 @@ Do not commit or push without user approval.
 ## 역할과 화면 흐름
 
 - 성운은 Next.js 화면과 API 연동, 이준서는 이미지 심사 프롬프트와 점수 검증·순위 집계, 정연우는 직접 사용 근거와 소개 PDF·영상을 맡는다.
-- Next.js 프로젝트는 생성 예정이다(아직 `package.json` 없음). 생성 후에는 패키지 관리자, 스크립트, 디렉터리 구조를 먼저 확인한다. 아래 경로는 App Router 기준이며 프로젝트가 `src/app`을 쓰면 그 아래에 둔다.
+- Next.js 16(App Router, `src/` 없음, npm)으로 생성되어 있다. 실행 방법, 진행 상황, 다음 할 일은 `README.md`, 결정 이유와 상태별 화면 문구는 `docs/decisions.md`를 본다.
 
 | 주소 | 구현 파일 | 동작 |
 |---|---|---|

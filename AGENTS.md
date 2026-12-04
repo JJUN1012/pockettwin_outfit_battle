@@ -1,3 +1,7 @@
+# 에이전트 안내
+
+작업 전에 [CLAUDE.md](CLAUDE.md)(기획, 점수 규칙, API 계약)와 [README.md](README.md)(실행 방법, 진행 상황, 다음 할 일)를 먼저 읽는다. 결정 이유와 상태별 화면 문구는 [docs/decisions.md](docs/decisions.md)에 있다. API 키는 `.env.local`에만 두고 커밋하지 않는다. 키 없이 개발할 때는 `JUDGE_PROVIDER=mock`을 쓴다.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

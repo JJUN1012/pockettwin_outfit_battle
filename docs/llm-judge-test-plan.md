@@ -56,15 +56,15 @@ public/outfits/outfit-02.png
 
 | 항목 | 결정 |
 |---|---|
-| 제공사 선택 | `JUDGE_PROVIDER`로 선택한다. 기본은 Gemini 무료 등급(`gemini`)이며 Claude(`anthropic`)도 지원한다. |
-| SDK | Next.js 서버에서 Gemini는 `@google/genai`, Claude는 `@anthropic-ai/sdk`를 사용한다. |
-| 모델 | Gemini는 `GEMINI_MODEL`로 설정하며 기본값은 `gemini-3.8-flash`다. Claude는 `claude-opus-5-5`를 사용한다. |
-| 호출 단위 | 코디 1장당 1회 호출. 2장이면 2회를 병렬로 보낸다. |
-| 이미지 전달 | Gemini는 `inlineData`, Claude는 `image.source`에 이미지 바이트를 base64로 담는다. |
+| 제공사 선택 | `JUDGE_PROVIDER`로 선택한다. `gemini`(비워 두면 기본), `anthropic`, `openai`, `mock`을 지원한다. **현재 실제 심사는 `openai`를 쓴다**([결정 기록](decisions.md)). `mock`은 API 호출 없이 `battle-contract.json` 샘플 점수를 반환한다. |
+| SDK | Gemini는 `@google/genai`, Claude는 `@anthropic-ai/sdk`, OpenAI는 `openai`(Responses API)를 사용한다. |
+| 모델 | Gemini는 `GEMINI_MODEL`(기본 `gemini-3.8-flash`), Claude는 `claude-opus-5-5`, OpenAI는 `OPENAI_MODEL`(기본 `gpt-6-luna`). |
+| 호출 단위 | 코디 1장당 1회 호출. 배틀에서는 최대 4개씩 동시에 보낸다. |
+| 이미지 전달 | 서버가 sharp로 긴 변 1024px JPEG로 바꾼 뒤 base64로 보낸다. Gemini는 `inlineData`, Claude는 `image.source`, OpenAI는 `input_image`(data URL, `OPENAI_IMAGE_DETAIL` 기본 `high`). |
 | 출력 형식 | 같은 Zod 스키마를 사용한다. Gemini는 `responseJsonSchema`, Claude는 `output_config.format`, OpenAI는 `text.format`으로 구조화된 JSON을 요청한다. |
-| effort | Claude의 `output_config.effort`는 `medium`으로 설정한다. |
-| 거절 처리 | Gemini의 차단 응답이나 Claude의 `refusal`은 실패로 처리한다. Claude는 서버 측 fallback(`fallbacks: "default"`)을 사용한다. |
-| API 키 | Gemini는 `GEMINI_API_KEY`, Claude는 `ANTHROPIC_API_KEY`를 서버 환경에서 읽는다. `.env.example`의 키 값은 비워 둔다. |
+| 추론 강도 | Gemini `GEMINI_THINKING_LEVEL`(기본 `LOW`), Claude `ANTHROPIC_EFFORT`(기본 `low`), OpenAI `OPENAI_REASONING_EFFORT`(기본 `medium`). |
+| 거절 처리 | Gemini의 차단 응답, Claude의 `refusal`, OpenAI의 `content_filter`는 거절로 처리한다. Claude는 서버 측 fallback(`fallbacks: "default"`)을 사용한다. |
+| API 키 | `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`를 서버 환경에서 읽는다. 오류 상세에서는 키와 이미지 base64를 가린다. `.env.example`의 키 값은 비워 둔다. |
 
 코디마다 따로 호출하는 이유: 한 코디의 응답이 실패해도 그 코디만 다시 시도할 수 있고, 이미지 여러 장이 한 응답에서 섞일 위험이 없다.
 
@@ -158,11 +158,12 @@ lib/judge/score.ts                 모델 응답 검증과 서버 점수 계산
 lib/judge/prompt.ts                심사 프롬프트 생성
 lib/judge/client.ts                제공사 선택, 이미지 base64 변환, 재시도 및 검증
 lib/judge/battle.ts                동시 심사, 취소, 평균 대체, 순위 계산
-lib/judge/providers/               제공사 공통 인터페이스와 Gemini·Anthropic 호출
+lib/judge/image.ts                 이미지 축소(긴 변 1024px JPEG)와 캐시
+lib/judge/providers/               제공사 공통 인터페이스와 Gemini·Anthropic·OpenAI·mock 호출
 app/api/judge/route.ts             요청 검증과 HTTP 응답
 scripts/judge-smoke.ts             2장 × N회 반복 호출 후 결과 요약
 lib/judge/score.test.ts            검증 로직 단위 테스트 (API 호출 없음)
-.env.example                       제공사, 키, Gemini 모델 환경 변수 예시
+.env.example                       제공사, 키, 모델, 추론 강도 환경 변수 예시
 ```
 
 ## 진행 단계
@@ -191,8 +192,9 @@ lib/judge/score.test.ts            검증 로직 단위 테스트 (API 호출 �
 
 ## 비용
 
-Gemini 무료 등급에는 일일 요청 한도가 적용될 수 있다. Claude를 선택하면 요금이 든다. 이미지 1장과 프롬프트를 합쳐 호출당 입력 약 3천 토큰, 출력(사고 포함) 약 2천 토큰으로 잡으면 Opus 5.5 기준 호출당 약 $0.05, 10회에 약 $0.5다. 실제 사용량은 스모크 스크립트가 출력하는 토큰 수로 확인한다. 5단계 실행 전에 한 번 더 확인을 받는다.
+Gemini 무료 등급은 일일 요청 한도에 걸려 측정하지 못했다. Claude Opus 5.5는 호출당 약 $0.05로 추정돼 쓰지 않는다. 현재 쓰는 OpenAI `gpt-6-luna`(medium)는 호출당 입력 약 1,000토큰, 출력 약 270토큰으로 코디 24개 평가에 약 $0.005다. 자세한 수치는 [결정 기록](decisions.md#비용-추정-gpt-6-luna-medium)에 있다. 실제 사용량은 스모크 스크립트가 출력하는 토큰 수로 확인하고, 실제 API 호출 전에는 사용자 확인을 받는다.
 
-## 결정이 필요한 것
+## 남은 확인
 
-1. **샘플 이미지 2장.** `public/outfits/outfit-01.png`, `outfit-02.png`에 넣을 실제 포켓트윈 코디 캡처와 각 코디의 아이템명이 필요하다.
+1. **코디 03~08 이미지.** 아직 `outfit-01`, `outfit-02`만 등록되어 있어 실제 8명 배틀은 확인하지 못했다. 8명 경로는 테스트에서 `data/outfits.ts`를 mock해 확인했다.
+2. **개발 서버에서 실제 모델로 `/api/judge` 호출.** 코디 8개 등록 후 확인한다.
