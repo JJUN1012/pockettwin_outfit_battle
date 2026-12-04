@@ -16,8 +16,13 @@ npm install
 | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`, `OPENAI_IMAGE_DETAIL` | 기본값 `gpt-6-luna`, `medium`, `high` |
 | `GEMINI_*`, `ANTHROPIC_*` | 다른 제공사를 쓸 때만 필요 |
 | `MOCK_JUDGE_DELAY_MS` | mock 응답 지연(ms). 대기 화면 확인용 |
+| `JUDGE_BATTLE_TIMEOUT_MS` | 배틀 전체 심사 제한 시간(ms). 기본 240000. 배포 함수 제한인 300초보다 짧게 설정한다. |
+| `JUDGE_MAX_CONCURRENT_BATTLES` | 서버 인스턴스당 동시 배틀 수. 기본 2. |
+| `JUDGE_RATE_LIMIT_PER_HOUR` | 서버 인스턴스에서 IP당 최근 1시간 동안 허용하는 유효 요청 수. 기본 20. |
 
 API 키 없이 개발하려면 `JUDGE_PROVIDER=mock`으로 둔다. `battle-contract.json`의 샘플 점수를 쓰고, 샘플에 없는 코디는 outfitId로 정해지는 고정 점수를 쓴다.
+
+`POST /api/judge`는 시간당 요청 한도나 동시 배틀 한도에 도달하면 HTTP 429 `rate_limited`를 반환한다.
 
 | 명령 | 용도 |
 |---|---|
@@ -31,7 +36,7 @@ API 키 없이 개발하려면 `JUDGE_PROVIDER=mock`으로 둔다. `battle-contr
 ## 구조
 
 ```
-app/api/judge/route.ts     POST /api/judge: 요청 검증 → runBattle → HTTP 응답
+app/api/judge/route.ts     POST /api/judge: 요청 검증 → 호출 제한 → runBattle → HTTP 응답
 lib/judge/battle.ts        코디 8개 동시 심사(최대 4), 실패 판정, 평균 보정, 순위
 lib/judge/client.ts        코디 1장 심사: 이미지 읽기, 프롬프트, 재시도, 응답 검증
 lib/judge/score.ts         응답 검증, 점수 계산(buildOutfitScore), 순위(rankOutfits)
@@ -41,7 +46,7 @@ lib/judge/image.ts         sharp로 긴 변 1024px JPEG 변환, 메모리 캐시
 lib/judge/providers/       gemini · anthropic · openai · mock 제공자
 data/themes.ts, data/outfits.ts   등록된 주제와 코디
 public/outfits/            코디 이미지 (화면과 모델이 같은 파일을 쓴다)
-battle-contract.json       화면 요청, 모델 입출력, 화면 응답(성공·평균 보정·취소) 예시
+battle-contract.json       화면 요청, 모델 입출력, 화면 응답(성공·평균 보정·취소·호출 제한) 예시
 scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 ```
 
@@ -53,7 +58,7 @@ scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 | 배틀 심사 API (`POST /api/judge`) | 완료. 실패 처리 4가지, 평균 보정 로그 |
 | mock 제공자 | 완료 |
 | 실제 모델 측정 | OpenAI `gpt-6-luna` medium으로 통과. [테스트 결과](docs/llm-judge-test-result.md) |
-| 테스트 | vitest 135개, tsc, lint 통과 |
+| 테스트 | vitest 156개, tsc, lint 통과 |
 | 화면 `/`, `/battle`, `/battle/result` | **미구현.** `app/page.tsx`는 Next.js 기본 템플릿 |
 | 코디 등록 | **2개뿐** (outfit-01, 02). 8개가 아니면 API가 400으로 거절한다 |
 | `npm run build` | 미확인 (Codex 샌드박스에서 Google 폰트 다운로드 차단) |

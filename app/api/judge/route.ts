@@ -1,6 +1,10 @@
 import { findOutfit, type Outfit } from "../../../data/outfits";
 import { findTheme } from "../../../data/themes";
 import { runBattle, type CancellationReason } from "../../../lib/judge/battle";
+import { acquireBattleSlot } from "../../../lib/judge/battle-limit";
+
+// The default battle deadline is 240 s, leaving time to respond before the platform limit.
+export const maxDuration = 300;
 
 // Cache Components uses the Node.js runtime for route handlers.
 const BATTLE_SIZE = 8;
@@ -57,7 +61,15 @@ export async function POST(request: Request): Promise<Response> {
     outfits.push(outfit);
   }
 
+  const ip = request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim() || "unknown";
+  let releaseSlot: (() => void) | undefined;
   try {
+    releaseSlot = acquireBattleSlot(ip);
+    if (!releaseSlot) {
+      return Response.json({
+        error: { code: "rate_limited", message: "잠시 후 다시 시도해 주세요." },
+      }, { status: 429 });
+    }
     const result = await runBattle(theme, outfits);
     if (!result.ok) return cancelGame(result.reason, result.failedOutfitIds);
     return Response.json({ theme: result.theme, rankings: result.rankings });
@@ -73,5 +85,7 @@ export async function POST(request: Request): Promise<Response> {
       },
     }));
     return cancelGame("unrecoverable", failedOutfitIds);
+  } finally {
+    releaseSlot?.();
   }
 }

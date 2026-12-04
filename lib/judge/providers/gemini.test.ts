@@ -154,14 +154,31 @@ describe("judgeOutfit with a mocked Gemini transport", () => {
   it.each([
     ["a safety finish reason", { candidates: [{ finishReason: FinishReason.SAFETY }] }],
     ["blocked prompt feedback", { promptFeedback: { blockReason: BlockedReason.SAFETY } }],
-  ])("reports a refusal for %s without retrying", async (_, body) => {
-    fetch.mockResolvedValueOnce(Response.json(body));
+  ])("reports a refusal after exhausting retries for %s", async (_, body) => {
+    fetch.mockImplementation(async () => Response.json(body));
     expect(await judgeOutfit(theme, outfit)).toMatchObject({
       ok: false,
       error: { stage: "refusal" },
-      attempts: [{ valid: false, usage: { inputTokens: 0, outputTokens: 0 } }],
+      attempts: Array.from({ length: 3 }, () => ({ valid: false, usage: { inputTokens: 0, outputTokens: 0 } })),
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("forwards cancellation to the Gemini SDK request", async () => {
+    const controller = new AbortController();
+    const requestStarted = Promise.withResolvers<AbortSignal | null | undefined>();
+    fetch.mockImplementationOnce(async (_url, request) => {
+      const signal = request?.signal;
+      requestStarted.resolve(signal);
+      return new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    });
+
+    const judging = judgeOutfit(theme, outfit, { signal: controller.signal });
+    const sdkSignal = await requestStarted.promise;
+    controller.abort();
+    expect(sdkSignal?.aborted).toBe(true);
+    expect(await judging).toMatchObject({ ok: false, error: { stage: "aborted", retryable: true } });
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -182,7 +199,10 @@ describe("judgeOutfit with a mocked Gemini transport", () => {
         code: 429,
         status: "RESOURCE_EXHAUSTED",
         message: "Quota exceeded",
-        details: [{ quotaId: "GenerateContentRequestsPerMinute" }],
+        details: [{
+          "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+          violations: [{ quotaId: "GenerateContentRequestsPerMinute" }],
+        }],
       },
     };
     fetch.mockResolvedValueOnce(apiError(503));
@@ -205,6 +225,31 @@ describe("judgeOutfit with a mocked Gemini transport", () => {
     });
     expect(sleep.mock.calls).toEqual([[1_000], [2_000]]);
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    { quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier", message: "Quota exceeded", retryable: false },
+    { quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier", message: "Quota exceeded", retryable: true },
+    { message: "You have insufficient credits", retryable: false },
+    { message: "Your billing limit has been reached", retryable: false },
+    { message: "Quota exceeded, please check your plan and billing details", retryable: true },
+    { message: "Request rejected", retryable: true },
+  ])("classifies Gemini 429 ($quotaId $message) as retryable=$retryable", async ({ quotaId, message, retryable }) => {
+    const details = quotaId ? [{
+      "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+      violations: [{ quotaId }],
+    }] : undefined;
+    fetch.mockResolvedValueOnce(Response.json({
+      error: { code: 429, status: "RESOURCE_EXHAUSTED", message, details },
+    }, { status: 429 }));
+    fetch.mockResolvedValueOnce(response());
+    const sleep = vi.fn(async () => {});
+
+    const result = await judgeOutfit(theme, outfit, { sleep });
+    expect(result.ok).toBe(retryable);
+    expect(result.attempts[0]).toMatchObject({ valid: false, error: { stage: "api", status: 429, retryable } });
+    expect(fetch).toHaveBeenCalledTimes(retryable ? 2 : 1);
+    expect(sleep).toHaveBeenCalledTimes(retryable ? 1 : 0);
   });
 
   it("does not retry HTTP 400 or expose the API key", async () => {

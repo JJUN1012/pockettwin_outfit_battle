@@ -80,7 +80,7 @@ Do not commit or push without user approval.
 모델은 심사위원 5명의 기준 점수만 0~50 정수로 반환한다. 나머지는 서버가 계산한다. 정확한 측정보다 재미를 위한 콘텐츠다. 정석형은 주제 적합성을 두 번 반영하므로 점수가 항상 짝수가 되지 않도록 서버가 무작위 보정(±1)을 넣는다.
 
 1. `themeReference`는 정석형(theme) 점수다. 모든 심사위원의 공통점수가 이 값에서 출발한다.
-2. 정석형: `themeAdjustment`는 서버가 −1, 0, +1 중 무작위로 정한다. `commonScore = min(50, max(0, themeReference + themeAdjustment))`, `individualScore = themeReference`, `score = commonScore + individualScore`.
+2. 정석형: `themeAdjustment`는 서버가 −1, 0, +1 중 무작위로 정한다. 단 `themeReference`가 0 또는 50이면 보정하지 않는다(`themeAdjustment = 0`). 따라서 응답의 `themeAdjustment`는 항상 실제로 적용된 값이다. `commonScore = min(50, max(0, themeReference + themeAdjustment))`, `individualScore = themeReference`, `score = commonScore + individualScore`.
 3. 나머지 4명: `themeAdjustment = 0`, `commonScore = themeReference`, `individualScore`는 모델이 준 해당 심사위원 점수, `score = commonScore + individualScore`.
 4. 심사위원당 만점은 100점이다. 무작위 보정은 심사할 때 한 번 정해져 응답에 담긴다. 화면은 받은 값을 그대로 보여 주며(새로고침 시 sessionStorage에서 복원) 다시 뽑지 않는다.
 5. `total`은 다섯 score의 합(500점 만점)이다. 총점 내림차순으로 정렬하며 동점은 공동 순위로 표시한다(1, 2, 2, 4). 동점 그룹의 표시 순서는 outfitId 오름차순이다.
@@ -97,6 +97,6 @@ Do not commit or push without user approval.
 
 - [ ] 샘플 8개로 시작해 새로고침 없이 최종 순위까지 진행할 수 있다.
 - [ ] 화면에 공개한 주제와 모델에 전달한 주제가 같고, 화면 사진과 실제 모델 이미지가 같은 outfitId에 연결된다.
-- [ ] 8개 코디 각각에 고유 심사위원 5명의 점수가 있고, 정석형 보정(±1) 범위·공통점수 상·하한과 합계·공동 순위가 규칙에 맞는다.
+- [ ] 8개 코디 각각에 고유 심사위원 5명의 점수가 있고, 정석형 보정(±1, 0점·50점이면 0) 범위·공통점수 상·하한과 합계·공동 순위가 규칙에 맞는다.
 - [ ] 모델 응답에서 심사위원 점수가 누락되거나 범위를 벗어나면 서버가 재시도한다. 최종 실패가 1명이면 평균 점수로 순위가 완성되고(화면 표시 없음), 2명 이상이거나 재시도해도 소용없는 오류면 게임이 취소된다. 사용자에게 다시 시도 버튼을 보여 주지 않는다.
 - [ ] 샘플 JSON으로 확인한 화면과 실제 이미지 API까지 연결해 확인한 결과를 구분해 보고한다. 제출 영상에는 실제 연동을 확인한 흐름을 담는다.

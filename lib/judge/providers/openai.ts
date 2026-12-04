@@ -50,7 +50,7 @@ export function createOpenAIProvider(): JudgeProvider {
     name: "openai",
     model,
     settings: { reasoningEffort, imageDetail },
-    async call({ image, prompt }) {
+    async call({ image, prompt, signal }) {
       let response: Response;
       try {
         response = await client.responses.create({
@@ -65,8 +65,9 @@ export function createOpenAIProvider(): JudgeProvider {
           reasoning: { effort: reasoningEffort },
           text: { format },
           max_output_tokens: 16_000,
-        });
+        }, { signal });
       } catch (cause) {
+        signal.throwIfAborted();
         const status = cause instanceof OpenAI.APIError ? cause.status : undefined;
         throw new ProviderApiError("OpenAI", isTransientApiError(cause), status, cause, apiKey, image.base64);
       }

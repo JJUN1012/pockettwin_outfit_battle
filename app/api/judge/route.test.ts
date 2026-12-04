@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../../../battle-contract.json";
 import type { Outfit } from "../../../data/outfits";
+import { resetBattleLimitsForTests } from "../../../lib/judge/battle-limit";
 import { createMockProvider } from "../../../lib/judge/providers/mock";
 import { ProviderApiError, type JudgeProvider } from "../../../lib/judge/providers/types";
 import { POST } from "./route";
@@ -21,17 +22,23 @@ vi.mock("../../../lib/judge/providers/mock");
 const request = contract.uiRequest;
 const call = vi.fn<JudgeProvider["call"]>();
 
-function post(body: string) {
+function post(body: string, forwardedFor?: string) {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (forwardedFor !== undefined) headers.set("x-forwarded-for", forwardedFor);
   return POST(new Request("http://localhost/api/judge", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body,
   }));
 }
 
 describe("POST /api/judge", () => {
   beforeEach(() => {
+    resetBattleLimitsForTests();
     vi.stubEnv("JUDGE_PROVIDER", "mock");
+    vi.stubEnv("JUDGE_BATTLE_TIMEOUT_MS", undefined);
+    vi.stubEnv("JUDGE_MAX_CONCURRENT_BATTLES", undefined);
+    vi.stubEnv("JUDGE_RATE_LIMIT_PER_HOUR", undefined);
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(createMockProvider).mockReturnValue({ name: "mock", model: "test", settings: {}, call });
@@ -42,6 +49,7 @@ describe("POST /api/judge", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.resetAllMocks();
     vi.restoreAllMocks();
@@ -73,6 +81,76 @@ describe("POST /api/judge", () => {
     expect(body.rankings[0]).toMatchObject({ outfitId: "outfit-08", rank: 1 });
     expect(createMockProvider).toHaveBeenCalledTimes(1);
     expect(call).toHaveBeenCalledTimes(8);
+  });
+
+  it("limits by the first forwarded IP and lets requests through again after an hour", async () => {
+    vi.stubEnv("JUDGE_RATE_LIMIT_PER_HOUR", "1");
+    const body = JSON.stringify(request);
+    const start = new Date("2026-12-04T12:00:00Z").getTime();
+    vi.setSystemTime(start);
+
+    expect((await post(body, "192.0.2.1, 198.51.100.1")).status).toBe(200);
+    vi.setSystemTime(start + 60 * 60 * 1_000 - 1);
+    const limited = await post(body, "192.0.2.1, 198.51.100.2");
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ error: { code: "rate_limited", message: "잠시 후 다시 시도해 주세요." } });
+    expect(createMockProvider).toHaveBeenCalledOnce();
+    expect(call).toHaveBeenCalledTimes(8);
+
+    expect((await post(body, "192.0.2.2")).status).toBe(200);
+    vi.setSystemTime(start + 60 * 60 * 1_000);
+    expect((await post(body, "192.0.2.1")).status).toBe(200);
+  });
+
+  it("does not count bad requests against the shared limit for requests without a forwarded IP", async () => {
+    vi.stubEnv("JUDGE_RATE_LIMIT_PER_HOUR", "1");
+    const body = JSON.stringify(request);
+    expect((await post("{")).status).toBe(400);
+    expect((await post(body)).status).toBe(200);
+    expect((await post(body, " , 198.51.100.1")).status).toBe(429);
+    expect(createMockProvider).toHaveBeenCalledOnce();
+    expect(call).toHaveBeenCalledTimes(8);
+  });
+
+  it("limits simultaneous battles across IPs and releases the slot after success", async () => {
+    vi.stubEnv("JUDGE_MAX_CONCURRENT_BATTLES", "1");
+    const body = JSON.stringify(request);
+    const firstCallStarted = Promise.withResolvers<void>();
+    const releaseFirstCall = Promise.withResolvers<void>();
+    call.mockImplementationOnce(async ({ outfitId }) => {
+      firstCallStarted.resolve();
+      await releaseFirstCall.promise;
+      return {
+        stopReason: "end_turn",
+        text: JSON.stringify(contract.modelCalls.find(({ output }) => output.outfitId === outfitId)?.output),
+      };
+    });
+
+    const firstResponse = post(body, "192.0.2.1");
+    try {
+      await firstCallStarted.promise;
+      const limited = await post(body, "192.0.2.2");
+      expect(limited.status).toBe(429);
+      expect(await limited.json()).toMatchObject({ error: { code: "rate_limited" } });
+      expect(createMockProvider).toHaveBeenCalledOnce();
+    } finally {
+      releaseFirstCall.resolve();
+    }
+    expect((await firstResponse).status).toBe(200);
+    expect((await post(body, "192.0.2.2")).status).toBe(200);
+    expect(call).toHaveBeenCalledTimes(16);
+  });
+
+  it.each(["cancellation", "unexpected error"])("releases the slot after %s", async (failure) => {
+    vi.stubEnv("JUDGE_MAX_CONCURRENT_BATTLES", "1");
+    call.mockRejectedValueOnce(failure === "cancellation"
+      ? new ProviderApiError("OpenAI", false, 401, "Invalid credentials", null)
+      : new Error("Unexpected transport error"));
+
+    const body = JSON.stringify(request);
+    expect((await post(body)).status).toBe(503);
+    expect((await post(body)).status).toBe(200);
+    expect(createMockProvider).toHaveBeenCalledTimes(2);
   });
 
   it("returns only cancellation fields and redacts secrets and images from the log", async () => {

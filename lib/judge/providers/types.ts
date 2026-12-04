@@ -13,7 +13,7 @@ export interface JudgeProvider {
   name: "gemini" | "anthropic" | "openai" | "mock";
   model: string;
   settings: Record<string, string | number>;
-  call(input: { image: JudgeImage; prompt: string; outfitId: string }): Promise<ProviderResponse>;
+  call(input: { image: JudgeImage; prompt: string; outfitId: string; signal: AbortSignal }): Promise<ProviderResponse>;
 }
 
 function formatTransportError(error: Error): string {
@@ -47,7 +47,7 @@ export class ProviderApiError extends Error {
     let detail = String(cause);
     if (cause instanceof Error) {
       detail = status === undefined ? formatTransportError(cause) : cause.message;
-      // Gemini's SDK aborts the request on timeout. This call supplies no caller abort signal.
+      // Gemini's SDK reports its request timeout as an AbortError.
       if (provider === "Gemini" && status === undefined && cause.name === "AbortError") {
         detail += " (request timed out)";
       }

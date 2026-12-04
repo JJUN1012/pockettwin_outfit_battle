@@ -101,7 +101,7 @@ public/outfits/outfit-02.png
 | 필드 | 의미 | 범위 |
 |---|---|---|
 | themeReference | `scores.theme` | 0~50 정수 |
-| themeAdjustment | theme은 `Math.floor(random() * 3) - 1`, 나머지 네 심사위원은 0 | theme은 −1, 0, +1, 나머지는 0 |
+| themeAdjustment | 정석형은 `themeReference`가 0 또는 50이면 0, 그 외에는 `Math.floor(random() * 3) - 1`로 뽑은 값이다. 나머지 네 심사위원은 항상 0이다. | −1, 0, +1 |
 | commonScore (공통점수) | theme은 `min(50, max(0, themeReference + themeAdjustment))`, 나머지는 `themeReference` | 0~50 |
 | individualScore (개별점수) | `scores[judgeId]` | 0~50 정수 |
 | score (심사위원 점수) | `commonScore + individualScore` | **0~100** |
@@ -171,8 +171,8 @@ lib/judge/score.test.ts            검증 로직 단위 테스트 (API 호출 �
 1. **프로젝트 준비**: Next.js(App Router, TypeScript) 생성, `@google/genai`, `@anthropic-ai/sdk`, `zod`, 테스트 러너(`vitest`) 설치.
 2. **샘플 등록**: 이미지 2장을 `public/outfits/`에 넣고 `data/`에 주제와 코디를 등록한다.
 3. **검증 로직 먼저**: `score.ts`와 단위 테스트를 작성한다. API 없이 다음 경우를 확인한다.
-   - 고정 난수 0, 0.5, 0.999로 정석형 보정 −1, 0, +1과 점수·총점 검증. 나머지 심사위원의 보정값은 모두 0이다.
-   - 정석형 공통점수 상한·하한을 확인한다. 기준점 50에 +1을 적용하면 공통점수 50점과 최종 점수 100점이다. 기준점 0에 −1을 적용하면 공통점수와 최종 점수 모두 0점이다.
+   - `themeReference`가 1~49일 때 고정 난수 0, 0.5, 0.999로 정석형 보정 −1, 0, +1과 점수·총점을 검증한다. 나머지 심사위원의 보정값은 모두 0이다.
+   - `themeReference`가 0 또는 50이면 난수와 관계없이 정석형 보정은 0이다. 기준점 50에서는 공통점수 50점과 최종 점수 100점, 기준점 0에서는 두 점수 모두 0점을 확인한다. 기준점 49에 +1을 적용하면 공통점수는 50점, 기준점 1에 −1을 적용하면 공통점수는 0점이다.
    - 점수 누락, 추가 필드, 범위 밖 점수, 소수, 다른 outfitId, 잘못된 JSON과 종료 사유
    - 모의 전송으로 세 제공사의 구조화 출력 스키마 확인
 4. **모델 연동**: `prompt.ts`, `client.ts`를 작성하고 1장으로 1회 호출해 형식을 확인한다.

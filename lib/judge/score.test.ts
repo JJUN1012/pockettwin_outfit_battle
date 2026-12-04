@@ -53,12 +53,16 @@ describe("parseJudgeResponse", () => {
   });
 
   it.each([
-    [50, 0.999, 1],
-    [0, 0, -1],
-  ])("clamps commonScore for a theme score of %i with random %f", (theme, draw, themeAdjustment) => {
+    [50, 0.999, 0, 50, 100],
+    [50, 0, 0, 50, 100],
+    [0, 0, 0, 0, 0],
+    [0, 0.999, 0, 0, 0],
+    [49, 0.999, 1, 50, 99],
+    [1, 0, -1, 0, 1],
+  ])("applies the boundary rules for a theme score of %i with random %f", (theme, draw, themeAdjustment, commonScore, score) => {
     const output = { ...sample, scores: { ...sample.scores, theme } };
     const [themeReview, ...otherReviews] = validate(output, sample.outfitId, () => draw).reviews;
-    expect(themeReview).toMatchObject({ themeAdjustment, commonScore: theme, score: 2 * theme });
+    expect(themeReview).toMatchObject({ themeAdjustment, commonScore, score });
     for (const review of otherReviews) {
       expect(review).toMatchObject({ themeAdjustment: 0, commonScore: theme });
     }

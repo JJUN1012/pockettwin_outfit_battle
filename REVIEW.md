@@ -1,32 +1,25 @@
-# REVIEW 6: 평균 보정 기록 남기기
+# REVIEW 8: 정석형 점수가 0점·50점이면 보정하지 않음
 
-1명 실패를 7명 평균으로 채우면 결과 항목에 `fallback: "average"`만 붙는다. 나중에 순위가 이상할 때 추적하려면 서버 로그에 보정 근거가 남아야 한다. 화면 응답 형식은 바꾸지 않는다(CLAUDE.md 계약 유지, 화면 표시 없음).
+CLAUDE.md "이미지 심사와 점수 규칙" 2번이 바뀌었다. `themeReference`가 0 또는 50이면 정석형 `themeAdjustment`는 항상 0이다. 이전에는 50점에 +1(또는 0점에 −1)이 뽑히면 공통점수는 상·하한에 막혀 그대로인데 응답에 `themeAdjustment: 1`이 남았다. 이제 응답의 `themeAdjustment`는 항상 실제로 적용된 값이다.
 
-## 수정 (`lib/judge/battle.ts`)
+## 수정 (`lib/judge/score.ts`)
 
-평균으로 채울 때 `console.warn`으로 JSON 한 줄을 남긴다.
+- `buildOutfitScore`에서 `themeReference`가 0 또는 50이면 정석형 보정을 0으로 강제한다. 넘겨받은 `themeAdjustment` 값과 관계없이 적용해서, `parseJudgeResponse`와 평균 보정 경로 모두 같은 규칙을 따르게 한다.
+- 나머지 계산(공통점수 상·하한 `min/max`, 다른 심사위원, 합계, 순위)은 바꾸지 않는다.
+- 응답 형식은 바꾸지 않는다.
 
-```json
-{
-  "event": "average_fallback",
-  "themeId": "late-mage",
-  "outfitId": "outfit-03",
-  "failure": { "stage": "schema", "attempts": 3 },
-  "averagedScores": { "theme": 41, "artist": 35, "design": 37, "story": 40, "impact": 33 },
-  "sourceOutfitIds": ["outfit-01", "outfit-02", "..."],
-  "total": 389
-}
-```
+## 테스트 (`lib/judge/score.test.ts`)
 
-- `failure`: 실패한 코디의 마지막 오류 단계와 시도 횟수. 오류 detail이나 키는 넣지 않는다.
-- `averagedScores`: 평균 내 반올림한 모델 점수 5개(정석형 보정 0 적용 전 값).
-- `sourceOutfitIds`: 평균에 쓴 성공 코디 7개, outfitId 오름차순.
-- `total`: 보정으로 만든 총점.
-- `runBattle`이 실패 코디의 `JudgeResult`를 보관해 이 정보를 만들 수 있게 필요한 만큼만 고친다.
+- theme 50 + 난수 0.999(원래 +1) → 정석형 `themeAdjustment` 0, `commonScore` 50, `score` 100.
+- theme 0 + 난수 0(원래 −1) → 정석형 `themeAdjustment` 0, `commonScore` 0, `score` 0.
+- theme 49 + 난수 0.999 → +1, `commonScore` 50. theme 1 + 난수 0 → −1, `commonScore` 0 (경계 바로 안쪽은 지금처럼 보정한다).
+- 기존 테스트 중 0점·50점에 ±1을 기대하는 것이 있으면 새 규칙에 맞게 고친다.
 
-## 테스트
+## 문서
 
-- 1명 실패 테스트에서 `console.warn`이 위 필드로 한 번 호출된다(값은 테스트 데이터로 확인).
-- 8명 모두 성공, 취소 경우에는 `average_fallback` 로그가 없다.
+- `docs/llm-judge-test-plan.md`의 themeAdjustment 설명(표와 고정 난수 테스트 설명)에 "themeReference가 0 또는 50이면 0" 규칙을 반영한다.
+- `battle-contract.json`에 0점·50점 예시가 있으면 규칙에 맞는지 확인한다(현재는 없음).
 
-`npm test`, `npx tsc --noEmit`, `npm run lint`를 실행한다. 실제 API는 호출하지 않는다.
+## 완료 조건
+
+`npm test`, `npx tsc --noEmit`, `npm run lint`가 모두 통과한다. 실제 모델 API는 호출하지 않는다. 커밋하지 않는다.

@@ -29,6 +29,7 @@ function mockProvider() {
 
 describe("runBattle", () => {
   beforeEach(() => {
+    vi.stubEnv("JUDGE_BATTLE_TIMEOUT_MS", undefined);
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -36,6 +37,7 @@ describe("runBattle", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -98,14 +100,14 @@ describe("runBattle", () => {
 
   it("cancels after two outfit failures and returns their IDs in ascending order", async () => {
     const { provider, call } = mockProvider();
-    call.mockResolvedValueOnce(refusal).mockResolvedValueOnce(refusal);
+    call.mockResolvedValue(refusal);
 
     expect(await runBattle(theme, [...outfits].reverse(), { provider, concurrency: 1 })).toEqual({
       ok: false,
       reason: "multiple_failures",
       failedOutfitIds: ["outfit-07", "outfit-08"],
     });
-    expect(call).toHaveBeenCalledTimes(2);
+    expect(call).toHaveBeenCalledTimes(6);
     expect(console.warn).not.toHaveBeenCalled();
   });
 
@@ -139,45 +141,74 @@ describe("runBattle", () => {
     expect(call.mock.calls.filter(([{ outfitId }]) => outfitId === "outfit-01")).toHaveLength(3);
   });
 
-  it("waits for in-flight outfits and gives their unrecoverable errors precedence", async () => {
+  it("aborts in-flight calls after two failures even if the provider never settles", async () => {
+    vi.useFakeTimers();
     const { provider, call } = mockProvider();
-    const fourthStarted = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    call.mockImplementation(async ({ outfitId }) => {
-      switch (outfitId) {
-        case "outfit-01":
-          return refusal;
-        case "outfit-02":
-          await fourthStarted.promise;
-          return refusal;
-        case "outfit-03":
-          await release.promise;
-          throw new ProviderApiError("OpenAI", false, 429, "insufficient_quota", null);
-        case "outfit-04":
-          fourthStarted.resolve();
-          await release.promise;
-          return success(outfitId);
-        default:
-          throw new Error(`Unexpected outfit ${outfitId}`);
-      }
+    const onAbort = vi.fn();
+    call.mockImplementation(async ({ outfitId, signal }) => {
+      if (outfitId === "outfit-01" || outfitId === "outfit-02") return refusal;
+      signal.addEventListener("abort", () => onAbort(), { once: true });
+      return new Promise<never>(() => {});
     });
 
     const onComplete = vi.fn();
-    const battle = runBattle(theme, outfits, { provider, concurrency: 3 }).then(onComplete);
-    try {
-      await vi.waitFor(() => expect(console.error).toHaveBeenCalledTimes(2));
-      expect(onComplete).not.toHaveBeenCalled();
-      expect(call).toHaveBeenCalledTimes(4);
-    } finally {
-      release.resolve();
-      await battle;
-    }
-    expect(onComplete).toHaveBeenCalledWith({
+    const battle = runBattle(theme, outfits, { provider }).then(onComplete);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith({
       ok: false,
-      reason: "unrecoverable",
-      failedOutfitIds: ["outfit-01", "outfit-02", "outfit-03"],
+      reason: "multiple_failures",
+      failedOutfitIds: ["outfit-01", "outfit-02"],
     });
-    expect(call).toHaveBeenCalledTimes(4);
+    await battle;
+    expect(onAbort).toHaveBeenCalledTimes(2);
+    expect(call).toHaveBeenCalledTimes(8);
+    expect(new Set(call.mock.calls.map(([{ outfitId }]) => outfitId))).toEqual(
+      new Set(outfits.slice(0, 4).map(({ outfitId }) => outfitId)),
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("fills a single outfit that misses the deadline with average scores", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("JUDGE_BATTLE_TIMEOUT_MS", "25");
+    const { provider, call } = mockProvider();
+    call.mockImplementation(async ({ outfitId }) => {
+      if (outfitId === "outfit-01") return new Promise<never>(() => {});
+      return success(outfitId);
+    });
+
+    const battle = runBattle(theme, outfits, { provider, random: () => 0.5 });
+    await vi.advanceTimersByTimeAsync(25);
+    expect(await battle).toMatchObject({
+      ok: true,
+      rankings: expect.arrayContaining([expect.objectContaining({ outfitId: "outfit-01", fallback: "average" })]),
+    });
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('"stage":"aborted","attempts":1'));
+  });
+
+  it.each([4, 1])("counts active and queued outfits that miss the deadline (concurrency %i)", async (concurrency) => {
+    vi.useFakeTimers();
+    const { provider, call } = mockProvider();
+    call.mockImplementation(async ({ outfitId }) => {
+      if (outfitId >= "outfit-07") return new Promise<never>(() => {});
+      return success(outfitId);
+    });
+
+    const battle = runBattle(theme, outfits, { provider, concurrency, timeoutMs: 25 });
+    await vi.advanceTimersByTimeAsync(25);
+    expect(await battle).toEqual({
+      ok: false,
+      reason: "multiple_failures",
+      failedOutfitIds: ["outfit-07", "outfit-08"],
+    });
+    expect(call).toHaveBeenCalledTimes(concurrency === 1 ? 7 : 8);
+  });
+
+  it("rejects an invalid timeout before starting a provider call", async () => {
+    vi.stubEnv("JUDGE_BATTLE_TIMEOUT_MS", "invalid");
+    const { provider, call } = mockProvider();
+    await expect(runBattle(theme, outfits, { provider })).rejects.toThrow("JUDGE_BATTLE_TIMEOUT_MS");
+    expect(call).not.toHaveBeenCalled();
   });
 
   it.each([[2, 2], [undefined, 4], [8, 4]])("limits concurrency %s to %s active calls", async (concurrency, limit) => {

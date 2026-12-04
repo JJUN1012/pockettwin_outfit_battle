@@ -198,12 +198,17 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("does not resend a request the model refused", async () => {
+  it("retries a refusal immediately and can succeed on the next call", async () => {
     const { provider, fetch } = mockProvider();
+    const sleep = vi.fn(async () => {});
     fetch.mockResolvedValueOnce(message({ stop_reason: "refusal" }));
-    expect(await judgeOutfit(theme, outfit, { provider }))
-      .toMatchObject({ ok: false, error: { stage: "refusal", retryable: true }, attempts: [{ valid: false }] });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    fetch.mockResolvedValueOnce(message());
+    expect(await judgeOutfit(theme, outfit, { provider, sleep })).toMatchObject({
+      ok: true,
+      attempts: [{ valid: false, error: { stage: "refusal", retryable: true } }, { valid: true }],
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(sleep).not.toHaveBeenCalled();
   });
 
   it("retries transient API errors with backoff and records each failed request", async () => {
@@ -239,15 +244,59 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
-  it("keeps API and invalid-response retry budgets separate", async () => {
+  it.each([true, false])("shares the retry budget across API and validation failures (third call succeeds: %s)", async (succeeds) => {
     const { provider, fetch } = mockProvider();
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
     fetch.mockResolvedValueOnce(Response.json({ error: { type: "overloaded_error" } }, { status: 529 }));
     fetch.mockResolvedValueOnce(message({ stop_reason: "max_tokens" }));
-    fetch.mockResolvedValueOnce(Response.json({ error: { type: "overloaded_error" } }, { status: 529 }));
-    fetch.mockResolvedValueOnce(message({ stop_reason: "max_tokens" }));
+    fetch.mockResolvedValueOnce(succeeds
+      ? message()
+      : Response.json({ error: { type: "overloaded_error" } }, { status: 529 }));
     fetch.mockResolvedValueOnce(message());
-    expect(await judgeOutfit(theme, outfit, { provider, sleep: async () => {} })).toMatchObject({ ok: true });
-    expect(fetch).toHaveBeenCalledTimes(5);
+    const result = await judgeOutfit(theme, outfit, { provider, sleep });
+    expect(result).toMatchObject(succeeds ? { ok: true } : { ok: false, error: { stage: "api", retryable: true } });
+    expect(result.attempts.map((attempt) => attempt.valid ? "success" : attempt.error.stage))
+      .toEqual(["api", "stop_reason", succeeds ? "success" : "api"]);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(sleep.mock.calls).toEqual([[1_000]]);
+  });
+
+  it("stops during backoff without making another request", async () => {
+    const { provider, fetch } = mockProvider();
+    const controller = new AbortController();
+    const backoffStarted = Promise.withResolvers<void>();
+    fetch.mockResolvedValueOnce(Response.json({ error: { type: "overloaded_error" } }, { status: 529 }));
+
+    const judging = judgeOutfit(theme, outfit, {
+      provider,
+      signal: controller.signal,
+      sleep: async () => {
+        backoffStarted.resolve();
+        return new Promise<never>(() => {});
+      },
+    });
+    await backoffStarted.promise;
+    controller.abort();
+    expect(await judging).toMatchObject({ ok: false, error: { stage: "aborted", retryable: true } });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("forwards cancellation to the Anthropic SDK request", async () => {
+    const { provider, fetch } = mockProvider();
+    const controller = new AbortController();
+    const requestStarted = Promise.withResolvers<AbortSignal | null | undefined>();
+    fetch.mockImplementationOnce(async (_url, request) => {
+      const signal = request?.signal;
+      requestStarted.resolve(signal);
+      return new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    });
+
+    const judging = judgeOutfit(theme, outfit, { provider, signal: controller.signal });
+    const sdkSignal = await requestStarted.promise;
+    controller.abort();
+    expect(sdkSignal?.aborted).toBe(true);
+    expect(await judging).toMatchObject({ ok: false, error: { stage: "aborted", retryable: true } });
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("does not retry non-transient API errors", async () => {

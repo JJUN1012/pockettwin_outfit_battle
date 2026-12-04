@@ -56,7 +56,7 @@ export function createAnthropicProvider({ client }: { client?: Anthropic } = {})
     name: "anthropic",
     model,
     settings: { effort },
-    async call({ image, prompt }) {
+    async call({ image, prompt, signal }) {
       let response: BetaMessage;
       try {
         response = await sdk.beta.messages.create({
@@ -74,8 +74,9 @@ export function createAnthropicProvider({ client }: { client?: Anthropic } = {})
             ],
           }],
         // SDK retries stay off so every request appears in attempts.
-        }, { maxRetries: 0, timeout: 120_000 });
+        }, { maxRetries: 0, timeout: 120_000, signal });
       } catch (cause) {
+        signal.throwIfAborted();
         const status = cause instanceof Anthropic.APIError ? cause.status : undefined;
         throw new ProviderApiError("Anthropic", isTransientApiError(cause), status, cause, sdk.apiKey, image.base64);
       }
