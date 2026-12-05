@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { AnimationEventHandler, CSSProperties, ReactNode } from "react";
 
 export type Tone = "light" | "dark";
 
@@ -17,6 +17,7 @@ export function Screen({
   curtain = false,
   frameClassName = "",
   frameStyle,
+  onFrameAnimationEnd,
 }: {
   top?: ReactNode;
   bottom?: ReactNode;
@@ -30,10 +31,12 @@ export function Screen({
   /** 화면 틀 전체에 주는 클래스·스타일(화면 전환 슬라이드 등). */
   frameClassName?: string;
   frameStyle?: CSSProperties;
+  /** 화면 틀의 animationend(안쪽 요소의 animationend도 올라오므로 target으로 거른다). */
+  onFrameAnimationEnd?: AnimationEventHandler<HTMLDivElement>;
 }) {
   const dark = tone === "dark";
   return (
-    <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""} ${frameClassName}`} style={frameStyle}>
+    <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""} ${frameClassName}`} style={frameStyle} onAnimationEnd={onFrameAnimationEnd}>
       {curtain && <div className="velvet-valance z-40" aria-hidden />}
       {top && (
         <header

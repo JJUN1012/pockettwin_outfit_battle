@@ -10,9 +10,12 @@ import { ParticipantAvatar } from "./participant-avatar";
 import { ParticipantReveal } from "./participant-reveal";
 import { ThemeHud } from "./round-badge";
 import { StageCurtain } from "./stage-curtain";
+import { usePrefersReducedMotion } from "./use-count-up";
 
 export function RevealPhase({ state, onDone }: { state: GameState; onDone: () => void }) {
   const [index, setIndex] = useState(0);
+  // 동작 줄이기에서는 커튼이 바로 열려 있으므로 첫 참가자도 기다리지 않는다.
+  const reducedMotion = usePrefersReducedMotion();
   const round = currentRound(state);
   if (!round) throw new Error("No round to reveal.");
 
@@ -56,7 +59,7 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
         outfit={outfit}
         ranking={ranking}
         startTotal={startTotal(state, participant.participantId)}
-        introDelayMs={index === 0 ? STAGE_CURTAIN_OPEN_MS : 0}
+        introDelayMs={index === 0 && !reducedMotion ? STAGE_CURTAIN_OPEN_MS : 0}
         onDone={() => (isLast ? onDone() : setIndex(index + 1))}
       />
       {/* 무대 세팅 중 닫혀 있던 커튼이 위로 올라가 위쪽 장식 천 자리에 딸깍 고정된다
