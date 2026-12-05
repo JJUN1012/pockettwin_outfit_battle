@@ -10,6 +10,7 @@ const fallbackInput: Parameters<JudgeProvider["call"]>[0] = {
   outfitId: "outfit-99",
   image: { mediaType: "image/png", base64: "" },
   prompt: "",
+  signal: new AbortController().signal,
 };
 
 describe("mock judge provider", () => {
@@ -102,5 +103,17 @@ describe("mock judge provider", () => {
     expect(complete).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(complete).toHaveBeenCalledOnce();
+  });
+
+  it("interrupts a pending mock delay and clears the timer", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("MOCK_JUDGE_DELAY_MS", "1000");
+    const controller = new AbortController();
+    const response = createMockProvider().call({ ...fallbackInput, signal: controller.signal });
+
+    expect(vi.getTimerCount()).toBe(1);
+    controller.abort();
+    await expect(response).rejects.toMatchObject({ name: "AbortError" });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

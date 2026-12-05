@@ -27,6 +27,38 @@ const REFUSAL_REASONS = new Set<FinishReason>([
 const responseJsonSchema = z.toJSONSchema(judgeOutputSchema);
 delete responseJsonSchema.$schema;
 
+const errorBodySchema = z.object({
+  error: z.object({ message: z.string().optional(), details: z.array(z.unknown()).optional() }),
+});
+const quotaFailureSchema = z.object({
+  "@type": z.literal("type.googleapis.com/google.rpc.QuotaFailure"),
+  violations: z.array(z.object({ quotaId: z.string().optional() })),
+});
+const EXHAUSTED_QUOTA_MESSAGES = [
+  /\b(?:insufficient|out of|no remaining) credits?\b/i,
+  /\bcredits? (?:balance )?(?:(?:is|are|has been|have been) )?(?:exhausted|depleted)\b/i,
+  /\bbilling (?:account )?(?:is disabled|is not enabled|has not been enabled|must be enabled)\b/i,
+  /\bbilling (?:quota|limit|cap) (?:has been )?(?:exceeded|exhausted|reached)\b/i,
+];
+
+function isExhaustedQuota(apiError: ApiError): boolean {
+  // The SDK stores the serialized HTTP response body in ApiError.message.
+  let body: unknown;
+  try {
+    body = JSON.parse(apiError.message);
+  } catch {
+    return EXHAUSTED_QUOTA_MESSAGES.some((pattern) => pattern.test(apiError.message));
+  }
+  const parsed = errorBodySchema.safeParse(body);
+  if (!parsed.success) return false;
+
+  const { message = "", details = [] } = parsed.data.error;
+  return EXHAUSTED_QUOTA_MESSAGES.some((pattern) => pattern.test(message)) || details.some((detail) => {
+    const quota = quotaFailureSchema.safeParse(detail);
+    return quota.success && quota.data.violations.some(({ quotaId }) => quotaId?.includes("PerDay"));
+  });
+}
+
 function stopReason(response: GenerateContentResponse): string {
   const reason = response.candidates?.[0]?.finishReason;
   if (response.promptFeedback?.blockReason || (reason && REFUSAL_REASONS.has(reason))) return "refusal";
@@ -64,7 +96,7 @@ export function createGeminiProvider(): JudgeProvider {
     name: "gemini",
     model,
     settings: { thinkingLevel, mediaResolution },
-    async call({ image, prompt }) {
+    async call({ image, prompt, signal }) {
       let response: GenerateContentResponse;
       try {
         response = await ai.models.generateContent({
@@ -77,6 +109,7 @@ export function createGeminiProvider(): JudgeProvider {
             ],
           }],
           config: {
+            abortSignal: signal,
             responseMimeType: "application/json",
             responseJsonSchema,
             maxOutputTokens: 16_000,
@@ -86,8 +119,12 @@ export function createGeminiProvider(): JudgeProvider {
           },
         });
       } catch (cause) {
-        const status = cause instanceof ApiError ? cause.status : undefined;
-        const transient = status === undefined ? isTransportError(cause) : TRANSIENT_STATUSES.has(status);
+        signal.throwIfAborted();
+        const apiError = cause instanceof ApiError ? cause : undefined;
+        const status = apiError?.status;
+        const transient = apiError
+          ? TRANSIENT_STATUSES.has(apiError.status) && !(apiError.status === 429 && isExhaustedQuota(apiError))
+          : isTransportError(cause);
         throw new ProviderApiError("Gemini", transient, status, cause, apiKey, image.base64);
       }
 

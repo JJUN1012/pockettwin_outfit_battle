@@ -1,6 +1,7 @@
 import { z } from "zod";
+import type { JudgeId } from "./judges";
 
-export const JUDGE_IDS = ["theme", "artist", "design", "story", "impact"] as const;
+export type { OutfitScore } from "./api-types";
 
 function scoresSchema<T extends z.ZodType<number>>(score: T) {
   return z.strictObject({
@@ -9,7 +10,7 @@ function scoresSchema<T extends z.ZodType<number>>(score: T) {
     design: score,
     story: score,
     impact: score,
-  });
+  } satisfies Record<JudgeId, T>);
 }
 
 // Validate shape first so identity is checked before the score limits.
@@ -23,17 +24,3 @@ export const judgeOutputSchema = modelResponseSchema.extend({
 });
 
 export type ModelScores = z.infer<typeof judgeOutputSchema>["scores"];
-
-export type OutfitScore = {
-  outfitId: string;
-  themeReference: number;
-  reviews: {
-    judgeId: (typeof JUDGE_IDS)[number];
-    themeAdjustment: number;
-    commonScore: number;
-    individualScore: number;
-    score: number;
-  }[];
-  total: number;
-  fallback?: "average";
-};

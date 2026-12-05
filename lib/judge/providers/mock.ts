@@ -1,10 +1,8 @@
 import { createHash } from "node:crypto";
 import contract from "../../../battle-contract.json";
-import { JUDGE_IDS } from "../schema";
+import { MAX_TIMER_DELAY_MS, wait } from "../abort";
+import { JUDGE_IDS } from "../judges";
 import type { JudgeProvider } from "./types";
-
-// Node timers clamp delays above this limit to 1 ms.
-const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 function fallbackScores(outfitId: string) {
   const hash = createHash("sha256").update(outfitId).digest();
@@ -21,12 +19,13 @@ export function createMockProvider(): JudgeProvider {
     name: "mock",
     model: "battle-contract-sample",
     settings: { delayMs },
-    async call({ outfitId }) {
+    async call({ outfitId, signal }) {
       for (let remainingMs = delayMs; remainingMs > 0;) {
         const intervalMs = Math.min(remainingMs, MAX_TIMER_DELAY_MS);
-        await new Promise<void>((resolve) => setTimeout(resolve, intervalMs));
+        await wait(intervalMs, signal);
         remainingMs -= intervalMs;
       }
+      signal.throwIfAborted();
 
       const sample = contract.modelCalls.find(({ output }) => output.outfitId === outfitId)?.output;
       const output = sample ?? { outfitId, scores: fallbackScores(outfitId) };

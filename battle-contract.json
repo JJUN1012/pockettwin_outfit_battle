@@ -65,7 +65,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -138,7 +138,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -211,7 +211,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -284,7 +284,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -357,7 +357,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -430,7 +430,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -503,7 +503,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -576,7 +576,7 @@
           "serverCalculation": {
             "themeReference": "scores.theme",
             "themeAdjustment": {
-              "theme": "random integer from -1 to +1 (inclusive)",
+              "theme": "0 when themeReference is 0 or 50, otherwise a random integer from -1 to +1 (inclusive)",
               "others": 0
             },
             "commonScore": "min(50, max(0, themeReference + themeAdjustment)) for theme and themeReference for all other judges",
@@ -1311,6 +1311,12 @@
         "outfit-04",
         "outfit-06"
       ]
+    }
+  },
+  "uiRateLimitedResponse": {
+    "error": {
+      "code": "rate_limited",
+      "message": "잠시 후 다시 시도해 주세요."
     }
   }
 }

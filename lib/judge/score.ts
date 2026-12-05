@@ -1,5 +1,6 @@
+import type { Ranking } from "./api-types";
+import { JUDGE_IDS } from "./judges";
 import {
-  JUDGE_IDS,
   judgeOutputSchema,
   modelResponseSchema,
   type ModelScores,
@@ -66,8 +67,9 @@ export function buildOutfitScore(
   themeAdjustment: number,
 ): OutfitScore {
   const themeReference = scores.theme;
+  const appliedThemeAdjustment = themeReference === 0 || themeReference === 50 ? 0 : themeAdjustment;
   const reviews = JUDGE_IDS.map((judgeId) => {
-    const adjustment = judgeId === "theme" ? themeAdjustment : 0;
+    const adjustment = judgeId === "theme" ? appliedThemeAdjustment : 0;
     const commonScore = Math.min(50, Math.max(0, themeReference + adjustment));
     const individualScore = scores[judgeId];
     const score = commonScore + individualScore;
@@ -79,7 +81,7 @@ export function buildOutfitScore(
 
 export function rankOutfits(
   outfits: readonly Omit<OutfitScore, "total">[],
-): (OutfitScore & { rank: number })[] {
+): Ranking[] {
   const sorted = outfits
     .map((outfit) => ({ ...outfit, total: sumScores(outfit.reviews) }))
     // Plain code-unit order: locale collation can ignore punctuation such as "-".

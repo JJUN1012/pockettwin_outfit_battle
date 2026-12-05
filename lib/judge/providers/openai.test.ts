@@ -170,15 +170,32 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
       type: "message", id: "msg_test", role: "assistant", status: "completed",
       content: [{ type: "refusal", refusal: "Model refused." }],
     }] })],
-  ])("ends the request without retrying on %s", async (_, makeResponse) => {
-    fetch.mockResolvedValueOnce(makeResponse());
+  ])("ends with a refusal when all attempts hit %s", async (_, makeResponse) => {
+    fetch.mockImplementation(async () => makeResponse());
 
     expect(await judgeOutfit(theme, outfit)).toMatchObject({
       ok: false,
       error: { stage: "refusal" },
-      attempts: [{ valid: false }],
+      attempts: Array.from({ length: 3 }, () => ({ valid: false, error: { stage: "refusal" } })),
     });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("forwards cancellation to the OpenAI SDK request", async () => {
+    const controller = new AbortController();
+    const requestStarted = Promise.withResolvers<AbortSignal | null | undefined>();
+    fetch.mockImplementationOnce(async (_url, request) => {
+      const signal = request?.signal;
+      requestStarted.resolve(signal);
+      return new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    });
+
+    const judging = judgeOutfit(theme, outfit, { signal: controller.signal });
+    const sdkSignal = await requestStarted.promise;
+    controller.abort();
+    expect(sdkSignal?.aborted).toBe(true);
+    expect(await judging).toMatchObject({ ok: false, error: { stage: "aborted", retryable: true } });
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it.each([408, 429, 503])("retries HTTP %i through the shared backoff loop", async (status) => {

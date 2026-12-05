@@ -1,6 +1,6 @@
 import type { Outfit } from "../../data/outfits";
 import type { Theme } from "../../data/themes";
-import { JUDGE_IDS } from "./schema";
+import { JUDGE_IDS, type JudgeId } from "./judges";
 
 const CRITERIA = {
   theme: "주제의 세부 설정을 의상·소품으로 구체화한 정도 (주제 적합성)",
@@ -8,11 +8,15 @@ const CRITERIA = {
   design: "색상·실루엣·소품의 조화",
   story: "착장에서 인물의 행동이나 사건이 읽히는 정도",
   impact: "시선을 끌고 기억에 남는 시각적 특징",
-} satisfies Record<(typeof JUDGE_IDS)[number], string>;
+} satisfies Record<JudgeId, string>;
 
 export function buildJudgePrompt(theme: Theme, outfit: Outfit): string {
   const criteria = JUDGE_IDS.map((judgeId) => `- ${judgeId}: ${CRITERIA[judgeId]}`).join("\n");
-  const input = JSON.stringify({ theme, outfitId: outfit.outfitId, items: outfit.items ?? [] });
+  const input = JSON.stringify({
+    theme: { id: theme.id, title: theme.title },
+    outfitId: outfit.outfitId,
+    items: outfit.items ?? [],
+  });
 
   return `첨부된 포켓트윈 이미지 한 장을 주제에 맞춰 심사한다.
 이미지 속 두 캐릭터를 한 쌍으로 보고 하나의 코디로 평가한다. 캐릭터별 점수를 매기지 않는다.
