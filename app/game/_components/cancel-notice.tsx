@@ -28,18 +28,19 @@ export function CancelNotice({ kind }: { kind: CancelKind }) {
     <Screen
       center
       bottom={
-        <button type="button" onClick={() => router.replace("/")} className="pt-btn w-full py-4 text-xl">
+        <button type="button" onClick={() => router.replace("/")} className="ui-btn w-full text-lg">
           처음으로
         </button>
       }
     >
-      <div role="alert" className="pt-card animate-pop-in px-5 pb-7 pt-6 text-center">
-        <div className="mx-auto mb-3 flex justify-center gap-1" aria-hidden>
-          <JudgeAvatar judgeId="theme" className="h-20 w-20 animate-tilt" />
-          <JudgeAvatar judgeId="story" className="h-20 w-20 animate-tilt [animation-delay:0.3s]" />
+      <div role="alert" className="ui-card animate-rise-in px-6 pb-8 pt-7 text-center">
+        <div className="mx-auto mb-4 flex justify-center gap-1" aria-hidden>
+          <JudgeAvatar judgeId="theme" className="h-16 w-16 origin-bottom animate-ponder" />
+          <JudgeAvatar judgeId="story" className="h-16 w-16 origin-bottom animate-ponder [animation-delay:-1.1s]" />
         </div>
-        <p className="text-xl leading-relaxed text-ink">{MESSAGES[kind]}</p>
-        <p className="mt-2 text-sm text-foreground/60">잠시 후 처음 화면으로 이동해요.</p>
+        <p className="ui-label text-rose">Show cancelled</p>
+        <p className="mt-3 font-display text-lg font-bold leading-relaxed">{MESSAGES[kind]}</p>
+        <p className="mt-2 text-sm text-ink-soft">잠시 후 처음 화면으로 이동해요.</p>
       </div>
     </Screen>
   );

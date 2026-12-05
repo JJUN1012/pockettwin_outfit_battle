@@ -14,7 +14,7 @@ export function OutfitImage({
   priority?: boolean;
 }) {
   return (
-    <div className={`relative overflow-hidden bg-white ${className}`}>
+    <div className={`relative overflow-hidden ${className}`}>
       <Image
         src={`/${outfit.imageRef}`}
         alt={outfitLabel(outfit)}

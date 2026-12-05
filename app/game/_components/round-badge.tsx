@@ -1,49 +1,57 @@
 import { ROUND_COUNT } from "../../../lib/game/types";
+import type { Tone } from "./screen";
 
-/** 라운드 진행 표시: 라운드마다 동그라미 단계가 이어지는 진행 줄 */
-export function RoundProgress({ round, className = "" }: { round: number; className?: string }) {
+/** 라운드 진행 표시: 가는 선 위의 점 세 개, 현재 라운드는 긴 알약 */
+export function RoundProgress({ round, tone = "light", className = "" }: { round: number; tone?: Tone; className?: string }) {
+  const dark = tone === "dark";
   return (
-    <div className={`pt-pill gap-1 px-2.5 py-1.5 ${className}`} aria-label={`라운드 ${round} / ${ROUND_COUNT}`}>
-      {Array.from({ length: ROUND_COUNT }, (_, index) => {
-        const step = index + 1;
-        const state = step < round ? "done" : step === round ? "now" : "next";
-        return (
-          <span key={step} className="flex items-center gap-1" aria-hidden>
-            {index > 0 && <span className={`h-1 w-4 rounded-full ${step <= round ? "bg-lav-400" : "bg-lav-200"}`} />}
-            <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${
-                state === "done"
-                  ? "bg-lav-400 text-white"
-                  : state === "now"
-                    ? "bg-lav-500 text-white ring-4 ring-lav-200"
-                    : "bg-lav-100 text-lav-300"
+    <div className={`flex items-center gap-3 ${className}`} aria-label={`라운드 ${round} / ${ROUND_COUNT}`}>
+      <span className={`ui-label ${dark ? "text-gold" : "text-ink-soft"}`} aria-hidden>
+        Round
+      </span>
+      <ol className="flex items-center gap-1.5" aria-hidden>
+        {Array.from({ length: ROUND_COUNT }, (_, index) => {
+          const step = index + 1;
+          const now = step === round;
+          const done = step < round;
+          return (
+            <li
+              key={step}
+              className={`flex h-6 items-center justify-center rounded-full transition-all ${
+                now ? "w-9" : "w-6"
+              } ${
+                now
+                  ? dark ? "bg-cream text-ink" : "bg-ink text-cream"
+                  : done
+                    ? dark ? "bg-white/25 text-cream" : "bg-ink/15 text-ink"
+                    : dark ? "border border-white/20 text-cream/40" : "border border-ink/15 text-ink/35"
               }`}
             >
-              {state === "done" ? "✓" : step}
-            </span>
-          </span>
-        );
-      })}
+              <span className="ui-numeral text-sm leading-none">{step}</span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
 
-export function RoundBadge({ round, className = "" }: { round: number; className?: string }) {
+/** 상태 바: 라운드 번호 + 주제 */
+export function ThemeHud({ round, title, tone = "light" }: { round: number; title: string; tone?: Tone }) {
+  const dark = tone === "dark";
   return (
-    <span className={`pt-pill shrink-0 text-sm text-lav-600 ${className}`}>
-      <span className="text-butter-deep">✦</span> R{round}/{ROUND_COUNT}
-    </span>
-  );
-}
-
-/** 상태 바: 라운드 배지 + 주제 알약 */
-export function ThemeHud({ round, title }: { round: number; title: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <RoundBadge round={round} />
-      <span className="pt-pill min-w-0 flex-1 text-sm text-ink">
-        <span className="shrink-0 text-blush-deep">♥</span>
-        <span className="truncate">{title}</span>
+    <div className="flex items-center gap-2.5">
+      <span
+        className={`flex h-9 shrink-0 items-baseline gap-1 rounded-full px-3 pt-1.5 ${dark ? "bg-cream text-ink" : "bg-ink text-cream"}`}
+        aria-label={`라운드 ${round} / ${ROUND_COUNT}`}
+      >
+        <span className="ui-label text-[0.6rem] opacity-70" aria-hidden>R</span>
+        <span className="ui-numeral text-lg leading-none" aria-hidden>{round}</span>
+        <span className="ui-numeral text-xs leading-none opacity-50" aria-hidden>/{ROUND_COUNT}</span>
+      </span>
+      <span className={`ui-chip h-9 min-w-0 flex-1 ${dark ? "ui-chip-dark" : ""}`}>
+        <span className={`ui-label shrink-0 text-[0.58rem] ${dark ? "text-gold" : "text-rose"}`}>Theme</span>
+        <span className="truncate font-display text-[0.92rem] font-bold">{title}</span>
       </span>
     </div>
   );

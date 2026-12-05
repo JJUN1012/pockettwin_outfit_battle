@@ -71,19 +71,20 @@ export function PickPhase({
       top={
         <>
           <ThemeHud round={roundNumber(state)} title={currentTheme(state).title} />
-          <div className="mt-2.5 flex items-center gap-2 px-1">
-            <div className="pt-track h-2.5 flex-1">
+          <div className="mt-3 flex items-center gap-2.5">
+            <span className="ui-label text-ink-soft">Line-up</span>
+            <div className="ui-track ui-track-rose flex-1">
               <span style={{ width: `${(filledCount / PARTICIPANT_COUNT) * 100}%` }} />
             </div>
-            <span className="text-xs text-lav-600 tabular-nums">{filledCount}/{PARTICIPANT_COUNT}</span>
+            <span className="ui-numeral text-sm text-ink-soft">{filledCount}/{PARTICIPANT_COUNT}</span>
           </div>
-          <ul className="-mx-3 mt-2 flex snap-x gap-2 overflow-x-auto px-3 pb-1 pt-1.5 [scrollbar-width:none]" aria-label="참가자 자리">
-            {state.participants.map((participant) => {
+          <ul className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-2 pt-1.5 [scrollbar-width:none]" aria-label="참가자 자리">
+            {state.participants.map((participant, index) => {
               const outfitId = picks[participant.participantId];
               const outfit = outfitId ? findOutfit(outfitId) : undefined;
               const isSelected = participant.participantId === selected;
               return (
-                <li key={participant.participantId} className="w-[4.75rem] shrink-0 snap-center">
+                <li key={participant.participantId} className="w-[4.6rem] shrink-0 snap-center">
                   <button
                     type="button"
                     ref={(element) => {
@@ -93,16 +94,23 @@ export function PickPhase({
                     onClick={() => setSelected(participant.participantId)}
                     aria-pressed={isSelected}
                     aria-label={`${participant.name} 자리${outfit ? ` (${outfitLabel(outfit)})` : " (비어 있음)"}`}
-                    className={`relative flex w-full flex-col items-center rounded-2xl border-[3px] bg-white px-1 pb-1 pt-0.5 transition ${
-                      isSelected ? "-translate-y-1 border-lav-500 shadow-[0_4px_0_var(--color-lav-300)]" : "border-white"
+                    className={`relative flex w-full flex-col items-center rounded-2xl bg-paper px-1 pb-1.5 pt-1 transition ${
+                      isSelected
+                        ? "-translate-y-0.5 shadow-[0_0_0_1.5px_var(--color-ink),0_10px_20px_-10px_rgba(42,36,64,0.6)]"
+                        : "shadow-[0_0_0_1px_var(--color-line)]"
                     }`}
                   >
+                    <span className="ui-numeral absolute left-1.5 top-1 text-[0.6rem] text-ink-soft">{index + 1}</span>
                     <ParticipantAvatar participant={participant} size="sm" className="h-7 w-7 text-sm" />
-                    <ParticipantName participant={participant} className="w-full truncate text-center text-[10px]" />
+                    <ParticipantName participant={participant} className="mt-0.5 w-full truncate text-center text-[0.65rem]" />
                     {outfit ? (
-                      <OutfitImage outfit={outfit} sizes="76px" className="mt-0.5 aspect-[4/3] w-full rounded-lg" />
+                      <OutfitImage outfit={outfit} sizes="74px" className="mt-1 aspect-[4/3] w-full rounded-lg bg-cream" />
                     ) : (
-                      <div className="mt-0.5 flex aspect-[4/3] w-full items-center justify-center rounded-lg border-2 border-dashed border-lav-200 bg-lav-50 text-[10px] text-lav-300">
+                      <div
+                        className={`mt-1 flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed text-[0.6rem] ${
+                          isSelected ? "border-rose/60 bg-rose-soft/60 text-rose" : "border-ink/15 text-ink/35"
+                        }`}
+                      >
                         {isSelected ? "선택 중" : "비어 있음"}
                       </div>
                     )}
@@ -115,22 +123,24 @@ export function PickPhase({
       }
       bottom={
         <>
-          <button type="button" onClick={fillEmpty} disabled={allFilled || submitting} className="pt-btn pt-btn-ghost flex-1 px-2 py-3 text-sm">
-            🎲 무작위 채우기
+          <button type="button" onClick={fillEmpty} disabled={allFilled || submitting} className="ui-btn ui-btn-line flex-1 px-3 text-sm">
+            빈자리 무작위 채우기
           </button>
-          <button type="button" onClick={submit} disabled={!allFilled || submitting} className="pt-btn pt-btn-gold flex-[1.3] px-2 py-3 text-lg">
+          <button type="button" onClick={submit} disabled={!allFilled || submitting} className="ui-btn ui-btn-accent flex-[1.1] px-3 text-base">
             {submitting ? "요청 중…" : "심사 시작"}
           </button>
         </>
       }
     >
-      <h2 className="pt-divider mb-3 mt-1 text-base">
+      <h2 className="ui-rule mb-3 mt-1 text-sm text-ink-soft">
         {selectedParticipant ? (
-          <span className="flex items-center gap-1.5">
-            <ParticipantName participant={selectedParticipant} /> <span className="text-lav-400">의 코디</span>
+          <span className="flex items-baseline gap-1.5">
+            <span className="ui-label text-ink-soft">Closet</span>
+            <ParticipantName participant={selectedParticipant} className="font-display font-bold text-ink" />
+            <span>의 코디</span>
           </span>
         ) : (
-          "CLOSET"
+          <span className="ui-label">Closet</span>
         )}
       </h2>
       <ul className="grid grid-cols-2 gap-2.5" aria-label="코디 목록">
@@ -144,21 +154,25 @@ export function PickPhase({
                 type="button"
                 onClick={() => choose(outfit.outfitId)}
                 disabled={takenByOther || submitting}
-                className={`relative w-full overflow-hidden rounded-3xl border-[3px] bg-white p-1.5 text-left transition active:scale-[0.97] ${
+                className={`relative w-full overflow-hidden rounded-[1.25rem] bg-paper p-1.5 text-left transition active:scale-[0.98] ${
                   isCurrent
-                    ? "border-lav-500 shadow-[0_5px_0_var(--color-lav-300)]"
+                    ? "shadow-[0_0_0_1.5px_var(--color-ink),0_14px_26px_-14px_rgba(42,36,64,0.6)]"
                     : takenByOther
-                      ? "cursor-not-allowed border-lav-100 opacity-45 grayscale-[0.7]"
-                      : "border-lav-100 shadow-[0_5px_0_var(--color-lav-100)]"
+                      ? "cursor-not-allowed opacity-40 shadow-[0_0_0_1px_var(--color-line)]"
+                      : "shadow-[0_0_0_1px_var(--color-line),0_10px_24px_-18px_rgba(42,36,64,0.5)]"
                 }`}
               >
-                <OutfitImage outfit={outfit} sizes="210px" className="aspect-[4/3] w-full rounded-2xl bg-lav-50" />
+                <OutfitImage
+                  outfit={outfit}
+                  sizes="200px"
+                  className="aspect-[4/3] w-full rounded-[0.95rem] bg-[radial-gradient(80%_70%_at_50%_100%,#efe6da,#f8f3ec)]"
+                />
                 <div className="flex items-center justify-between gap-1 px-1 pb-0.5 pt-1.5">
-                  <span className="truncate text-sm text-ink">{outfitLabel(outfit)}</span>
-                  {isCurrent && <span className="shrink-0 rounded-full bg-lav-500 px-2 py-0.5 text-[10px] text-white">선택됨</span>}
+                  <span className="truncate text-sm">{outfitLabel(outfit)}</span>
+                  {isCurrent && <span className="ui-label shrink-0 rounded-full bg-ink px-2 py-0.5 text-[0.55rem] text-cream">Pick</span>}
                   {takenByOther && owner && (
-                    <span className="flex min-w-0 shrink items-center gap-1 text-[10px] text-foreground/70">
-                      <ParticipantAvatar participant={owner} size="sm" className="h-5 w-5 border-2 text-[10px]" />
+                    <span className="flex min-w-0 shrink items-center gap-1 text-[0.65rem] text-ink-soft">
+                      <ParticipantAvatar participant={owner} size="sm" className="h-5 w-5 text-[0.65rem]" />
                       <span className="truncate">{owner.name}</span>
                     </span>
                   )}

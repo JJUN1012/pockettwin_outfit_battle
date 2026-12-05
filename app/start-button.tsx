@@ -24,12 +24,12 @@ export function StartButton() {
 
   return (
     <div className="flex w-full flex-col items-center gap-1">
-      <button type="button" onClick={start} disabled={!enabled} className="pt-btn pt-btn-gold w-full py-4 text-2xl">
-        ✦ 게임 시작 ✦
+      <button type="button" onClick={start} disabled={!enabled} className="ui-btn ui-btn-accent w-full text-lg">
+        게임 시작
       </button>
-      {!enabled && <p className="pb-1 text-xs text-foreground/60">코디가 8개 이상 필요해요.</p>}
+      {!enabled && <p className="pb-1 text-xs text-ink-soft">코디가 8개 이상 필요해요.</p>}
       {storageBlocked && (
-        <p role="alert" className="pb-1 text-center text-xs text-blush-deep">
+        <p role="alert" className="pb-1 text-center text-xs text-rose-deep">
           브라우저 저장소를 쓸 수 없어 게임을 시작할 수 없어요. 사이트 데이터 차단을 풀어 주세요.
         </p>
       )}

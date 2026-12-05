@@ -1,69 +1,70 @@
 @import "tailwindcss";
 
 /*
- * 파스텔 라벤더 톤의 꾸미기 게임 UI.
- * 둥근 흰 카드, 라벤더 테두리, 반짝이 장식, 알약 모양 버튼을 공통 클래스로 둔다.
+ * "쁘띠 런웨이" 디자인 시스템
+ * - 메뉴 화면: 크림색 종이 + 가는 선, 잉크색 글자, 장미색 강조 하나
+ * - 쇼 화면(주제 공개·심사·심사 연출·시상대): 밤 무대 + 벨벳 커튼 + 샴페인 금색 선
+ * - 귀여움은 둥근 모서리와 치비 캐릭터에서, 세련됨은 절제된 색·명조 제목·가는 선에서 온다.
  */
 :root {
-  --background: #f8f3ff;
-  --foreground: #4a3d63;
+  --background: #fbf7f1;
+  --foreground: #2a2440;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-ink: #4a3d63;
-  --color-lav-50: #faf7ff;
-  --color-lav-100: #f1eaff;
-  --color-lav-200: #e4d7ff;
-  --color-lav-300: #cdb7fa;
-  --color-lav-400: #b195f2;
-  --color-lav-500: #9b7cea;
-  --color-lav-600: #8062d6;
-  --color-lav-700: #6449b3;
-  --color-blush: #f9b4d3;
-  --color-blush-deep: #ef86b5;
-  --color-butter: #ffe7a3;
-  --color-butter-deep: #f7c94b;
-  --color-mint: #5fd0a8;
-  --font-sans: var(--font-jua), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
 
-  --animate-pop-in: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  --animate-rise-in: rise-in 0.6s ease-out both;
-  --animate-float: float 3s ease-in-out infinite;
-  --animate-tilt: tilt 1.6s ease-in-out infinite;
-  --animate-sparkle: sparkle 2.4s ease-in-out infinite;
-  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
+  --color-cream: #fbf7f1;
+  --color-paper: #fffdfa;
+  --color-line: #ebe3d8;
+  --color-ink: #2a2440;
+  --color-ink-soft: #6f6783;
+  --color-night: #16132a;
+  --color-night-2: #211c3b;
+  --color-night-3: #2e2750;
+  --color-rose: #e0566f;
+  --color-rose-deep: #b73651;
+  --color-rose-soft: #fbe4e7;
+  --color-gold: #c9a35c;
+  --color-gold-soft: #f2e5c6;
+  --color-velvet: #8c1c34;
+
+  --font-sans: var(--font-dodum), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-display: var(--font-batang), "AppleMyungjo", "Batang", serif;
+  --font-latin: var(--font-fraunces), Georgia, serif;
+
+  --animate-pop-in: pop-in 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  --animate-rise-in: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.6s ease-out both;
+  --animate-float: float 3.4s ease-in-out infinite;
+  --animate-ponder: ponder 2.2s ease-in-out infinite;
 }
 
 @keyframes pop-in {
-  from { opacity: 0; transform: scale(0.4); }
+  from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(24px); }
+  from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-5px); }
 }
 
-@keyframes tilt {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
-}
-
-@keyframes sparkle {
-  0%, 100% { opacity: 0.45; transform: scale(0.85) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1.1) rotate(15deg); }
-}
-
-@keyframes twinkle {
-  0%, 100% { opacity: 0.15; }
-  50% { opacity: 0.9; }
+/* 고민하는 심사위원: 고개를 천천히 갸웃 */
+@keyframes ponder {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,7 +81,7 @@ body {
   word-break: keep-all;
   overflow-wrap: anywhere;
   /* 휴대폰 화면 바깥(데스크톱)의 배경 */
-  background: linear-gradient(160deg, #e9dcff 0%, #f8d9ea 100%) fixed;
+  background: #e8e1d7;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -96,286 +97,452 @@ body {
   max-width: 440px;
   min-height: 100dvh;
   margin: 0 auto;
-  background-color: var(--background);
-  background-image:
-    radial-gradient(circle at 10% 4%, rgba(249, 180, 211, 0.4), transparent 30%),
-    radial-gradient(circle at 92% 0%, rgba(177, 149, 242, 0.4), transparent 34%),
-    linear-gradient(rgba(155, 124, 234, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(155, 124, 234, 0.07) 1px, transparent 1px);
-  background-size: auto, auto, 24px 24px, 24px 24px;
+  background:
+    radial-gradient(120% 50% at 50% -8%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    var(--background);
+  overflow-x: clip;
 }
 
 @media (min-width: 480px) {
   .phone-frame {
-    box-shadow: 0 0 0 1px rgba(128, 98, 214, 0.12), 0 20px 60px rgba(128, 98, 214, 0.25);
+    box-shadow: 0 0 0 1px rgba(42, 36, 64, 0.06), 0 30px 80px -20px rgba(42, 36, 64, 0.35);
   }
 }
 
 @layer components {
-  /* 흰 카드 + 라벤더 테두리 */
-  .pt-card {
-    background: #fff;
-    border: 3px solid var(--color-lav-200);
-    border-radius: 1.75rem;
-    box-shadow: 0 6px 0 var(--color-lav-100), 0 14px 28px rgba(128, 98, 214, 0.12);
+  /* 숫자·영문 꼬리표: 넓은 자간의 작은 대문자 */
+  .ui-label {
+    font-family: var(--font-latin);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
   }
 
-  /* 노란 보너스 카드: 바깥 노란 테두리 + 안쪽 점선 */
-  .pt-card-gold {
-    background: #fffdf3;
-    border: 4px solid var(--color-butter);
-    border-radius: 1.75rem;
-    box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px rgba(247, 201, 75, 0.45), 0 10px 24px rgba(247, 201, 75, 0.2);
+  /* 큰 숫자: 부드러운 세리프 이탤릭 */
+  .ui-numeral {
+    font-family: var(--font-latin);
+    font-style: italic;
+    font-variation-settings: "SOFT" 100, "opsz" 72;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.02em;
   }
 
-  /* 기본 버튼: 라벤더 알약, 위쪽 하이라이트와 아래 그림자 */
-  .pt-btn {
+  .ui-card {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: 1.4rem;
+    box-shadow: 0 1px 0 rgba(42, 36, 64, 0.03), 0 16px 36px -18px rgba(42, 36, 64, 0.22);
+  }
+
+  .ui-card-dark {
+    background: linear-gradient(180deg, var(--color-night-2), var(--color-night));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.4rem;
+    color: var(--color-cream);
+    box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 기본 버튼: 잉크색 알약 */
+  .ui-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
+    min-height: 3.25rem;
     border-radius: 9999px;
-    padding: 0.85rem 2.25rem;
-    font-size: 1.15rem;
-    color: #fff;
-    background: linear-gradient(180deg, var(--color-lav-400) 0%, var(--color-lav-500) 100%);
-    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 var(--color-lav-600), 0 10px 20px rgba(128, 98, 214, 0.25);
-    text-shadow: 0 1px 0 rgba(100, 73, 179, 0.4);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    padding: 0 1.75rem;
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+    color: var(--color-cream);
+    background: var(--color-ink);
+    box-shadow: 0 12px 24px -12px rgba(42, 36, 64, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
   }
-  .pt-btn:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
-  .pt-btn:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 1px 0 var(--color-lav-600);
-  }
-  .pt-btn:disabled { cursor: not-allowed; filter: grayscale(0.6); opacity: 0.45; }
+  .ui-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .ui-btn:active:not(:disabled) { transform: scale(0.98); }
+  .ui-btn:disabled { cursor: not-allowed; opacity: 0.32; box-shadow: none; }
+  .ui-btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
 
-  /* 강조 버튼: 노란 "개최중" 배지 느낌 */
-  .pt-btn-gold {
-    color: #fff;
-    background: linear-gradient(180deg, #ffd86b 0%, var(--color-butter-deep) 100%);
-    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 5px 0 #d9a520, 0 10px 20px rgba(217, 165, 32, 0.3);
-    text-shadow: 0 1px 0 rgba(160, 110, 0, 0.45);
-  }
-  .pt-btn-gold:active:not(:disabled) {
-    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55), 0 1px 0 #d9a520;
+  /* 강조 버튼: 장미색 */
+  .ui-btn-accent {
+    background: linear-gradient(180deg, #e8667d 0%, var(--color-rose) 55%, #d34a63 100%);
+    box-shadow: 0 14px 26px -12px rgba(183, 54, 81, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
 
-  /* 보조 버튼: 흰 바탕 + 라벤더 테두리 */
-  .pt-btn-ghost {
-    color: var(--color-lav-600);
-    background: #fff;
-    border: 3px solid var(--color-lav-200);
-    box-shadow: 0 4px 0 var(--color-lav-100);
-    text-shadow: none;
+  /* 보조 버튼: 가는 선 */
+  .ui-btn-line {
+    color: var(--color-ink);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px rgba(42, 36, 64, 0.22);
   }
-  .pt-btn-ghost:active:not(:disabled) { box-shadow: 0 1px 0 var(--color-lav-100); }
 
-  /* 흰 알약 표시줄 (재화 표시 느낌) */
-  .pt-pill {
+  /* 어두운 화면 위 밝은 버튼 */
+  .ui-btn-light {
+    color: var(--color-ink);
+    background: var(--color-cream);
+    box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+  }
+
+  .ui-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     border-radius: 9999px;
-    background: #fff;
-    padding: 0.3rem 0.9rem;
-    box-shadow: 0 2px 8px rgba(128, 98, 214, 0.15);
+    border: 1px solid var(--color-line);
+    background: var(--color-paper);
+    padding: 0.32rem 0.8rem;
+    font-size: 0.8rem;
+  }
+  .ui-chip-dark {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-cream);
   }
 
-  /* 오른쪽 끝이 비스듬히 잘린 라벤더 태그 ("보상" 라벨 느낌) */
-  .pt-ribbon {
-    display: inline-block;
-    padding: 0.2rem 1.6rem 0.2rem 0.8rem;
-    color: #fff;
-    background: var(--color-lav-400);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 100%, 0 100%);
-    border-radius: 0.4rem 0 0 0.4rem;
-  }
-  .pt-ribbon-gold { background: var(--color-butter-deep); }
-
-  /* 라벤더 둥근 사각 타일 (아이콘 버튼 느낌) */
-  .pt-tile {
-    border-radius: 1.4rem;
-    background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0 40%, transparent 40%),
-      var(--color-lav-200);
-    box-shadow: 0 4px 0 var(--color-lav-300);
-  }
-
-  /* "SHOP ······" 같은 점선 구분 제목 */
-  .pt-divider {
+  /* 제목 옆으로 이어지는 가는 선 */
+  .ui-rule {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    color: var(--color-lav-400);
   }
-  .pt-divider::after {
+  .ui-rule::after {
     content: "";
     flex: 1;
-    border-top: 3px dotted var(--color-lav-200);
+    height: 1px;
+    background: currentColor;
+    opacity: 0.25;
   }
 
-  /* 화면 아래 고정 행동 바: 둥근 흰 판 위에 버튼을 올린다 */
-  .pt-dock {
+  /* 화면 아래 고정 행동 바 */
+  .ui-dock {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    border-radius: 2rem;
-    background: rgba(255, 255, 255, 0.96);
-    padding: 0.55rem;
-    box-shadow: 0 -2px 0 var(--color-lav-100), 0 10px 30px rgba(128, 98, 214, 0.28);
+    border-radius: 1.75rem;
+    border: 1px solid var(--color-line);
+    background: rgba(255, 253, 250, 0.92);
+    backdrop-filter: blur(12px);
+    padding: 0.5rem;
+    box-shadow: 0 18px 40px -20px rgba(42, 36, 64, 0.45);
+  }
+  .ui-dock-dark {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(22, 19, 42, 0.86);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
   }
 
   /* 화면 위 고정 상태 바 배경 */
-  .pt-hud {
-    background: linear-gradient(180deg, var(--color-lav-200) 0%, rgba(241, 234, 255, 0.95) 70%, rgba(241, 234, 255, 0) 100%);
+  .ui-hud {
+    background: linear-gradient(180deg, var(--background) 60%, rgba(251, 247, 241, 0));
+  }
+  .ui-hud-dark {
+    background: linear-gradient(180deg, var(--color-night) 60%, rgba(22, 19, 42, 0));
   }
 
   /* 진행 막대 */
-  .pt-track {
-    height: 0.9rem;
+  .ui-track {
+    height: 0.25rem;
     border-radius: 9999px;
-    background: #ddd8e6;
+    background: var(--color-line);
     overflow: hidden;
   }
-  .pt-track > span {
+  .ui-track > span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--color-lav-300), var(--color-lav-500));
+    background: var(--color-ink);
     transition: width 0.4s ease;
+  }
+  .ui-track-rose > span { background: var(--color-rose); }
+}
+
+/* 어두운 쇼 화면 바탕: 위에서 내려오는 은은한 조명 */
+.night-backdrop {
+  background:
+    radial-gradient(90% 45% at 50% -5%, rgba(224, 86, 111, 0.16), transparent 70%),
+    radial-gradient(70% 40% at 50% 105%, rgba(201, 163, 92, 0.1), transparent 70%),
+    var(--color-night);
+  color: var(--color-cream);
+}
+
+/* 벨벳 커튼 장식 천(위쪽): 물결 아랫단 + 금색 술 */
+.velvet-valance {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2.1rem;
+  background:
+    radial-gradient(circle at 50% 0, #a32540 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
+    linear-gradient(180deg, #6f1229, #a32540 0.8rem, transparent 0.8rem);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.velvet-valance::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.78rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent);
+  opacity: 0.8;
+}
+
+/* ───────── 런웨이 장면 (SVG 안 요소) ───────── */
+
+/*
+ * 모델 워킹: 문 앞에서 나타나 무대 끝 원형 단까지 걸어 나온 뒤 포즈 → 뒤돌아 → 문으로 돌아간다.
+ * 좌표는 런웨이 SVG의 viewBox(400×560) 단위다. 전체 길이는 lib/game/reveal.ts의 RUNWAY_WALK_MS와 같다.
+ */
+.runway-model {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: runway-walk 3400ms both;
+}
+
+@keyframes runway-walk {
+  0% { transform: translate(200px, 214px) scale(0.24); opacity: 0; animation-timing-function: linear; }
+  5% { transform: translate(200px, 216px) scale(0.25); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  40% { transform: translate(200px, 448px) scale(1); opacity: 1; }
+  /* 포즈 */
+  47% { transform: translate(200px, 446px) scale(1.04); }
+  54% { transform: translate(200px, 448px) scale(1); }
+  70% { transform: translate(200px, 448px) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+  95% { transform: translate(200px, 218px) scale(0.26); opacity: 1; }
+  100% { transform: translate(200px, 214px) scale(0.24); opacity: 0; }
+}
+
+/* 뒤돌기: 제자리에서 한 바퀴 돈다(좌우로 접혔다 펴짐). 그림을 뒤집어 두지 않아 말풍선 글자가 거꾸로 보이지 않는다. */
+.runway-turn {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: runway-turn 3400ms linear both;
+}
+@keyframes runway-turn {
+  0%, 63% { transform: scaleX(1); }
+  66.5% { transform: scaleX(0.05); }
+  70%, 100% { transform: scaleX(1); }
+}
+
+/* 걸음: 좌우로 살짝 흔들리며 통통 튄다 (걷는 동안에만 is-walking) */
+.runway-step {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.runway-step.is-walking {
+  animation: runway-step 0.56s ease-in-out infinite;
+}
+@keyframes runway-step {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  25% { transform: translateY(-4%) rotate(0deg); }
+  50% { transform: translateY(0) rotate(2deg); }
+  75% { transform: translateY(-4%) rotate(0deg); }
+}
+
+/* 문 안쪽 빛: 모델이 드나들 때 밝아진다 */
+.runway-door-light {
+  animation: runway-door 3400ms ease-in-out both;
+}
+@keyframes runway-door {
+  0% { opacity: 0.55; }
+  6% { opacity: 1; }
+  30% { opacity: 0.65; }
+  88% { opacity: 0.65; }
+  97% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+
+/* 카메라 플래시: 포즈 순간 터진다(지연은 요소마다 --flash-delay) */
+.runway-flash {
+  opacity: 0;
+  animation: runway-flash 380ms ease-out both;
+  animation-delay: var(--flash-delay, 1500ms);
+}
+@keyframes runway-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 동작 줄이기: 걷지 않고 무대 끝에 서 있다가 장면이 넘어간다. */
+@media (prefers-reduced-motion: reduce) {
+  .runway-model {
+    animation: none;
+    transform: translate(200px, 448px) scale(1);
+    opacity: 1;
+  }
+  .runway-turn,
+  .runway-step.is-walking,
+  .runway-door-light,
+  .runway-flash {
+    animation: none;
   }
 }
 
-/* 심사석 뒤 무대 벽: 라벤더 줄무늬 커튼 + 은은한 조명 */
-.stage-wall {
-  background-color: #e9ddff;
-  background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.9), transparent 60%),
-    radial-gradient(ellipse at 50% 115%, rgba(249, 180, 211, 0.7), transparent 55%),
-    repeating-linear-gradient(90deg, #ddd0fb 0 26px, #ebe2ff 26px 52px);
+/* 런웨이 → 심사석: 화면이 왼쪽으로 이동한다 */
+.show-track {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  transition: transform 640ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.show-track > * {
+  width: 50%;
+  height: 100%;
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .show-track { transition: none; }
 }
 
-/*
- * 2.5D 심사 무대
- * 뒤에서 앞으로: 커튼 벽(어두운 가장자리로 깊이) → 조명 기둥 → 심사위원 → 입체 테이블(원근 윗면 + 앞면) → 반사 바닥
- */
-.stage3d {
+/* ───────── 심사석 장면 (CSS 3D) ───────── */
+
+.jury-scene {
   position: relative;
   overflow: hidden;
-  border: 3px solid #fff;
-  border-radius: 1.75rem;
-  box-shadow: 0 10px 28px rgba(128, 98, 214, 0.25);
-  background-color: #dccdfb;
-  background-image:
-    /* 가장자리를 어둡게 해 안쪽으로 깊어 보이게 */
-    radial-gradient(ellipse 75% 90% at 50% 40%, transparent 55%, rgba(100, 73, 179, 0.28) 100%),
-    /* 커튼 주름 */
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 2px, transparent 2px 13px, rgba(100, 73, 179, 0.1) 13px 22px, transparent 22px 26px),
-    linear-gradient(180deg, #cdb9f7 0%, #e9defe 70%, #f3ecff 100%);
-}
-
-/* 위쪽 물결 장식 천 */
-.stage-valance {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 5;
-  height: 22px;
-  border-top: 7px solid var(--color-blush-deep);
-  background: radial-gradient(circle at 50% 0, var(--color-blush) 0 10.5px, transparent 11px) 0 0 / 22px 15px repeat-x;
-  filter: drop-shadow(0 3px 2px rgba(100, 73, 179, 0.2));
-}
-
-/* 양옆 전구 기둥 */
-.stage-pillar {
-  position: absolute;
-  top: 0;
-  bottom: 40px;
-  z-index: 4;
-  width: 12px;
-  border-radius: 0 0 4px 4px;
+  container-type: size;
+  perspective: 120cqw;
+  perspective-origin: 42% 8%;
   background:
-    radial-gradient(circle, #fffdf2 0 2.2px, #ffe08a 2.8px, rgba(255, 224, 138, 0.35) 4.2px, transparent 5.5px) 50% 12px / 100% 17px repeat-y,
-    linear-gradient(90deg, #e7dcff, #ffffff 50%, #d8c8fb);
-  box-shadow: 0 0 8px rgba(255, 224, 138, 0.6);
-  animation: twinkle-soft 2.6s ease-in-out infinite;
+    /* 벽 조명 */
+    radial-gradient(28cqw 34cqh at 22% 30%, rgba(255, 214, 160, 0.16), transparent 70%),
+    radial-gradient(28cqw 34cqh at 60% 26%, rgba(255, 214, 160, 0.12), transparent 70%),
+    radial-gradient(26cqw 30cqh at 92% 22%, rgba(255, 214, 160, 0.1), transparent 70%),
+    /* 벽 판넬 */
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 11cqw),
+    linear-gradient(180deg, #1c1735 0%, #241d42 58%, #120f22 58.2%, #0d0b19 100%);
 }
 
-@keyframes twinkle-soft {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.12); }
-}
-
-/* 위에서 내려오는 무대 조명 */
-.stage-spot {
+/* 벽 위쪽 금색 몰딩 */
+.jury-scene::before {
+  content: "";
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 7cqh;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 163, 92, 0.7) 20%, rgba(201, 163, 92, 0.7) 80%, transparent);
+}
+
+/* 바닥 반사 */
+.jury-scene::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42cqh;
+  background:
+    radial-gradient(60cqw 14cqh at 45% 8%, rgba(224, 86, 111, 0.16), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%);
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 22% 60% at 22% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
-    radial-gradient(ellipse 22% 60% at 78% 0%, rgba(255, 255, 255, 0.55), transparent 70%);
 }
 
-/* 테이블 윗면: 아래쪽을 축으로 눕혀 원근(사다리꼴)을 준다 */
-.desk3d-top {
-  height: 22px;
-  margin: 0 -10px;
-  border-radius: 10px 10px 0 0;
-  background: linear-gradient(180deg, #f4eeff 0%, #ffffff 100%);
-  border-bottom: 3px solid var(--color-butter-deep);
-  transform: perspective(220px) rotateX(52deg);
-  transform-origin: 50% 100%;
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.9);
+.jury-rig {
+  position: absolute;
+  left: 50%;
+  bottom: 20cqh;
+  width: 106cqw;
+  height: 70cqh;
+  transform-style: preserve-3d;
+  transform: translateX(-45%) rotateY(28deg);
+  z-index: 1;
 }
 
-/* 테이블 앞면 */
-.desk3d-front {
+/* 자리 줄: 책상 뒤쪽에 두고 아랫부분은 책상 높이보다 낮춰 책상에 가려지게 한다. */
+.jury-seats {
+  position: absolute;
+  left: 2cqw;
+  right: 2cqw;
+  bottom: 12.5cqw;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  transform-style: preserve-3d;
+}
+
+/* 심사위원은 책상 뒤에 앉아 카메라를 바라본다(빌보드) */
+.jury-seat {
   position: relative;
-  padding: 6px 8px 8px;
-  background: linear-gradient(180deg, #ffffff 0%, #f1eaff 100%);
-  border-bottom: 6px solid var(--color-lav-300);
-  box-shadow: 0 10px 18px rgba(100, 73, 179, 0.25);
+  transform-origin: 50% 100%;
+  transform: translateZ(-15cqw) rotateY(-28deg);
 }
 
-/* 앞면 칸: 누빔 무늬 패널, 안쪽 그림자로 들어가 보이게 */
-.desk3d-panel {
-  height: 42px;
-  border-radius: 8px;
+.desk-front,
+.desk-top,
+.desk-end {
+  position: absolute;
+  left: 0;
+}
+
+/* 책상 앞면: 버건디 래커 + 금색 테두리 칸 */
+.desk-front {
+  bottom: 0;
+  width: 100%;
+  height: 17cqw;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.4cqw;
+  padding: 2cqw 2cqw 2.4cqw;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.5), transparent 70%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.55) 0 1.2px, transparent 1.2px 10px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.55) 0 1.2px, transparent 1.2px 10px),
-    var(--color-blush);
-  box-shadow: inset 0 3px 5px rgba(160, 60, 110, 0.25), inset 0 -2px 0 rgba(255, 255, 255, 0.5);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 30%),
+    linear-gradient(180deg, #7a1a31 0%, #5a1123 100%);
+  border-top: 0.8cqw solid var(--color-gold);
+  box-shadow: inset 0 -1.4cqw 0 rgba(0, 0, 0, 0.25);
+}
+
+.desk-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(201, 163, 92, 0.75);
+  border-radius: 0.8cqw;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, #6a1529, #4d0e1e);
+  box-shadow: inset 0 0 0 0.6cqw rgba(0, 0, 0, 0.12);
+}
+
+/* 책상 윗면: 앞면 위쪽 모서리를 축으로 눕혀 뒤로 뻗는다 */
+.desk-top {
+  bottom: 17cqw;
+  width: 100%;
+  height: 11cqw;
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.25), transparent 40%),
+    linear-gradient(0deg, #f4ece0, #d9cbb6);
+}
+
+/* 가까운 쪽(왼쪽) 끝면 */
+.desk-end {
+  bottom: 0;
+  width: 11cqw;
+  height: 17cqw;
+  transform-origin: 0 50%;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, #4a0d1c, #3a0a16);
+  border-top: 0.8cqw solid #a8854a;
 }
 
 /* 팻말을 드는 동작: 살짝 튀어 오르며 올라간다. 동작 줄이기에서는 바로 들어 올린다(공개 지연은 그대로). */
 .sign-arm {
   transition:
     transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 0.12s linear;
+    opacity 0.15s linear;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sign-arm {
-    transition: none;
-  }
+  .sign-arm { transition: none; }
 }
 
-/* 반짝이는 바닥: 원근 줄눈 + 테이블 반사 */
-.stage-floor {
+/* 시상대 무대 조명: 위에서 비추는 빛 기둥 두 개 + 가운데 장미빛 */
+.podium-stage {
   position: relative;
-  height: 26px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(249, 180, 211, 0.55) 0%, rgba(249, 180, 211, 0) 75%),
-    #e6dbff;
-}
-.stage-floor::before {
-  content: "";
-  position: absolute;
-  inset: 0 -50%;
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.7) 0 1.5px, transparent 1.5px 30px);
-  transform: perspective(60px) rotateX(55deg);
-  transform-origin: 50% 0;
+    linear-gradient(105deg, transparent 30%, rgba(255, 240, 215, 0.08) 38%, transparent 46%),
+    linear-gradient(75deg, transparent 54%, rgba(255, 240, 215, 0.08) 62%, transparent 70%),
+    radial-gradient(70% 60% at 50% 0%, rgba(224, 86, 111, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--color-night-2), var(--color-night));
 }

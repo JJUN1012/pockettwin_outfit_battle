@@ -34,33 +34,44 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
 
   return (
     <Screen center>
-      <section className="pt-card px-3 pb-5 pt-6 text-center">
-        <h1 className="text-3xl text-lav-600">{done ? "모두 모였어요!" : "상대를 찾는 중…"}</h1>
-        <div className="mx-auto mt-4 flex items-center gap-3 px-2">
-          <div className="pt-track flex-1">
+      <section className="text-center">
+        <p className="ui-label text-rose">Casting</p>
+        <h1 className="mt-2 font-display text-[1.9rem] font-bold">{done ? "모두 모였어요!" : "상대를 찾는 중…"}</h1>
+        <div className="mx-auto mt-4 flex max-w-[15rem] items-center gap-3">
+          <div className="ui-track ui-track-rose flex-1">
             <span style={{ width: `${(count / participants.length) * 100}%` }} />
           </div>
-          <span className="text-sm text-lav-500 tabular-nums">{count}/{participants.length}</span>
+          <span className="ui-numeral text-sm text-ink-soft">
+            {count}/{participants.length}
+          </span>
         </div>
-        <ul className="mt-5 grid grid-cols-4 gap-2.5">
-          {participants.map((participant, index) => (
-            <li key={participant.participantId} className="flex flex-col items-center">
-              <div className="pt-tile flex aspect-square w-full items-center justify-center">
-                {index < filled ? (
-                  <ParticipantAvatar participant={participant} size="lg" className="h-14 w-14 animate-pop-in text-3xl" />
+      </section>
+      <ul className="mt-8 grid grid-cols-4 gap-2">
+        {participants.map((participant, index) => {
+          const arrived = index < filled;
+          return (
+            <li key={participant.participantId}>
+              <div
+                className={`flex aspect-[3/4] flex-col items-center justify-between rounded-2xl px-1 pb-2 pt-1.5 ${
+                  arrived ? "ui-card animate-pop-in" : "border border-dashed border-ink/15"
+                }`}
+              >
+                <span className="ui-numeral self-start pl-1 text-[0.7rem] text-ink-soft">No.{index + 1}</span>
+                {arrived ? (
+                  <ParticipantAvatar participant={participant} size="md" />
                 ) : (
-                  <span className="flex h-14 w-14 animate-pulse items-center justify-center rounded-full bg-white/70 text-2xl text-lav-300">
+                  <span className="flex h-11 w-11 animate-pulse items-center justify-center rounded-full bg-ink/5 font-latin text-lg italic text-ink/25">
                     ?
                   </span>
                 )}
+                <span className="h-4 w-full truncate text-center text-[0.7rem]">
+                  {arrived ? <ParticipantName participant={participant} /> : <span className="text-ink/30">대기 중</span>}
+                </span>
               </div>
-              <span className="mt-1.5 h-5 w-full truncate text-xs">
-                {index < filled ? <ParticipantName participant={participant} /> : <span className="text-lav-300">대기 중</span>}
-              </span>
             </li>
-          ))}
-        </ul>
-      </section>
+          );
+        })}
+      </ul>
     </Screen>
   );
 }

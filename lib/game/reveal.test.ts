@@ -4,6 +4,9 @@ import type { BattleSuccessResponse } from "../judge/api-types";
 import { JUDGE_IDS } from "../judge/judges";
 import { createGame } from "./create";
 import {
+  CAMERA_PAN_MS,
+  RUNWAY_STEP_WINDOWS,
+  RUNWAY_WALK_MS,
   COUNT_UP_DURATION_MS,
   countUpValue,
   drawRevealDelays,
@@ -34,6 +37,17 @@ it("draws an integer delay between 0.5 and 3 seconds for every judge", () => {
     expect(delay).toBeLessThanOrEqual(REVEAL_MAX_DELAY_MS);
   }
   expect(new Set(Object.values(delays)).size).toBe(5);
+});
+
+it("keeps the walking windows inside the runway walk and in order", () => {
+  let previousEnd = 0;
+  for (const [start, end] of RUNWAY_STEP_WINDOWS) {
+    expect(start).toBeGreaterThanOrEqual(previousEnd);
+    expect(end).toBeGreaterThan(start);
+    expect(end).toBeLessThanOrEqual(RUNWAY_WALK_MS);
+    previousEnd = end;
+  }
+  expect(CAMERA_PAN_MS).toBeGreaterThan(0);
 });
 
 it("eases out and clamps progress", () => {

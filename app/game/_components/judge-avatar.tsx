@@ -2,22 +2,22 @@ import type { CSSProperties, ReactNode } from "react";
 import type { JudgeId } from "../../../lib/judge/judges";
 
 /*
- * 심사위원 5명을 직접 그린 치비 캐릭터(큰 머리, 반짝이는 큰 눈, 작은 몸).
+ * 심사위원 5명을 직접 그린 치비 캐릭터(큰 머리, 반짝이는 큰 눈, 작은 몸). 심사석에 어울리게 짙은 정장 색을 입었다.
  * 어떤 게임의 캐릭터도 따라 그리지 않은 이 프로젝트 고유 디자인이다.
  */
 
 /** 심사위원 유형별 대표 색. 팻말 테두리와 이름표에도 쓴다. */
 export const JUDGE_COLORS: Record<JudgeId, string> = {
-  theme: "#7d8ff0",
-  artist: "#ef86b5",
-  design: "#4fc4a0",
-  story: "#a98be8",
-  impact: "#f5b53f",
+  theme: "#4b5bd0",
+  artist: "#d0507f",
+  design: "#2a9478",
+  story: "#7b58c2",
+  impact: "#d9922a",
 };
 
 const SKIN = "#ffe6d6";
 const SKIN_SHADE = "#ffd2bf";
-const INK = "#4a3d63";
+const INK = "#2a2440";
 
 type Look = {
   hair: string;
@@ -112,9 +112,9 @@ const LOOKS: Record<JudgeId, Look> = {
   theme: {
     hair: "#5e5096",
     hairShade: "#463a78",
-    iris: "#7d8ff0",
-    outfit: "#8fa2f2",
-    outfitShade: "#5e6fd0",
+    iris: "#5b6fe0",
+    outfit: "#33407a",
+    outfitShade: "#1f2856",
     back: <path d="M20 46 Q18 70 30 74 L70 74 Q82 70 80 46 Q78 18 50 16 Q22 18 20 46 Z" fill="#5e5096" />,
     front: (
       <g>
@@ -141,8 +141,8 @@ const LOOKS: Record<JudgeId, Look> = {
     hair: "#f4a3c6",
     hairShade: "#e57fab",
     iris: "#e86aa0",
-    outfit: "#fff3f8",
-    outfitShade: "#f4a3c6",
+    outfit: "#2d2a3a",
+    outfitShade: "#14121c",
     eyes: "wink",
     back: (
       <path
@@ -175,8 +175,8 @@ const LOOKS: Record<JudgeId, Look> = {
     hair: "#8a5a44",
     hairShade: "#6d4433",
     iris: "#3fae8c",
-    outfit: "#7ed9bb",
-    outfitShade: "#3fae8c",
+    outfit: "#1f6b58",
+    outfitShade: "#123f34",
     back: (
       <g>
         <circle cx="22" cy="20" r="11" fill="#8a5a44" />
@@ -206,8 +206,8 @@ const LOOKS: Record<JudgeId, Look> = {
     hair: "#cbbcef",
     hairShade: "#a998d9",
     iris: "#8d6fe0",
-    outfit: "#a98be8",
-    outfitShade: "#7c5fd0",
+    outfit: "#5a3e8c",
+    outfitShade: "#3a2662",
     eyes: "smile",
     back: (
       <path d="M18 46 Q12 78 22 98 L34 98 Q30 80 32 70 L68 70 Q70 80 66 98 L78 98 Q88 78 82 46 Q78 16 50 15 Q22 16 18 46 Z" fill="#cbbcef" />
@@ -234,8 +234,8 @@ const LOOKS: Record<JudgeId, Look> = {
     hair: "#ffcd5c",
     hairShade: "#eaa92f",
     iris: "#f08a3c",
-    outfit: "#ff9a8a",
-    outfitShade: "#f26d6d",
+    outfit: "#d9475f",
+    outfitShade: "#9e2a42",
     back: (
       <g>
         <path d="M74 30 Q96 34 92 60 Q90 72 82 76 Q88 60 80 46 Z" fill="#ffcd5c" />

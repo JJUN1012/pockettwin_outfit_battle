@@ -2,11 +2,11 @@ import type { Participant } from "../../../lib/game/types";
 
 const SIZES = {
   sm: "h-8 w-8 text-base",
-  md: "h-12 w-12 text-2xl",
-  lg: "h-20 w-20 text-4xl",
+  md: "h-11 w-11 text-xl",
+  lg: "h-16 w-16 text-3xl",
 } as const;
 
-/** 참가자 아바타: 흰 테두리 원 안에 파스텔 배경과 이모지. */
+/** 참가자 아바타: 은은한 색 원 + 가는 테두리 + 이모지. */
 export function ParticipantAvatar({
   participant,
   size = "md",
@@ -16,11 +16,13 @@ export function ParticipantAvatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
+  const color = participant.avatar.color;
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border-[3px] border-white shadow-[0_3px_8px_rgba(128,98,214,0.25)] ${SIZES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full ${SIZES[size]} ${className}`}
       style={{
-        background: `radial-gradient(circle at 35% 30%, #ffffffaa 0 18%, transparent 19%), ${participant.avatar.color}`,
+        background: `radial-gradient(circle at 32% 28%, #ffffff 0 8%, ${color}2e 9%, ${color}55 100%)`,
+        boxShadow: `inset 0 0 0 1.5px ${color}66, 0 6px 14px -8px ${color}`,
       }}
       aria-hidden
     >
@@ -31,7 +33,7 @@ export function ParticipantAvatar({
 
 export function ParticipantName({ participant, className = "" }: { participant: Participant; className?: string }) {
   return (
-    <span className={`${participant.isPlayer ? "text-blush-deep" : "text-ink"} ${className}`}>
+    <span className={`${participant.isPlayer ? "text-rose" : ""} ${className}`}>
       {participant.name}
     </span>
   );

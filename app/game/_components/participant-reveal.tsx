@@ -2,19 +2,23 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import type { Outfit } from "../../../data/outfits";
-import { AUTO_ADVANCE_MS, drawRevealDelays } from "../../../lib/game/reveal";
+import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RUNWAY_WALK_MS } from "../../../lib/game/reveal";
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
-import { JudgeTable } from "./judge-table";
-import { OutfitImage } from "./outfit-image";
+import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
+import { RunwayScene } from "./runway-scene";
 import { Screen } from "./screen";
-import { useCountUp } from "./use-count-up";
+import { useCountUp, usePrefersReducedMotion } from "./use-count-up";
+
+/** runway: 모델 워킹 → pan: 화면이 왼쪽으로 이동 → jury: 심사위원이 팻말을 든다 */
+type Stage = "runway" | "pan" | "jury";
 
 export function ParticipantReveal({
   hud,
   participant,
+  lookNumber,
   outfit,
   ranking,
   startTotal,
@@ -22,14 +26,17 @@ export function ParticipantReveal({
 }: {
   hud: ReactNode;
   participant: Participant;
+  lookNumber: number;
   outfit: Outfit;
   ranking: Ranking;
   startTotal: number;
   onDone: () => void;
 }) {
+  const [stage, setStage] = useState<Stage>("runway");
   // 공개된 순서대로 쌓는다(화면 낭독기 안내에도 쓴다).
   const [revealed, setRevealed] = useState<readonly JudgeId[]>([]);
   const advancedRef = useRef(false);
+  const reducedMotion = usePrefersReducedMotion();
 
   const revealedSet = new Set(revealed);
   const target = startTotal + ranking.reviews
@@ -52,14 +59,29 @@ export function ParticipantReveal({
     }
   });
 
-  // 심사위원마다 0.5~3초 사이 무작위 시점에 팻말을 든다.
+  // 1) 워킹이 끝나면 심사석으로 화면을 옮긴다.
   useEffect(() => {
+    if (stage !== "runway") return;
+    const timer = setTimeout(() => setStage("pan"), RUNWAY_WALK_MS);
+    return () => clearTimeout(timer);
+  }, [stage]);
+
+  // 2) 화면 이동이 끝나면 심사석 단계로 간다(동작 줄이기에서는 바로).
+  useEffect(() => {
+    if (stage !== "pan") return;
+    const timer = setTimeout(() => setStage("jury"), reducedMotion ? 0 : CAMERA_PAN_MS);
+    return () => clearTimeout(timer);
+  }, [stage, reducedMotion]);
+
+  // 3) 심사석이 화면에 들어온 시점부터 심사위원마다 0.5~3초 사이 무작위 시점에 팻말을 든다.
+  useEffect(() => {
+    if (stage !== "jury") return;
     const delays = drawRevealDelays();
     const timers = JUDGE_IDS.map((judgeId) => setTimeout(() => {
       setRevealed((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
     }, delays[judgeId]));
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [stage]);
 
   useEffect(() => {
     if (!done) return;
@@ -68,33 +90,52 @@ export function ParticipantReveal({
     return () => clearTimeout(timer);
   }, [done]);
 
+  const look = String(lookNumber).padStart(2, "0");
+
   return (
     <Screen
+      tone="dark"
       top={hud}
       bottom={
-        <button type="button" onClick={advance} disabled={!done} className="pt-btn w-full py-3.5 text-xl">
+        <button type="button" onClick={advance} disabled={!done} className="ui-btn ui-btn-light w-full text-lg">
           다음
         </button>
       }
     >
-      <div className="flex animate-rise-in items-center gap-2.5">
-        <ParticipantAvatar participant={participant} size="lg" className="h-14 w-14 text-3xl" />
-        <ParticipantName participant={participant} className="min-w-0 flex-1 truncate text-2xl" />
-        <div className="pt-card-gold relative w-[8.5rem] shrink-0 px-3 pb-1.5 pt-3.5 text-center">
-          <span className="pt-ribbon pt-ribbon-gold absolute left-2.5 top-0 -translate-y-1/2 text-[11px]">누적 총점</span>
-          <div className="text-[2.6rem] leading-none text-ink tabular-nums" aria-live="off">
-            {display}
+      {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다. */}
+      <div className="relative h-[min(132vw,calc(100dvh-17.5rem),600px)] min-h-[20rem] overflow-hidden rounded-[1.6rem] border border-white/10 bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+        <div className="show-track" style={{ transform: stage === "runway" ? "translateX(0)" : "translateX(-50%)" }}>
+          <div aria-hidden={stage !== "runway"}>
+            <RunwayScene outfit={outfit} lookNumber={lookNumber} />
+          </div>
+          <div aria-hidden={stage === "runway"}>
+            <JuryScene reviews={ranking.reviews} revealed={revealedSet} />
           </div>
         </div>
+        {stage === "runway" && (
+          <button
+            type="button"
+            onClick={() => setStage("pan")}
+            className="ui-chip ui-chip-dark absolute bottom-3 right-3 z-10 text-xs backdrop-blur"
+          >
+            워킹 건너뛰기 <span aria-hidden>›</span>
+          </button>
+        )}
       </div>
 
-      <div className="pt-card mt-3 p-1.5">
-        {/* 심사석까지 한 화면에 들어가도록 사진 상자를 조금 낮게 둔다(사진은 잘리지 않고 contain). */}
-        <OutfitImage outfit={outfit} sizes="420px" priority className="aspect-[16/10] w-full rounded-[1.25rem] bg-lav-50" />
-      </div>
-
-      <div className="mt-3">
-        <JudgeTable reviews={ranking.reviews} revealed={revealedSet} />
+      {/* 참가자와 누적 총점 */}
+      <div className="mt-3 flex items-center gap-3 rounded-[1.3rem] border border-white/10 bg-white/[0.04] px-3 py-2.5">
+        <ParticipantAvatar participant={participant} size="md" />
+        <div className="min-w-0 flex-1">
+          <p className="ui-label text-[0.6rem] text-gold">Look {look}</p>
+          <ParticipantName participant={participant} className="block truncate font-display text-xl font-bold" />
+        </div>
+        <div className="text-right">
+          <p className="ui-label text-[0.6rem] text-cream/50">Total</p>
+          <p className="ui-numeral text-[2.4rem] leading-none text-cream" aria-live="off">
+            {display}
+          </p>
+        </div>
       </div>
 
       {/* 화면 낭독기: 팻말이 오를 때마다 점수를, 끝나면 누적 총점을 알린다. */}
@@ -103,7 +144,9 @@ export function ParticipantReveal({
           ? `${participant.name} 누적 총점 ${display}점`
           : lastJudge && lastReview
             ? `${JUDGE_LABELS[lastJudge]} ${lastReview.score}점`
-            : `${participant.name} 심사 중`}
+            : stage === "runway"
+              ? `${participant.name} 런웨이 워킹 중`
+              : `${participant.name} 심사 중`}
       </p>
     </Screen>
   );

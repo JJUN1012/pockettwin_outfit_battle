@@ -13,17 +13,19 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
     <Screen
       top={<div className="flex justify-center"><RoundProgress round={round} /></div>}
       bottom={
-        <button type="button" onClick={onNext} className="pt-btn w-full py-3.5 text-xl">
+        <button type="button" onClick={onNext} className="ui-btn w-full text-lg">
           다음 주제
         </button>
       }
     >
-      <div className="text-center">
-        <h1 className="text-[2.1rem] text-lav-600">라운드 {round} 결과</h1>
-        <p className="text-sm text-foreground/60">지금까지의 누적 순위예요.</p>
+      <div className="pt-1 text-center">
+        <p className="ui-label text-rose">Standings</p>
+        <h1 className="mt-1.5 font-display text-[1.9rem] font-bold">라운드 {round} 결과</h1>
+        <p className="mt-1 text-sm text-ink-soft">지금까지의 누적 순위예요.</p>
       </div>
-      <h2 className="pt-divider mb-2.5 mt-4 text-base">RANKING</h2>
-      <StandingsList standings={standings} roundCount={round} />
+      <div className="mt-5">
+        <StandingsList standings={standings} roundCount={round} />
+      </div>
     </Screen>
   );
 }

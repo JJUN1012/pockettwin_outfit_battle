@@ -8,6 +8,20 @@ export const REVEAL_MAX_DELAY_MS = 3000;
 export const COUNT_UP_DURATION_MS = 600;
 export const AUTO_ADVANCE_MS = 1500;
 
+/*
+ * 참가자 1명의 심사 연출 순서: 런웨이 워킹 → 화면이 왼쪽으로 이동(카메라 이동) → 심사석에서 팻말 공개.
+ * 심사위원 공개 지연은 심사석이 화면에 다 들어온 뒤부터 잰다.
+ * RUNWAY_WALK_MS와 걸음 구간은 app/globals.css의 runway-walk 키프레임(5%·40%·70%·95%)과 맞춘다.
+ */
+export const RUNWAY_WALK_MS = 3400;
+/** 걷는 동안(걸음 흔들림을 켜는 구간). [시작, 끝] ms */
+export const RUNWAY_STEP_WINDOWS: readonly (readonly [number, number])[] = [
+  [RUNWAY_WALK_MS * 0.05, RUNWAY_WALK_MS * 0.4],
+  [RUNWAY_WALK_MS * 0.7, RUNWAY_WALK_MS * 0.95],
+];
+/** 런웨이에서 심사석으로 화면이 넘어가는 시간. app/globals.css의 .show-track transition과 같다. */
+export const CAMERA_PAN_MS = 640;
+
 /** 심사위원마다 독립된 공개 지연(ms, 정수 균등 분포). 연출용이라 저장하지 않는다. */
 export function drawRevealDelays(random = Math.random): Record<JudgeId, number> {
   const span = REVEAL_MAX_DELAY_MS - REVEAL_MIN_DELAY_MS + 1;
