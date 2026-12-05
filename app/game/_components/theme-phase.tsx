@@ -13,15 +13,16 @@ import { RoundProgress } from "./round-badge";
 import { Screen } from "./screen";
 import { StageCurtain } from "./stage-curtain";
 
-const CURTAIN_OPEN_MS = THEME_CURTAIN_HOLD_MS + THEME_CURTAIN_RISE_MS;
-
 /**
  * 주제 공개: 닫힌 커튼이 위로 올라가 위쪽 장식 천 자리에 고정되며 주제가 드러난다.
+ * 내려앉은 커튼은 0.9초 멈춰 있다가 올라가 주제를 조금 늦게 보여 준다(긴장감).
  * 커튼이 다 열린 뒤 주제를 5초 보여 주고, 화면이 오른쪽으로 밀려 나가며 자동으로 코디 고르기로 넘어간다(버튼 없음).
  */
 export function ThemePhase({ state, onStart }: { state: GameState; onStart: () => void }) {
   const theme = currentTheme(state);
   const round = roundNumber(state);
+  const curtainHoldMs = THEME_CURTAIN_HOLD_MS;
+  const curtainOpenMs = curtainHoldMs + THEME_CURTAIN_RISE_MS;
   const [leaving, setLeaving] = useState(false);
   const startedRef = useRef(false);
 
@@ -33,15 +34,15 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setLeaving(true), CURTAIN_OPEN_MS + THEME_DISPLAY_MS),
-      setTimeout(start, CURTAIN_OPEN_MS + THEME_DISPLAY_MS + SCREEN_SLIDE_OUT_MS),
+      setTimeout(() => setLeaving(true), curtainOpenMs + THEME_DISPLAY_MS),
+      setTimeout(start, curtainOpenMs + THEME_DISPLAY_MS + SCREEN_SLIDE_OUT_MS),
     ];
     return () => {
       timers.forEach(clearTimeout);
       // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) 커튼부터 다시 시작하므로 밀려 나가던 상태도 되돌린다.
       setLeaving(false);
     };
-  }, []);
+  }, [curtainOpenMs]);
 
   return (
     <Screen
@@ -62,7 +63,7 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
             {/* 커튼이 다 열린 뒤 5초 동안 줄어든다. */}
             <span
               className="block bg-gold"
-              style={{ animation: `theme-countdown ${THEME_DISPLAY_MS}ms linear ${CURTAIN_OPEN_MS}ms both` }}
+              style={{ animation: `theme-countdown ${THEME_DISPLAY_MS}ms linear ${curtainOpenMs}ms both` }}
             />
           </div>
         </div>
@@ -70,7 +71,7 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
     >
       <section
         className="relative mx-auto w-full max-w-[22rem] animate-rise-in text-center"
-        style={{ animationDelay: `${THEME_CURTAIN_HOLD_MS + THEME_CURTAIN_RISE_MS * 0.4}ms` }}
+        style={{ animationDelay: `${curtainHoldMs + THEME_CURTAIN_RISE_MS * 0.4}ms` }}
       >
         <p className="ui-numeral text-[5.5rem] leading-none text-gold/90">{round}</p>
         <p className="ui-label mt-1 text-gold">Round {round} · Theme</p>
@@ -80,13 +81,13 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
           <p className="relative inline-flex rounded-full bg-gold px-3 py-1 font-display text-sm text-night">오늘의 주제</p>
           <h1
             className="relative mt-4 animate-fade-in font-display text-[2rem] leading-snug"
-            style={{ animationDelay: `${CURTAIN_OPEN_MS - 200}ms` }}
+            style={{ animationDelay: `${curtainOpenMs - 200}ms` }}
           >
             {theme.title}
           </h1>
         </div>
       </section>
-      <StageCurtain mode="rise-to-valance" delayMs={THEME_CURTAIN_HOLD_MS} durationMs={THEME_CURTAIN_RISE_MS} />
+      <StageCurtain mode="rise-to-valance" delayMs={curtainHoldMs} durationMs={THEME_CURTAIN_RISE_MS} />
     </Screen>
   );
 }

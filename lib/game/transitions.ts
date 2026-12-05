@@ -6,8 +6,11 @@
 /** 매칭: 8자리가 다 찬 뒤 "매칭 완료!" 표시를 보여 주는 시간. */
 export const MATCH_COMPLETE_MS = 1500;
 
-/** 주제 공개: 닫힌 커튼이 잠깐 멈췄다가(hold) 위로 올라가(rise) 위쪽 장식 천 자리에 고정된다. */
-export const THEME_CURTAIN_HOLD_MS = 400;
+/**
+ * 주제 공개: 내려앉은 커튼이 잠시 멈췄다가(hold) 위로 올라가(rise) 위쪽 장식 천 자리에 고정된다.
+ * 멈춤을 조금 길게 두어 주제를 늦게 보여 주며 긴장감을 준다(모든 라운드 같다).
+ */
+export const THEME_CURTAIN_HOLD_MS = 900;
 export const THEME_CURTAIN_RISE_MS = 1150;
 /** 커튼이 다 열린 뒤 주제를 보여 주는 시간. 끝나면 자동으로 코디 고르기로 넘어간다. */
 export const THEME_DISPLAY_MS = 5000;

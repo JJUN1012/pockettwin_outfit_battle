@@ -5,6 +5,7 @@ import {
   STAGE_CURTAIN_OPEN_MS,
   STAGE_CURTAIN_OPEN_RISE_MS,
   STANDINGS_COUNTDOWN_MS,
+  THEME_CURTAIN_HOLD_MS,
   THEME_DISPLAY_MS,
 } from "./transitions";
 
@@ -12,6 +13,10 @@ it("shows the theme for about five seconds and counts standings down from ten se
   expect(THEME_DISPLAY_MS).toBe(5000);
   expect(STANDINGS_COUNTDOWN_MS).toBe(10_000);
   expect(STAGE_CURTAIN_OPEN_MS).toBe(STAGE_CURTAIN_OPEN_HOLD_MS + STAGE_CURTAIN_OPEN_RISE_MS);
+});
+
+it("holds the closed curtain for about 0.9 seconds before every theme", () => {
+  expect(THEME_CURTAIN_HOLD_MS).toBe(900);
 });
 
 it("rounds the remaining time up to whole seconds and never goes below zero", () => {
