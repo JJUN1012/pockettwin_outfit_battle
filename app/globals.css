@@ -392,8 +392,8 @@ body {
 /* ───────── 런웨이 장면 (SVG 안 요소) ───────── */
 
 /*
- * 모델 워킹: 커튼이 다 열릴 때까지 문 앞에 서 있다가(애니메이션 지연 동안 0% 상태로 보인다)
- * 무대 끝 원형 단까지 천천히 걸어 나온 뒤(약 2.4초) 포즈를 취하고 그 자리에 약 2초 서 있는다.
+ * 모델 워킹: 문 앞에서 나타나 무대 끝 원형 단까지 천천히 걸어 나온 뒤(약 2.4초) 포즈를 취하고
+ * 그 자리에 약 2초 서 있는다(첫 참가자는 화면 전체 커튼이 걷히는 동안 애니메이션 지연으로 문 앞에서 기다린다).
  * 문으로 돌아가지 않고 바로 심사석으로 화면이 넘어간다.
  * 좌표는 런웨이 SVG의 viewBox(400×540) 단위다. 시간과 지연은 runway-scene.tsx가
  * lib/game/reveal.ts 값(RUNWAY_WALK_MS + RUNWAY_STAND_MS = 4400ms, 걷기 54.5%)으로 넣는다.
@@ -406,24 +406,12 @@ body {
 }
 
 @keyframes runway-walk {
-  0% { transform: translate(200px, 216px) scale(0.25); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  0% { transform: translate(200px, 214px) scale(0.24); opacity: 0; animation-timing-function: linear; }
+  4% { transform: translate(200px, 216px) scale(0.25); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
   54.5% { transform: translate(200px, 448px) scale(1); }
   /* 포즈 */
   59% { transform: translate(200px, 446px) scale(1.04); }
   64%, 100% { transform: translate(200px, 448px) scale(1); }
-}
-
-/* 런웨이 커튼: 매 참가자마다 닫힌 채 시작해 위로 올라가 장식 천 뒤로 숨는다. */
-.runway-curtain {
-  transform-box: view-box;
-  transform-origin: 0 0;
-  animation-name: runway-curtain;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-  animation-fill-mode: both;
-}
-@keyframes runway-curtain {
-  from { transform: translateY(0); }
-  to { transform: translateY(-530px); }
 }
 
 /* 걸음: 좌우로 살짝 흔들리며 통통 튄다 (걷는 동안에만 is-walking) */
@@ -464,14 +452,11 @@ body {
   100% { opacity: 0; }
 }
 
-/* 동작 줄이기: 커튼 없이 처음부터 무대 끝에 서 있다가 장면이 넘어간다. */
+/* 동작 줄이기: 걷지 않고 무대 끝에 서 있다가 장면이 넘어간다. */
 @media (prefers-reduced-motion: reduce) {
   .runway-model {
     animation: none !important;
     transform: translate(200px, 448px) scale(1);
-  }
-  .runway-curtain {
-    display: none;
   }
   .runway-step.is-walking,
   .runway-door-light,

@@ -6,7 +6,6 @@ import { createGame } from "./create";
 import {
   CAMERA_PAN_MS,
   RUNWAY_ARRIVE_MS,
-  RUNWAY_CURTAIN_MS,
   RUNWAY_SCENE_MS,
   RUNWAY_STEP_WINDOWS,
   RUNWAY_WALK_MS,
@@ -53,11 +52,10 @@ it("keeps the walking windows inside the runway scene and in order", () => {
   expect(CAMERA_PAN_MS).toBeGreaterThan(0);
 });
 
-it("starts walking only after the runway curtain is fully open", () => {
-  expect(RUNWAY_CURTAIN_MS).toBeGreaterThan(0);
-  expect(RUNWAY_STEP_WINDOWS[0][0]).toBe(RUNWAY_CURTAIN_MS);
+it("starts walking as soon as the runway scene starts (no runway curtain)", () => {
+  expect(RUNWAY_STEP_WINDOWS[0][0]).toBe(0);
   expect(RUNWAY_STEP_WINDOWS[0][1]).toBe(RUNWAY_ARRIVE_MS);
-  expect(RUNWAY_ARRIVE_MS - RUNWAY_CURTAIN_MS).toBe(RUNWAY_WALK_MS);
+  expect(RUNWAY_ARRIVE_MS).toBe(RUNWAY_WALK_MS);
 });
 
 it("ends the runway with the model standing on the stage for about two seconds (no walk back)", () => {

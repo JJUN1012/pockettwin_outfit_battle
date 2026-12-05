@@ -1,18 +1,23 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { MATCH_COMPLETE_MS } from "../../../lib/game/transitions";
+import { MATCH_COMPLETE_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import type { Participant } from "../../../lib/game/types";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { Screen } from "./screen";
+import { StageCurtain } from "./stage-curtain";
 
-/** 빈자리 7개가 다 채워지기까지 걸리는 시간(2~4초). 그 뒤 "매칭 완료!"를 MATCH_COMPLETE_MS 동안 보여 준다. */
+/**
+ * 빈자리 7개가 다 채워지기까지 걸리는 시간(2~4초). 그 뒤 "매칭 완료!"를 MATCH_COMPLETE_MS 동안 보여 주고,
+ * 위에서 커튼이 내려와 화면을 덮으면 주제 공개로 넘어간다(주제 화면은 닫힌 커튼에서 시작한다).
+ */
 const MIN_FILL_MS = 2000;
 const MAX_FILL_MS = 4000;
 
 export function MatchingPhase({ participants, onDone }: { participants: Participant[]; onDone: () => void }) {
   // p1(나)은 처음부터 자리에 있다.
   const [filled, setFilled] = useState(1);
+  const [closing, setClosing] = useState(false);
   const finish = useEffectEvent(onDone);
 
   useEffect(() => {
@@ -25,9 +30,13 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
       const jitter = index === opponents ? 0 : (Math.random() - 0.5) * step * 0.6;
       timers.push(setTimeout(() => setFilled((count) => Math.max(count, index + 1)), step * index + jitter));
     }
-    // 다 채워지면 "매칭 완료!"를 잠깐 보여 준 뒤 주제 공개로 넘어간다.
-    timers.push(setTimeout(finish, fillMs + MATCH_COMPLETE_MS));
-    return () => timers.forEach(clearTimeout);
+    // 다 채워지면 "매칭 완료!"를 잠깐 보여 주고, 커튼이 내려와 다 덮이면 주제 공개로 넘어간다.
+    timers.push(setTimeout(() => setClosing(true), fillMs + MATCH_COMPLETE_MS));
+    timers.push(setTimeout(finish, fillMs + MATCH_COMPLETE_MS + STAGE_CURTAIN_DROP_MS));
+    return () => {
+      timers.forEach(clearTimeout);
+      setClosing(false);
+    };
   }, [participants.length]);
 
   const count = Math.min(filled, participants.length);
@@ -87,6 +96,7 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
           );
         })}
       </ul>
+      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} />}
     </Screen>
   );
 }
