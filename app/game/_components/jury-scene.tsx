@@ -212,6 +212,8 @@ const WALL_BOTTOM = project([0, 0, -22])[1];
 const WALL_PANELS = Array.from({ length: 9 }, (_, index) => 18 + index * 46);
 /** 바닥의 판자 줄: 방이 화면과 나란해 가운데 소실점으로 모인다. */
 const FLOOR_LINES = Array.from({ length: 11 }, (_, index) => -500 + index * 140);
+/** 바닥 줄의 벽 쪽 끝: 화면 아래 끝(x)과 카메라 소실점(VIEW_W/2, HORIZON)을 잇는 직선 위에 둔다. */
+const FLOOR_LINE_SPREAD = (WALL_BOTTOM - HORIZON) / (VIEW_H - HORIZON);
 /** 천장 조명: 심사위원 머리 위로 떨어지는 빛기둥 */
 const BEAMS = SEATS.map(({ judgeId, x, y, scale }) => ({ judgeId, x, head: y - 70 * scale }));
 /** 화면 밖 오른쪽 아래, 심사위원들이 바라보는 참가자 자리의 조명이 바닥에 번진다. */
@@ -288,7 +290,7 @@ export function JuryScene({ reviews, revealed }: { reviews: Review[]; revealed: 
         {/* 바닥 */}
         <rect y={WALL_BOTTOM} width={VIEW_W} height={VIEW_H - WALL_BOTTOM} fill="url(#juryFloor)" />
         {FLOOR_LINES.map((x) => (
-          <line key={x} x1={VIEW_W / 2 + (x - VIEW_W / 2) * 0.12} y1={WALL_BOTTOM} x2={x} y2={VIEW_H} stroke="#fff" strokeOpacity="0.04" />
+          <line key={x} x1={round(VIEW_W / 2 + (x - VIEW_W / 2) * FLOOR_LINE_SPREAD)} y1={WALL_BOTTOM} x2={x} y2={VIEW_H} stroke="#fff" strokeOpacity="0.04" />
         ))}
         <ellipse cx={STAGE_POOL[0]} cy={STAGE_POOL[1]} rx="150" ry="46" fill="url(#juryPool)" />
 

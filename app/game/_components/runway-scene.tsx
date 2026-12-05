@@ -15,7 +15,8 @@ const VIEW_H = 540;
 const DOOR = { x: 168, y: 96, w: 64, h: 120 };
 const RUNWAY_FAR = { y: 216, left: 176, right: 224 };
 const RUNWAY_NEAR = { y: 432, left: 98, right: 302 };
-const STAGE = { cx: 200, cy: 448, rx: 132, ry: 34, depth: 30 };
+/** 원형 단 앞면 아래 끝(cy + ry + depth = 501)이 짧은 창(slice로 y≈505까지 보임)에서도 잘리지 않게 한다. */
+const STAGE = { cx: 200, cy: 448, rx: 132, ry: 31, depth: 22 };
 
 /** 런웨이 가장자리 전구: 멀수록 작고 흐리다. */
 function edgeBulbs(side: "left" | "right") {
