@@ -177,7 +177,7 @@ function GameRoot() {
         />
       );
     case "judging":
-      return <JudgingPhase key={phaseKey} state={state} />;
+      return <JudgingPhase key={phaseKey} />;
     case "reveal":
       return <RevealPhase key={phaseKey} state={state} onDone={() => update(finishReveal(state))} />;
     case "standings":

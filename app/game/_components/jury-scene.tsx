@@ -4,7 +4,8 @@ import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges
 import { JUDGE_COLORS, JUDGE_SKIN, JudgeFigure } from "./judge-avatar";
 
 /*
- * 심사석 장면. 하나의 카메라로 3D 좌표를 투영해 책상·심사위원·팻말·명패를 모두 같은 원근으로 그린다.
+ * 심사석 장면. 하나의 카메라로 3D 좌표를 투영해 책상·심사위원·팻말을 모두 같은 원근으로 그린다.
+ * 책상은 아무 표시(칸·명패) 없는 버건디 테이블이다.
  *
  * - 카메라는 기울이지 않고 정면(-z)을 본다. 그래서 세로선은 세로로 남고, 비스듬히 놓인 책상의 가로선만
  *   지평선 위의 소실점으로 모인다(2점 투시).
@@ -48,17 +49,6 @@ function deskPoint(u: number, w: number, y: number): Vec3 {
   return [DESK.x + u * ALONG[0] + w * FRONT[0], y, DESK.z + u * ALONG[2] + w * FRONT[2]];
 }
 
-/**
- * 세계의 한 평면(가로 방향 axis, 세로는 위쪽)에 1단위 = unit 미터로 그림을 붙이는 SVG 행렬.
- * 작은 그림 하나를 붙이는 범위에서는 투시를 아핀 변환으로 근사해도 차이가 보이지 않는다.
- */
-function planeMatrix(origin: Vec3, axis: Vec3, unit: number): string {
-  const o = project(origin);
-  const ex = project([origin[0] + axis[0] * unit, origin[1], origin[2] + axis[2] * unit]);
-  const ey = project([origin[0], origin[1] - unit, origin[2]]);
-  return `matrix(${[ex[0] - o[0], ex[1] - o[1], ey[0] - o[0], ey[1] - o[1], o[0], o[1]].map(round).join(" ")})`;
-}
-
 const HALF = DESK.length / 2;
 const DESK_FRONT = points([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, DESK.height), deskPoint(-HALF, 0, DESK.height)]);
 const DESK_TOP = points([
@@ -89,20 +79,6 @@ const DESK_SHADOW = points([
 ]);
 
 const SLOT = DESK.length / JUDGE_IDS.length;
-const PANEL_BOTTOM = 0.13;
-const PANEL_TOP = DESK.height - 0.15;
-
-const PANELS = JUDGE_IDS.map((judgeId, index) => {
-  const u0 = -HALF + SLOT * index + 0.08;
-  const u1 = -HALF + SLOT * (index + 1) - 0.08;
-  const center = -HALF + SLOT * (index + 0.5);
-  return {
-    judgeId,
-    shape: points([deskPoint(u0, 0, PANEL_BOTTOM), deskPoint(u1, 0, PANEL_BOTTOM), deskPoint(u1, 0, PANEL_TOP), deskPoint(u0, 0, PANEL_TOP)]),
-    // 명패: 1단위 = 1cm
-    plate: planeMatrix(deskPoint(center, 0.005, (PANEL_BOTTOM + PANEL_TOP) / 2), ALONG, 0.01),
-  };
-});
 
 /*
  * 심사위원 자리 한 칸(SVG 66×172): 의자 등받이 → 팻말과 팔 → 캐릭터 순서로 그려,
@@ -255,17 +231,9 @@ export function JuryScene({ reviews, revealed }: { reviews: Review[]; revealed: 
             <stop offset="0" stopColor="#82203a" />
             <stop offset="1" stopColor="#4d0e1e" />
           </linearGradient>
-          <linearGradient id="juryPanel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#6e172c" />
-            <stop offset="1" stopColor="#4a0d1d" />
-          </linearGradient>
           <linearGradient id="juryDeskTop" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#fbf4e8" />
             <stop offset="1" stopColor="#d6c6ad" />
-          </linearGradient>
-          <linearGradient id="juryPlate" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f6e6bd" />
-            <stop offset="1" stopColor="#c9a35c" />
           </linearGradient>
           <filter id="juryBlur" x="-20%" y="-50%" width="140%" height="200%">
             <feGaussianBlur stdDeviation="5" />
@@ -329,25 +297,6 @@ export function JuryScene({ reviews, revealed }: { reviews: Review[]; revealed: 
         <polygon points={DESK_END} fill="#3e0b18" />
         <polygon points={DESK_FRONT} fill="url(#juryDeskFront)" />
         <polygon points={DESK_BASE} fill="#000" opacity="0.3" />
-        {PANELS.map(({ judgeId, shape, plate }) => (
-          <g key={judgeId}>
-            <polygon points={shape} fill="url(#juryPanel)" stroke="#c9a35c" strokeOpacity="0.75" strokeWidth="0.8" />
-            <g transform={plate}>
-              <rect x="-36" y="-10" width="72" height="20" rx="3" fill="url(#juryPlate)" />
-              <text
-                x="0"
-                y="4"
-                textAnchor="middle"
-                fontSize="11.5"
-                fontWeight="700"
-                fill="#3a2410"
-                style={{ fontFamily: "var(--font-batang)" }}
-              >
-                {JUDGE_LABELS[judgeId]}
-              </text>
-            </g>
-          </g>
-        ))}
         <polygon points={DESK_TRIM} fill="#c9a35c" />
       </svg>
 
