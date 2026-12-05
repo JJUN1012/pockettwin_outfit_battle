@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../../battle-contract.json";
 import type { Outfit } from "../../data/outfits";
-import { THEMES } from "../../data/themes";
 import { runBattle } from "./battle";
 import { ProviderApiError, type JudgeProvider } from "./providers/types";
 
@@ -9,7 +8,7 @@ vi.mock("./image", () => ({
   readOutfitImage: async () => ({ mediaType: "image/jpeg", base64: "test-image" }),
 }));
 
-const theme = THEMES[1];
+const theme = contract.uiResponse.theme;
 const outfits: Outfit[] = contract.uiRequest.outfitIds.map((outfitId) => ({ outfitId, imageRef: "test.png" }));
 const refusal = { stopReason: "refusal", text: "" };
 
@@ -51,7 +50,7 @@ describe("runBattle", () => {
     const result = await runBattle(theme, [...outfits].reverse(), { provider, random: () => 0.5 });
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("Expected a successful battle");
-    expect(result.theme).toEqual(theme);
+    expect(result.theme).toEqual({ id: theme.id, title: theme.title });
     expect(result.rankings.map(({ outfitId, rank }) => [outfitId, rank])).toEqual([
       ["outfit-08", 1],
       ...outfits.slice(1, -1).map(({ outfitId }) => [outfitId, 2]),
@@ -60,6 +59,20 @@ describe("runBattle", () => {
     expect(result.rankings.every((ranked) => !("fallback" in ranked))).toBe(true);
     expect(call).toHaveBeenCalledTimes(8);
     expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("warns once about placeholder outfits and still judges every entry with a non-mock provider", async () => {
+    const { provider, call } = mockProvider();
+    const entries: Outfit[] = [outfits[0], ...outfits.slice(1, 3).map((outfit) => ({ ...outfit, placeholder: true as const }))];
+
+    const result = await runBattle(theme, entries, { provider: { ...provider, name: "openai" } });
+
+    expect(result).toMatchObject({ ok: true, rankings: expect.any(Array) });
+    expect(call).toHaveBeenCalledTimes(entries.length);
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith(JSON.stringify({
+      event: "placeholder_outfits",
+      outfitIds: ["outfit-02", "outfit-03"],
+    }));
   });
 
   it("retries invalid scores, then averages the seven successes with zero theme adjustment", async () => {

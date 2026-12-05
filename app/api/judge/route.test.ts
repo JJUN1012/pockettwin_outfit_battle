@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import contract from "../../../battle-contract.json";
 import type { Outfit } from "../../../data/outfits";
 import { resetBattleLimitsForTests } from "../../../lib/judge/battle-limit";
-import { createMockProvider } from "../../../lib/judge/providers/mock";
+import { createOpenAIProvider } from "../../../lib/judge/providers/openai";
 import { ProviderApiError, type JudgeProvider } from "../../../lib/judge/providers/types";
 import { POST } from "./route";
 
@@ -17,7 +17,7 @@ vi.mock("../../../data/outfits", async () => {
     findOutfit: (id: string) => outfits.find(({ outfitId }) => outfitId === id),
   };
 });
-vi.mock("../../../lib/judge/providers/mock");
+vi.mock("../../../lib/judge/providers/openai", { spy: true });
 
 const request = contract.uiRequest;
 const call = vi.fn<JudgeProvider["call"]>();
@@ -35,13 +35,13 @@ function post(body: string, forwardedFor?: string) {
 describe("POST /api/judge", () => {
   beforeEach(() => {
     resetBattleLimitsForTests();
-    vi.stubEnv("JUDGE_PROVIDER", "mock");
+    vi.stubEnv("JUDGE_PROVIDER", "openai");
     vi.stubEnv("JUDGE_BATTLE_TIMEOUT_MS", undefined);
     vi.stubEnv("JUDGE_MAX_CONCURRENT_BATTLES", undefined);
     vi.stubEnv("JUDGE_RATE_LIMIT_PER_HOUR", undefined);
     vi.spyOn(console, "info").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(createMockProvider).mockReturnValue({ name: "mock", model: "test", settings: {}, call });
+    vi.mocked(createOpenAIProvider).mockReturnValue({ name: "openai", model: "test", settings: {}, call });
     call.mockImplementation(async ({ outfitId }) => ({
       stopReason: "end_turn",
       text: JSON.stringify(contract.modelCalls.find(({ output }) => output.outfitId === outfitId)?.output),
@@ -67,7 +67,7 @@ describe("POST /api/judge", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: { code: "invalid_request", message: expect.any(String) } });
-    expect(createMockProvider).not.toHaveBeenCalled();
+    expect(createOpenAIProvider).not.toHaveBeenCalled();
     expect(call).not.toHaveBeenCalled();
   });
 
@@ -79,7 +79,7 @@ describe("POST /api/judge", () => {
     expect(body).toEqual({ theme: contract.uiResponse.theme, rankings: expect.any(Array) });
     expect(body.rankings).toHaveLength(8);
     expect(body.rankings[0]).toMatchObject({ outfitId: "outfit-08", rank: 1 });
-    expect(createMockProvider).toHaveBeenCalledTimes(1);
+    expect(createOpenAIProvider).toHaveBeenCalledTimes(1);
     expect(call).toHaveBeenCalledTimes(8);
   });
 
@@ -94,7 +94,7 @@ describe("POST /api/judge", () => {
     const limited = await post(body, "192.0.2.1, 198.51.100.2");
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({ error: { code: "rate_limited", message: "잠시 후 다시 시도해 주세요." } });
-    expect(createMockProvider).toHaveBeenCalledOnce();
+    expect(createOpenAIProvider).toHaveBeenCalledOnce();
     expect(call).toHaveBeenCalledTimes(8);
 
     expect((await post(body, "192.0.2.2")).status).toBe(200);
@@ -108,7 +108,7 @@ describe("POST /api/judge", () => {
     expect((await post("{")).status).toBe(400);
     expect((await post(body)).status).toBe(200);
     expect((await post(body, " , 198.51.100.1")).status).toBe(429);
-    expect(createMockProvider).toHaveBeenCalledOnce();
+    expect(createOpenAIProvider).toHaveBeenCalledOnce();
     expect(call).toHaveBeenCalledTimes(8);
   });
 
@@ -132,7 +132,7 @@ describe("POST /api/judge", () => {
       const limited = await post(body, "192.0.2.2");
       expect(limited.status).toBe(429);
       expect(await limited.json()).toMatchObject({ error: { code: "rate_limited" } });
-      expect(createMockProvider).toHaveBeenCalledOnce();
+      expect(createOpenAIProvider).toHaveBeenCalledOnce();
     } finally {
       releaseFirstCall.resolve();
     }
@@ -150,7 +150,7 @@ describe("POST /api/judge", () => {
     const body = JSON.stringify(request);
     expect((await post(body)).status).toBe(503);
     expect((await post(body)).status).toBe(200);
-    expect(createMockProvider).toHaveBeenCalledTimes(2);
+    expect(createOpenAIProvider).toHaveBeenCalledTimes(2);
   });
 
   it("returns only cancellation fields and redacts secrets and images from the log", async () => {
@@ -180,7 +180,7 @@ describe("POST /api/judge", () => {
   });
 
   it("logs the missing provider key and cancels all requested outfits", async () => {
-    vi.stubEnv("JUDGE_PROVIDER", "openai");
+    vi.mocked(createOpenAIProvider).mockReset();
     vi.stubEnv("OPENAI_API_KEY", undefined);
     vi.stubEnv("GEMINI_API_KEY", undefined);
     vi.stubEnv("ANTHROPIC_API_KEY", undefined);
@@ -205,7 +205,7 @@ describe("POST /api/judge", () => {
     vi.stubEnv("GEMINI_API_KEY", "test-gemini");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-anthropic");
     const prefix = "x".repeat(967);
-    vi.mocked(createMockProvider).mockImplementation(() => {
+    vi.mocked(createOpenAIProvider).mockImplementation(() => {
       throw `${prefix}test+openai test-gemini test-anthropic this text is truncated`;
     });
 

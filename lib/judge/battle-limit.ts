@@ -15,7 +15,7 @@ function readLimit(name: string, fallback: number): number {
 
 export function acquireBattleSlot(ip: string): (() => void) | undefined {
   const maxConcurrentBattles = readLimit("JUDGE_MAX_CONCURRENT_BATTLES", 2);
-  const maxRequestsPerHour = readLimit("JUDGE_RATE_LIMIT_PER_HOUR", 20);
+  const maxRequestsPerHour = readLimit("JUDGE_RATE_LIMIT_PER_HOUR", 30);
   const now = Date.now();
   const cutoff = now - HOUR_MS;
 

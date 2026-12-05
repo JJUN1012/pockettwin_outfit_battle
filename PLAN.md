@@ -1,62 +1,98 @@
-# PLAN: POST /api/judge 라우트 (실패 처리 포함)
+# PLAN: 3라운드 게임용 데이터·게임 로직 모듈
 
 ## 배경
 
-심사 로직(`lib/judge`)은 코디 한 장 단위로 완성되어 있다. 이제 화면이 부를 배틀 단위 API를 만든다. **CLAUDE.md의 "화면과 서버가 공유하는 데이터", "이미지 심사와 점수 규칙", "심사 실패 처리" 절을 먼저 읽고 그대로 따른다.** 화면(`/`, `/battle`, `/battle/result`)은 이번 범위가 아니다.
+범위가 3라운드 게임(매칭 → 라운드 3번 → 시상대)으로 넓어졌다. **CLAUDE.md "전체 흐름", "화면 구현 가이드"와 docs/decisions.md "3라운드 게임으로 범위 확대"를 먼저 읽고 그대로 따른다.** 이번에는 화면이 가져다 쓸 데이터와 순수 로직 모듈만 만든다. 화면(`app/page.tsx`, `app/game/`)은 이번 범위가 아니다. `/api/judge`의 요청·응답 형식은 바꾸지 않는다.
 
-## 요청과 응답
+**공통 제약:** 이번에 만드는 `data/*`, `lib/game/*`는 화면(클라이언트 컴포넌트)에서 import한다. `node:` 모듈, sharp, SDK, `lib/judge`의 서버 파일을 import하지 않는다(`lib/judge/judges.ts`, `lib/judge/api-types.ts`의 type import는 된다). 무작위가 필요한 함수는 모두 `random = Math.random` 인자를 받아 테스트에서 고정할 수 있게 한다.
 
-- `POST /api/judge`, 본문 `{ themeId, outfitIds }`
-- 요청 검증 실패 → HTTP 400 `{ error: { code: "invalid_request", message } }`
-  - JSON이 아님, themeId가 등록된 주제가 아님(`data/themes.ts`), outfitIds가 배열이 아님, 정확히 8개가 아님, 중복, 등록되지 않은 코디(`data/outfits.ts`)
-  - 이때는 모델을 호출하지 않는다.
-- 성공 → HTTP 200 `{ theme: { id, title }, rankings: [{ outfitId, themeReference, reviews, total, rank, fallback? }] }`
-  - `rankOutfits`로 정렬·공동 순위를 계산한다. 화면이 다시 계산하지 않는다.
-- 게임 취소 → HTTP 503 `{ error: { code: "game_cancelled", reason: "multiple_failures" | "unrecoverable", failedOutfitIds } }`
-  - 오류 상세(detail, status, 제공사 메시지)는 응답에 넣지 않는다. 서버 로그(`console.error`)에만 남긴다. 키 값은 이미 마스킹되어 있다.
+## 1. 주제 (`data/themes.ts`)
 
-## 처리 흐름 (`lib/judge/battle.ts` 새 파일 + 얇은 `app/api/judge/route.ts`)
+- 아래 12개를 기존 `cheer-second` 다음에 추가한다. id와 제목은 그대로 쓴다. `late-mage`(sample)는 그대로 둔다.
 
-로직은 `lib/judge/battle.ts`의 `runBattle(theme, outfits, { provider?, random?, concurrency? })`에 둔다. route는 요청 검증, `runBattle` 호출, HTTP 응답 변환만 한다. 테스트는 `runBattle` 위주로 쓴다.
+| id | title |
+|---|---|
+| `dino-last-supper` | 공룡에게 잡아먹히기 전 마지막 만찬 |
+| `alien-interview-late` | 외계인 회사 면접에 지각한 날 |
+| `penguin-wedding-guest` | 펭귄 결혼식 하객인데 축의금을 잃어버림 |
+| `zombie-day3-picnic` | 좀비 사태 3일째, 그래도 소풍은 간다 |
+| `joseon-grandma-outing` | 조선시대로 시간여행 간 할머니의 첫 외출 |
+| `cat-president-guard` | 고양이 대통령 취임식 경호원 |
+| `haunted-hotel-checkout` | 귀신 나오는 호텔 체크아웃 10분 전 |
+| `space-store-night-shift` | 우주정거장 편의점 야간 알바 |
+| `kidnapped-by-pirates-exam` | 시험 기간에 해적선에 납치됨 |
+| `melting-snowman-date` | 한여름에 녹아 가는 눈사람의 마지막 데이트 |
+| `robot-first-love` | 로봇이 처음 사랑에 빠진 날 |
+| `mushroom-ceo-vacation` | 버섯 숲 대기업 회장님의 휴가 |
 
-1. 8개 코디를 `judgeOutfit`으로 심사한다. 동시 실행은 최대 4개(`concurrency` 기본 4)로 제한한다. 외부 라이브러리 없이 간단한 풀로 구현한다. provider는 요청마다 한 번만 만든다(`createJudgeProvider()`).
-2. 실패 분류: `judgeOutfit` 결과에 `retryable: boolean`을 추가한다(`JudgeFailure` 공통 필드).
-   - `api` 단계: `ProviderApiError.transient`가 false면 retryable false(크레딧 소진, 401, 400 등).
-   - `image` 단계(서버 이미지 파일 문제): retryable false.
-   - 그 밖(refusal, schema·range 등 응답 검증 실패, 재시도 소진한 일시적 오류): retryable true. 즉 "그 코디만의 실패"로 센다.
-3. 조기 중단: retryable false 실패가 하나라도 나오거나 실패가 2개가 되면, 아직 시작하지 않은 코디는 시작하지 않는다(토큰 절약). 이미 진행 중인 호출은 끝나기를 기다리되 결과는 버린다.
-4. 판정 (CLAUDE.md 표 그대로):
-   - retryable false 실패가 하나라도 있음 → 취소, reason `unrecoverable`
-   - 실패 2개 이상 → 취소, reason `multiple_failures`
-   - 실패 1개 → 평균으로 채움
-   - 실패 0개 → 정상
-   - `failedOutfitIds`는 outfitId 오름차순이다.
-5. 평균 채우기: 성공한 7개의 모델 점수를 심사위원별로 평균 내 반올림한다(`Math.round`). theme은 각 결과의 `themeReference`, 나머지는 각 review의 `individualScore`를 평균한다. 이 다섯 값을 `score.ts`의 점수 규칙에 그대로 넣어 OutfitScore를 만든다. 단, 정석형 보정은 0으로 고정한다. 이를 위해 `score.ts`에서 "모델 점수 5개 → OutfitScore" 계산 부분을 별도 함수(예: `buildOutfitScore(outfitId, scores, random)`)로 분리하고 `parseJudgeResponse`와 평균 채우기가 함께 쓴다. 결과 항목에 `fallback: "average"`를 붙인다.
-6. 서버 로그: 코디별 provider/model, 시도 수, 성공 여부, 실패 단계, 토큰 합계를 한 줄씩 남긴다. 키 값과 이미지 base64는 남기지 않는다.
+- `drawThemes(count, random = Math.random): Theme[]`를 추가한다. `sample`이 아닌 주제 중 서로 다른 `count`개를 무작위 순서로 고른다(Fisher–Yates). `count`가 고를 수 있는 수보다 많거나 양의 정수가 아니면 `RangeError`.
+- 기존 `drawTheme`을 쓰는 곳이 있으면 `drawThemes(1)[0]`로 바꾸고 `drawTheme`은 지운다.
 
-`app/api/judge/route.ts`:
-- `export const runtime = "nodejs"` (fs, sharp 사용)
-- 예상하지 못한 예외(provider 생성 실패 = 키 없음 등)는 HTTP 503 `game_cancelled` / `unrecoverable`로 응답하고 로그를 남긴다. failedOutfitIds는 요청한 8개 전부다.
+## 2. 코디 풀 (`data/outfits.ts`)
 
-## 문서
+- `Outfit`에 선택 필드 `title?: string`(화면 표시 이름)을 추가한다.
+- `outfitLabel(outfit: Outfit): string`을 export한다. `title`이 있으면 그것, 없으면 `OUTFITS`에서의 위치로 "코디 N"(1부터).
+- 풀 크기는 그대로(8개) 둔다. 임시 코디를 더 추가하는 것은 팀이 한다.
 
-- `battle-contract.json`에 `uiErrorResponse`(취소 응답 예시)를 추가한다. 기존 `uiResponse`는 그대로 둔다. 1명이 평균으로 채워진 예시는 `uiResponseWithFallback`으로 추가한다. 값은 실제 규칙과 맞아야 한다(나머지 7명 평균, 반올림, 정석형 보정 0, total·rank 재계산).
-- `docs/llm-judge-test-plan.md`에 실패 처리 표와 API 응답 형식을 추가한다.
+## 3. 가상 상대 (`data/opponents.ts`, 새 파일)
 
-## 테스트 (vitest, 실제 API 호출 금지)
+- `Opponent = { name: string; avatar: { emoji: string; color: string } }`, `OPPONENTS` 12명. 이름은 코디 게임 닉네임 느낌: 코디요정, 패션왕초보, 소품수집가, 반짝이중독, 레트로덕후, 모자장수, 핑크러버, 무채색장인, 리본공주, 츄리닝신사, 별빛디자이너, 고양이집사. emoji와 color(`#rrggbb`)는 서로 다르게 정한다. 실존 인물·브랜드 이름은 쓰지 않는다.
+- `drawOpponents(count, random = Math.random): Opponent[]` — 서로 다른 `count`명. 범위 밖이면 `RangeError`.
+- 플레이어 아바타 상수 `PLAYER_AVATAR`도 여기 둔다(상대와 겹치지 않는 emoji·color). 플레이어 이름은 "나".
 
-`runBattle`은 가짜 provider(코디별로 성공/일시적 실패/비일시적 실패/검증 실패를 지정)로 테스트한다. 이미지 읽기가 필요하면 `public/outfits/outfit-01.png`처럼 실제 파일을 쓰거나 `readOutfitImage`를 mock한다. 재시도 대기는 `sleep` 주입이나 fake timer로 0에 가깝게 만든다.
+## 4. 게임 로직 (`lib/game/`, 새 폴더)
 
-- 8개 모두 성공 → rankings 8개, fallback 없음, 공동 순위 규칙 확인
-- 1개가 검증 실패(재시도 소진) → rankings 8개, 그 코디만 `fallback: "average"`, 점수가 나머지 7개 평균과 규칙대로 일치
-- 2개 실패 → `multiple_failures`, failedOutfitIds 정렬
-- 1개가 비일시적 API 오류(예: 401 / insufficient_quota) → `unrecoverable`, 재시도 없음
-- 조기 중단: 첫 코디가 비일시적 오류면 시작하지 않은 코디의 provider 호출이 일어나지 않는다(concurrency 1로 확인)
-- 동시 실행 수가 concurrency를 넘지 않는다
-- route: 잘못된 본문 6가지 → 400, 모델 호출 없음. 정상 요청 → 200 (provider를 mock 제공자 또는 가짜로). 취소 → 503, 응답에 detail 없음.
-  - 등록 코디가 아직 2개뿐이므로 route 테스트는 `data/outfits.ts`를 vi.mock해서 8개(이미지는 outfit-01/02 파일 재사용)로 만든다. 실제 `data/outfits.ts`는 바꾸지 않는다.
+### `lib/game/types.ts`
+
+CLAUDE.md "게임 상태와 sessionStorage" 그대로:
+
+- `ParticipantId = "p1" | ... | "p8"`, `PARTICIPANT_IDS`(순서 고정), `PARTICIPANT_COUNT = 8`, `ROUND_COUNT = 3`.
+- `Participant = { participantId; name; avatar: { emoji; color }; isPlayer: boolean }`
+- `RoundRecord = { picks: Partial<Record<ParticipantId, string>>; result?: BattleSuccessResponse }`
+- `GamePhase = "matching" | "theme" | "pick" | "judging" | "reveal" | "standings" | "podium"`
+- `GameState = { version: 1; participants: Participant[]; themeIds: string[]; rounds: RoundRecord[]; phase: GamePhase }`
+
+### `lib/game/create.ts`
+
+- `createGame(random = Math.random): GameState` — p1은 플레이어("나", `PLAYER_AVATAR`, `isPlayer: true`), p2~p8은 `drawOpponents(7)`. `themeIds`는 `drawThemes(ROUND_COUNT)`의 id. `rounds: []`, `phase: "matching"`.
+- `canStartGame(): boolean` — `OUTFITS.length >= PARTICIPANT_COUNT`.
+- `roundOutfitIds(picks): string[]` — p1→p8 순서. 8자리가 다 차 있지 않거나 중복이 있으면 `Error`.
+
+### `lib/game/standings.ts`
+
+- `Standing = { participant: Participant; roundTotals: number[]; total: number; rank: number }`
+- `computeStandings(state: Pick<GameState, "participants" | "rounds">, uptoRound?: number): Standing[]`
+  - `uptoRound`(라운드 개수, 기본: 전체) 앞쪽 라운드 중 `result`가 있는 라운드만 더한다. 연출의 시작 총점은 `computeStandings(state, 현재 라운드 인덱스)`로 얻는다.
+  - 참가자의 라운드 점수 = 그 라운드 `picks[participantId]`의 outfitId를 `result.rankings`에서 찾은 `total`. 찾지 못하면 `Error`(데이터 손상).
+  - 누적 내림차순, 동점은 공동 순위(1, 2, 2, 4), 동점 그룹은 p1→p8 순서.
+- `podiumGroups(standings: Standing[]): { first: Standing[]; second: Standing[]; third: Standing[] }` — `rank`가 1·2·3인 참가자. 해당 순위가 없으면 빈 배열.
+
+### `lib/game/storage.ts`
+
+- `GAME_STORAGE_KEY = "pockettwin-game"`.
+- `saveGame(state, storage = sessionStorage)`, `clearGame(storage = sessionStorage)`.
+- `loadGame(storage = sessionStorage): GameState | null` — 키가 없거나 형식이 틀리면 `null`(호출한 화면이 키를 지우고 `/`로 보낸다). 검사 항목: JSON 파싱, `version === 1`, 참가자 8명이 p1~p8 순서이고 p1만 `isPlayer`, `themeIds`가 서로 다른 등록 주제 `ROUND_COUNT`개, `rounds.length <= ROUND_COUNT`, 각 라운드 `picks`가 등록 코디이고 라운드 안에서 중복 없음, `result`가 있으면 `rankings`가 8개이고 outfitId 집합이 그 라운드 picks와 같음, `phase`가 정의된 값. 검사는 손으로 짠 타입 가드로 한다(zod를 화면 번들에 넣지 않는다).
+- `storage` 인자는 테스트용(메모리 Storage 구현)이며, 서버 렌더링 중 `sessionStorage`가 없으면 `loadGame`은 `null`, `saveGame`·`clearGame`은 아무것도 하지 않는다.
+
+## 5. 호출 한도 기본값 (`lib/judge/battle-limit.ts`, `.env.example`, `README.md`)
+
+- `JUDGE_RATE_LIMIT_PER_HOUR` 기본값을 20에서 30으로 바꾼다(게임 1회 = 호출 3번). 관련 테스트·문서 값도 맞춘다.
+
+## 6. 테스트
+
+- `drawThemes`·`drawOpponents`: 고정 난수에서 서로 다름, 샘플 주제 제외, 범위 밖 `RangeError`.
+- `outfitLabel`: title 우선, 없으면 위치 기반 "코디 N".
+- `createGame`: 참가자 8명 구조, 주제 3개 서로 다름, phase `matching`.
+- `roundOutfitIds`: 순서, 빈자리·중복 오류.
+- `computeStandings`: 라운드 1개·3개 누적, `uptoRound` 0이면 모두 0점 공동 1위, 동점 공동 순위와 p 순서, picks의 outfitId가 result에 없으면 오류. `battle-contract.json`의 `uiResponse`를 라운드 결과로 써서 실제 응답 형식으로 확인한다.
+- `podiumGroups`: 동점 없음, 공동 1위 2명(2위 단 빈 배열), 공동 3위 여러 명.
+- `loadGame`·`saveGame`: 왕복 저장, 각 검사 항목 위반 시 `null`, storage 없음.
+
+## 7. 문서 (`README.md`)
+
+- 소개 문단을 3라운드 게임으로 고친다. 진행 상황 표의 화면 행을 "`/`, `/game` 미구현"으로, 구조 표에 `data/opponents.ts`, `lib/game/`을 추가하고, 테스트 개수를 갱신한다. 다음 할 일의 화면 구현 항목은 CLAUDE.md "전체 흐름"과 "화면 구현 가이드"를 가리킨다.
+- CLAUDE.md, docs/decisions.md는 수정하지 않는다(이미 갱신됨).
 
 ## 완료 조건
 
-- `npm test`, `npx tsc --noEmit`, `npm run lint` 통과.
-- 실제 API는 호출하지 않는다. `npm run build`는 시도해 보고 결과를 보고한다(샌드박스 문제로 실패하면 그대로 적는다).
+`npm test`, `npx tsc --noEmit`, `npm run lint`가 통과한다. `npm run build`는 샌드박스에서 실패하면 우회 설정을 넣지 말고 그대로 보고한다(아키텍트가 샌드박스 밖에서 확인한다). 실제 모델 API는 호출하지 않는다. 커밋하지 않는다.

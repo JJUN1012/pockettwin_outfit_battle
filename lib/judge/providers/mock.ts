@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import contract from "../../../battle-contract.json";
 import { MAX_TIMER_DELAY_MS, wait } from "../abort";
-import { JUDGE_IDS } from "../schema";
+import { JUDGE_IDS } from "../judges";
 import type { JudgeProvider } from "./types";
 
 function fallbackScores(outfitId: string) {

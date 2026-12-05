@@ -1,18 +1,18 @@
 import type { Outfit } from "../../data/outfits";
 import type { Theme } from "../../data/themes";
 import { MAX_TIMER_DELAY_MS } from "./abort";
+import type { BattleSuccessResponse, CancellationReason } from "./api-types";
 import { createJudgeProvider, judgeOutfit, type JudgeResult } from "./client";
+import { JUDGE_IDS } from "./judges";
 import type { JudgeProvider } from "./providers/types";
-import { JUDGE_IDS, type ModelScores, type OutfitScore } from "./schema";
+import type { ModelScores, OutfitScore } from "./schema";
 import { buildOutfitScore, rankOutfits } from "./score";
 
 const MAX_CONCURRENCY = 4;
 const DEFAULT_BATTLE_TIMEOUT_MS = 240_000;
 
-export type CancellationReason = "multiple_failures" | "unrecoverable";
-
 type BattleResult =
-  | { ok: true; theme: Theme; rankings: ReturnType<typeof rankOutfits> }
+  | ({ ok: true } & BattleSuccessResponse)
   | { ok: false; reason: CancellationReason; failedOutfitIds: string[] };
 
 function averageModelScores(scoredOutfits: readonly OutfitScore[]): ModelScores {
@@ -75,6 +75,12 @@ export async function runBattle(
     throw new RangeError(`JUDGE_BATTLE_TIMEOUT_MS must be an integer between 1 and ${MAX_TIMER_DELAY_MS}.`);
   }
   const judgeProvider = provider ?? createJudgeProvider();
+  if (judgeProvider.name !== "mock") {
+    const outfitIds = outfits.filter(({ placeholder }) => placeholder).map(({ outfitId }) => outfitId);
+    if (outfitIds.length > 0) {
+      console.warn(JSON.stringify({ event: "placeholder_outfits", outfitIds }));
+    }
+  }
   const controller = new AbortController();
   const { signal } = controller;
   const deadline = new Error("Battle deadline exceeded.");

@@ -1,6 +1,13 @@
 import { findOutfit, type Outfit } from "../../../data/outfits";
 import { findTheme } from "../../../data/themes";
-import { runBattle, type CancellationReason } from "../../../lib/judge/battle";
+import type {
+  BattleSuccessResponse,
+  CancellationReason,
+  GameCancelledResponse,
+  InvalidRequestResponse,
+  RateLimitedResponse,
+} from "../../../lib/judge/api-types";
+import { runBattle } from "../../../lib/judge/battle";
 import { acquireBattleSlot } from "../../../lib/judge/battle-limit";
 
 // The default battle deadline is 240 s, leaving time to respond before the platform limit.
@@ -10,11 +17,13 @@ export const maxDuration = 300;
 const BATTLE_SIZE = 8;
 
 function invalidRequest(message: string): Response {
-  return Response.json({ error: { code: "invalid_request", message } }, { status: 400 });
+  return Response.json({ error: { code: "invalid_request", message } } satisfies InvalidRequestResponse, { status: 400 });
 }
 
 function cancelGame(reason: CancellationReason, failedOutfitIds: string[]): Response {
-  return Response.json({ error: { code: "game_cancelled", reason, failedOutfitIds } }, { status: 503 });
+  return Response.json({
+    error: { code: "game_cancelled", reason, failedOutfitIds },
+  } satisfies GameCancelledResponse, { status: 503 });
 }
 
 function redactApiKeys(value: string): string {
@@ -61,18 +70,20 @@ export async function POST(request: Request): Promise<Response> {
     outfits.push(outfit);
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim() || "unknown";
   let releaseSlot: (() => void) | undefined;
   try {
-    releaseSlot = acquireBattleSlot(ip);
-    if (!releaseSlot) {
-      return Response.json({
-        error: { code: "rate_limited", message: "잠시 후 다시 시도해 주세요." },
-      }, { status: 429 });
+    if (process.env.JUDGE_PROVIDER?.trim() !== "mock") {
+      const ip = request.headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim() || "unknown";
+      releaseSlot = acquireBattleSlot(ip);
+      if (!releaseSlot) {
+        return Response.json({
+          error: { code: "rate_limited", message: "잠시 후 다시 시도해 주세요." },
+        } satisfies RateLimitedResponse, { status: 429 });
+      }
     }
     const result = await runBattle(theme, outfits);
     if (!result.ok) return cancelGame(result.reason, result.failedOutfitIds);
-    return Response.json({ theme: result.theme, rankings: result.rankings });
+    return Response.json({ theme: result.theme, rankings: result.rankings } satisfies BattleSuccessResponse);
   } catch (error) {
     const failedOutfitIds = outfits.map(({ outfitId }) => outfitId).sort();
     console.error(JSON.stringify({
