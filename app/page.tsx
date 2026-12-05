@@ -1,4 +1,4 @@
-import { JUDGE_IDS, JUDGE_LABELS } from "../lib/judge/judges";
+import { JUDGE_IDS } from "../lib/judge/judges";
 import { JudgeAvatar } from "./game/_components/judge-avatar";
 import { Screen } from "./game/_components/screen";
 import { StartButton } from "./start-button";
@@ -47,15 +47,9 @@ export default function Home() {
               </div>
             ))}
           </div>
-          {/* 심사석 */}
+          {/* 심사석: 이름 칸 없는 단순한 책상 */}
           <div className="-mt-3 h-2 rounded-t-sm bg-gold-soft" />
-          <div className="grid h-9 grid-cols-5 gap-1 rounded-b-xl bg-gradient-to-b from-[#7a1a31] to-[#5a1123] px-1.5 py-1.5">
-            {JUDGE_IDS.map((judgeId) => (
-              <span key={judgeId} className="flex items-center justify-center rounded-md bg-black/20 font-display text-[0.62rem] text-gold-soft">
-                {JUDGE_LABELS[judgeId]}
-              </span>
-            ))}
-          </div>
+          <div className="h-8 rounded-b-xl bg-gradient-to-b from-[#7a1a31] to-[#5a1123]" />
         </div>
       </section>
 
