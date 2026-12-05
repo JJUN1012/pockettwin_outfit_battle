@@ -1,0 +1,199 @@
+"use client";
+
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { findOutfit, outfitLabel, OUTFITS } from "../../../data/outfits";
+import { currentRound, currentTheme, nextEmptySeat, roundNumber } from "../../../lib/game/flow";
+import { SCREEN_SLIDE_IN_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
+import { PARTICIPANT_COUNT, type GameState, type ParticipantId } from "../../../lib/game/types";
+import { OutfitImage } from "./outfit-image";
+import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
+import { ThemeHud } from "./round-badge";
+import { Screen } from "./screen";
+import { StageCurtain } from "./stage-curtain";
+import { usePrefersReducedMotion } from "./use-count-up";
+
+export function PickPhase({
+  state,
+  onPick,
+  onFillEmpty,
+  onStartJudging,
+}: {
+  state: GameState;
+  onPick: (participantId: ParticipantId, outfitId: string) => void;
+  onFillEmpty: () => void;
+  onStartJudging: () => void;
+}) {
+  const picks = currentRound(state)?.picks ?? {};
+  const [selected, setSelected] = useState<ParticipantId>(() => nextEmptySeat(picks) ?? "p1");
+  const [submitting, setSubmitting] = useState(false);
+  const submittedRef = useRef(false);
+  const seatRefs = useRef(new Map<ParticipantId, HTMLButtonElement>());
+
+  const filledCount = Object.values(picks).filter(Boolean).length;
+  const allFilled = filledCount === PARTICIPANT_COUNT;
+  const selectedParticipant = state.participants.find(({ participantId }) => participantId === selected);
+  const ownerByOutfit = new Map(
+    state.participants.flatMap((participant) => {
+      const outfitId = picks[participant.participantId];
+      return outfitId ? [[outfitId, participant] as const] : [];
+    }),
+  );
+
+  // 선택이 다음 자리로 넘어가면 가로 자리 목록에서 그 자리가 보이게 한다.
+  const reducedMotion = usePrefersReducedMotion();
+  useEffect(() => {
+    seatRefs.current.get(selected)?.scrollIntoView({
+      behavior: reducedMotion ? "instant" : "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [selected, reducedMotion]);
+
+  // 심사 시작: 화면 위에서 커튼이 다 내려와 닫힌 뒤 심사를 요청한다(동작 줄이기에서는 바로).
+  const startJudging = useEffectEvent(onStartJudging);
+  useEffect(() => {
+    if (!submitting) return;
+    const timer = setTimeout(startJudging, reducedMotion ? 0 : STAGE_CURTAIN_DROP_MS);
+    return () => clearTimeout(timer);
+  }, [submitting, reducedMotion]);
+
+  function choose(outfitId: string) {
+    if (submitting) return;
+    onPick(selected, outfitId);
+    const nextPicks = { ...picks, [selected]: outfitId };
+    setSelected(nextEmptySeat(nextPicks, selected) ?? selected);
+  }
+
+  function fillEmpty() {
+    if (submitting) return;
+    onFillEmpty();
+  }
+
+  function submit() {
+    if (!allFilled || submittedRef.current) return;
+    submittedRef.current = true;
+    setSubmitting(true);
+  }
+
+  return (
+    <Screen
+      // 주제 화면이 오른쪽으로 밀려 나간 자리에 왼쪽에서 들어온다. 끝난 뒤 transform을 남기지 않는다(backwards).
+      frameStyle={{ animation: `screen-slide-in-left ${SCREEN_SLIDE_IN_MS}ms cubic-bezier(0.22, 1, 0.36, 1) backwards` }}
+      top={
+        <>
+          <ThemeHud round={roundNumber(state)} title={currentTheme(state).title} />
+          <div className="mt-3 flex items-center gap-2.5">
+            <span className="ui-label text-ink-soft">Line-up</span>
+            <div className="ui-track ui-track-rose flex-1">
+              <span style={{ width: `${(filledCount / PARTICIPANT_COUNT) * 100}%` }} />
+            </div>
+            <span className="ui-numeral text-sm text-ink-soft">{filledCount}/{PARTICIPANT_COUNT}</span>
+          </div>
+          <ul className="-mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-2 pt-1.5 [scrollbar-width:none]" aria-label="참가자 자리">
+            {state.participants.map((participant, index) => {
+              const outfitId = picks[participant.participantId];
+              const outfit = outfitId ? findOutfit(outfitId) : undefined;
+              const isSelected = participant.participantId === selected;
+              return (
+                <li key={participant.participantId} className="w-[4.6rem] shrink-0 snap-center">
+                  <button
+                    type="button"
+                    ref={(element) => {
+                      if (element) seatRefs.current.set(participant.participantId, element);
+                      else seatRefs.current.delete(participant.participantId);
+                    }}
+                    onClick={() => setSelected(participant.participantId)}
+                    aria-pressed={isSelected}
+                    aria-label={`${participant.name} 자리${outfit ? ` (${outfitLabel(outfit)})` : " (비어 있음)"}`}
+                    className={`relative flex w-full flex-col items-center rounded-[1.1rem] px-1 pb-1.5 pt-1 transition ${
+                      isSelected
+                        ? "-translate-y-0.5 bg-rose-soft shadow-[0_12px_22px_-12px_rgba(183,54,81,0.65)]"
+                        : "bg-paper shadow-[0_8px_18px_-14px_rgba(42,36,64,0.45)]"
+                    }`}
+                  >
+                    <span className="ui-numeral absolute left-2 top-1 text-[0.6rem] text-ink-soft">{index + 1}</span>
+                    <ParticipantAvatar participant={participant} size="sm" className="h-7 w-7 text-sm" />
+                    <ParticipantName participant={participant} className="mt-0.5 w-full truncate text-center text-[0.65rem]" />
+                    {outfit ? (
+                      <OutfitImage outfit={outfit} sizes="74px" className="mt-1 aspect-[4/3] w-full rounded-lg bg-cream" />
+                    ) : (
+                      <div
+                        className={`mt-1 flex aspect-[4/3] w-full items-center justify-center rounded-lg text-[0.6rem] ${
+                          isSelected ? "bg-paper/80 text-rose-deep" : "bg-ink/[0.05] text-ink/40"
+                        }`}
+                      >
+                        {isSelected ? "선택 중" : "비어 있음"}
+                      </div>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      }
+      bottom={
+        <>
+          <button type="button" onClick={fillEmpty} disabled={allFilled || submitting} className="ui-btn ui-btn-line flex-1 px-3 text-sm">
+            빈자리 무작위 채우기
+          </button>
+          <button type="button" onClick={submit} disabled={!allFilled || submitting} className="ui-btn ui-btn-accent flex-[1.1] px-3 text-base">
+            {submitting ? "요청 중…" : "심사 시작"}
+          </button>
+        </>
+      }
+    >
+      <h2 className="ui-rule mb-3 mt-1 text-sm text-ink-soft">
+        {selectedParticipant ? (
+          <span className="flex items-baseline gap-1.5">
+            <span className="ui-label text-ink-soft">Closet</span>
+            <ParticipantName participant={selectedParticipant} className="font-display text-base text-ink" />
+            <span>의 코디</span>
+          </span>
+        ) : (
+          <span className="ui-label">Closet</span>
+        )}
+      </h2>
+      <ul className="grid grid-cols-2 gap-2.5" aria-label="코디 목록">
+        {OUTFITS.map((outfit) => {
+          const owner = ownerByOutfit.get(outfit.outfitId);
+          const isCurrent = owner?.participantId === selected;
+          const takenByOther = owner !== undefined && !isCurrent;
+          return (
+            <li key={outfit.outfitId}>
+              <button
+                type="button"
+                onClick={() => choose(outfit.outfitId)}
+                disabled={takenByOther || submitting}
+                className={`relative w-full overflow-hidden rounded-[1.4rem] p-1.5 text-left transition active:scale-[0.98] ${
+                  isCurrent
+                    ? "bg-rose-soft shadow-[0_14px_26px_-14px_rgba(183,54,81,0.6)]"
+                    : takenByOther
+                      ? "cursor-not-allowed bg-paper opacity-40"
+                      : "bg-paper shadow-[0_10px_24px_-18px_rgba(42,36,64,0.5)]"
+                }`}
+              >
+                <OutfitImage
+                  outfit={outfit}
+                  sizes="200px"
+                  className="aspect-[4/3] w-full rounded-[0.95rem] bg-[radial-gradient(80%_70%_at_50%_100%,#efe6da,#f8f3ec)]"
+                />
+                <div className="flex items-center justify-between gap-1 px-1 pb-0.5 pt-1.5">
+                  <span className="truncate text-sm">{outfitLabel(outfit)}</span>
+                  {isCurrent && <span className="ui-label shrink-0 rounded-full bg-rose-deep px-2 py-0.5 text-[0.55rem] text-cream">Pick</span>}
+                  {takenByOther && owner && (
+                    <span className="flex min-w-0 shrink items-center gap-1 text-[0.65rem] text-ink-soft">
+                      <ParticipantAvatar participant={owner} size="sm" className="h-5 w-5 text-[0.65rem]" />
+                      <span className="truncate">{owner.name}</span>
+                    </span>
+                  )}
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {submitting && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} />}
+    </Screen>
+  );
+}

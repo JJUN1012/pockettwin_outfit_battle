@@ -35,30 +35,38 @@ function isParticipant(value: unknown, index: number): value is Participant {
     && typeof value.avatar.color === "string";
 }
 
+/** 모델 기준 점수와 공통·개별 점수는 0~50 정수다. 음수 점수가 들어오면 카운터가 내려가므로 받지 않는다. */
+function isJudgeScore(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 50;
+}
+
 function isReview(value: unknown): value is Review {
   return isRecord(value)
     && typeof value.judgeId === "string"
     && Object.hasOwn(REVIEW_JUDGES, value.judgeId)
-    && Number.isFinite(value.themeAdjustment)
-    && Number.isFinite(value.commonScore)
-    && Number.isFinite(value.individualScore)
-    && Number.isFinite(value.score);
+    && (value.themeAdjustment === -1 || value.themeAdjustment === 0 || value.themeAdjustment === 1)
+    && isJudgeScore(value.commonScore)
+    && isJudgeScore(value.individualScore)
+    && Number.isInteger(value.score)
+    // 연출은 심사위원별 score를, 순위는 total을 쓰므로 둘이 어긋난 응답은 받지 않는다.
+    && value.score === (value.commonScore as number) + (value.individualScore as number);
 }
 
 function isRanking(value: unknown): value is Ranking {
   return isRecord(value)
     && typeof value.outfitId === "string"
-    && Number.isFinite(value.themeReference)
-    && Number.isFinite(value.total)
+    && isJudgeScore(value.themeReference)
+    && Number.isInteger(value.total)
     && Number.isInteger(value.rank)
     && (value.fallback === undefined || value.fallback === "average")
     && Array.isArray(value.reviews)
     && value.reviews.length === Object.keys(REVIEW_JUDGES).length
     && value.reviews.every(isReview)
-    && new Set(value.reviews.map(({ judgeId }) => judgeId)).size === value.reviews.length;
+    && new Set(value.reviews.map(({ judgeId }) => judgeId)).size === value.reviews.length
+    && value.total === value.reviews.reduce((sum, { score }) => sum + score, 0);
 }
 
-function isResult(value: unknown, outfitIds: Set<unknown>): value is BattleSuccessResponse {
+export function isResult(value: unknown, outfitIds: Set<unknown>): value is BattleSuccessResponse {
   return isRecord(value)
     && isRecord(value.theme)
     && typeof value.theme.id === "string"
@@ -124,23 +132,39 @@ export function isConsistentGameState({ phase, rounds, themeIds }: GameState): b
   }
 }
 
+/** 사이트 데이터 차단 등으로 sessionStorage 접근 자체가 SecurityError를 던질 수 있다. */
 function browserSessionStorage(): Storage | undefined {
-  return typeof window === "undefined" ? undefined : window.sessionStorage;
+  try {
+    return typeof window === "undefined" ? undefined : window.sessionStorage;
+  } catch {
+    return undefined;
+  }
 }
 
-export function saveGame(state: GameState, storage = browserSessionStorage()): void {
-  storage?.setItem(GAME_STORAGE_KEY, JSON.stringify(state));
+/** 저장에 성공하면 true. 저장소를 쓸 수 없거나 용량이 부족하면 false(예외를 던지지 않는다). */
+export function saveGame(state: GameState, storage = browserSessionStorage()): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(GAME_STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function clearGame(storage = browserSessionStorage()): void {
-  storage?.removeItem(GAME_STORAGE_KEY);
+  try {
+    storage?.removeItem(GAME_STORAGE_KEY);
+  } catch {
+    // 지울 수 없는 저장소는 읽을 수도 없으므로 무시한다.
+  }
 }
 
+/** 키가 없거나, 형식이 틀리거나, 저장소를 읽을 수 없으면 null. */
 export function loadGame(storage = browserSessionStorage()): GameState | null {
-  const stored = storage?.getItem(GAME_STORAGE_KEY);
-  if (!stored) return null;
-
   try {
+    const stored = storage?.getItem(GAME_STORAGE_KEY);
+    if (!stored) return null;
     const value: unknown = JSON.parse(stored);
     return isGameState(value) && isConsistentGameState(value) ? value : null;
   } catch {

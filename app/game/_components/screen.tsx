@@ -1,0 +1,53 @@
+import type { CSSProperties, ReactNode } from "react";
+
+export type Tone = "light" | "dark";
+
+/**
+ * 모바일 게임 화면 틀: 위쪽 고정 상태 바, 가운데 스크롤 내용, 아래쪽 고정 행동 바.
+ * 메뉴 화면은 밝은 크림색(light), 쇼 화면(주제 공개·심사·연출·시상대)은 밤 무대(dark)를 쓴다.
+ * 휴대폰 폭(.phone-frame) 안에서만 쓰므로 화면 크기별 분기(sm: 등)를 두지 않는다.
+ */
+export function Screen({
+  top,
+  bottom,
+  children,
+  className = "",
+  center = false,
+  tone = "light",
+  curtain = false,
+  frameClassName = "",
+  frameStyle,
+}: {
+  top?: ReactNode;
+  bottom?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  /** 내용이 적은 화면은 세로 가운데에 놓는다. */
+  center?: boolean;
+  tone?: Tone;
+  /** 쇼 화면 맨 위에 벨벳 커튼 장식 천을 드리운다. */
+  curtain?: boolean;
+  /** 화면 틀 전체에 주는 클래스·스타일(화면 전환 슬라이드 등). */
+  frameClassName?: string;
+  frameStyle?: CSSProperties;
+}) {
+  const dark = tone === "dark";
+  return (
+    <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""} ${frameClassName}`} style={frameStyle}>
+      {curtain && <div className="velvet-valance z-40" aria-hidden />}
+      {top && (
+        <header
+          className={`sticky top-0 z-30 px-4 pb-3 ${curtain ? "pt-[max(2.9rem,env(safe-area-inset-top))]" : "pt-[max(0.85rem,env(safe-area-inset-top))]"} ${dark ? "ui-hud-dark" : "ui-hud"}`}
+        >
+          {top}
+        </header>
+      )}
+      <main className={`flex flex-1 flex-col px-4 pb-4 ${center ? "justify-center" : ""} ${className}`}>{children}</main>
+      {bottom && (
+        <footer className="sticky bottom-0 z-30 px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-2">
+          <div className={`ui-dock ${dark ? "ui-dock-dark" : ""}`}>{bottom}</div>
+        </footer>
+      )}
+    </div>
+  );
+}

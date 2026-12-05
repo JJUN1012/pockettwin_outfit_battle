@@ -1,26 +1,514 @@
 @import "tailwindcss";
 
+/*
+ * "쁘띠 런웨이" 디자인 시스템
+ * - 포켓트윈 UI처럼 선(테두리) 없이 면으로만 구분한다. 버튼은 두툼한 알약에 아래쪽 안쪽 그늘로 입체감을 주고,
+ *   카드·칩·바는 채운 면과 부드러운 그림자만 쓴다. 글꼴은 둥글고 두툼한 주아(제목·버튼)와 Nunito(숫자·영문).
+ * - 메뉴 화면: 크림색 바탕, 잉크색 글자, 장미색 강조 하나
+ * - 쇼 화면(주제 공개·심사 대기·심사 연출·시상대): 밤 무대 + 벨벳 커튼 + 샴페인 금색
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbf7f1;
+  --foreground: #2a2440;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-cream: #fbf7f1;
+  --color-paper: #fffdfa;
+  --color-line: #ebe3d8;
+  --color-ink: #2a2440;
+  --color-ink-soft: #6f6783;
+  --color-night: #16132a;
+  --color-night-2: #211c3b;
+  --color-night-3: #2e2750;
+  --color-rose: #e0566f;
+  --color-rose-deep: #b73651;
+  --color-rose-soft: #fbe4e7;
+  --color-gold: #c9a35c;
+  --color-gold-soft: #f2e5c6;
+  --color-velvet: #8c1c34;
+
+  --font-sans: var(--font-dodum), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-display: var(--font-jua), var(--font-dodum), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-latin: var(--font-nunito), var(--font-dodum), system-ui, sans-serif;
+
+  --animate-pop-in: pop-in 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  --animate-rise-in: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.6s ease-out both;
+  --animate-float: float 3.4s ease-in-out infinite;
+  --animate-ponder: ponder 2.2s ease-in-out infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 고민하는 심사위원: 고개를 천천히 갸웃 */
+@keyframes ponder {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
+html {
+  /* 주아·고운돋움은 굵기가 하나뿐이라 가짜 굵게·기울임을 만들지 않는다. */
+  font-synthesis: none;
+}
+
 body {
-  background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  /* 한국어 단어가 줄 끝에서 쪼개지지 않게 한다. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  /* 휴대폰 화면 바깥(데스크톱)의 배경 */
+  background: #e8e1d7;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * 세로형 모바일 게임 화면. 휴대폰에서는 화면 전체를 쓰고,
+ * 넓은 화면에서는 가운데에 휴대폰 폭으로 띄운다.
+ */
+.phone-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background:
+    radial-gradient(120% 50% at 50% -8%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
+    var(--background);
+  overflow-x: clip;
+}
+
+@media (min-width: 480px) {
+  .phone-frame {
+    box-shadow: 0 0 0 1px rgba(42, 36, 64, 0.06), 0 30px 80px -20px rgba(42, 36, 64, 0.35);
+  }
+}
+
+@layer components {
+  /* 숫자·영문 꼬리표: 두툼한 작은 대문자 */
+  .ui-label {
+    font-family: var(--font-latin);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* 큰 숫자: 둥글고 두툼한 Nunito */
+  .ui-numeral {
+    font-family: var(--font-latin);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* 카드: 선 없이 면과 부드러운 그림자로만 띄운다 */
+  .ui-card {
+    background: var(--color-paper);
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 28px -18px rgba(42, 36, 64, 0.32);
+  }
+
+  .ui-card-dark {
+    background: linear-gradient(180deg, var(--color-night-2), var(--color-night));
+    border-radius: 1.5rem;
+    color: var(--color-cream);
+    box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.6);
+  }
+
+  /*
+   * 버튼: 두툼한 알약. 위는 조금 밝고 아래로 진해지는 면 + 아래쪽 안쪽 그늘로 눌리는 입체감을 준다.
+   * 누르면 그늘이 얕아지며 살짝 내려간다.
+   */
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 3.4rem;
+    border-radius: 9999px;
+    padding: 0 1.75rem;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.01em;
+    color: var(--color-cream);
+    background: linear-gradient(180deg, #403766 0%, var(--color-ink) 100%);
+    box-shadow:
+      inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.12),
+      0 10px 18px -12px rgba(42, 36, 64, 0.65);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+  }
+  .ui-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.12);
+  }
+  .ui-btn:disabled { cursor: not-allowed; opacity: 0.35; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12); }
+  .ui-btn:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+
+  /* 강조 버튼: 장미색. 크림색 글자와 대비 4.5:1 이상이 되도록 짙은 장미색을 쓴다. */
+  .ui-btn-accent {
+    background: linear-gradient(180deg, #c23f59 0%, var(--color-rose-deep) 60%, #a52e48 100%);
+    box-shadow:
+      inset 0 -4px 0 rgba(90, 10, 30, 0.35),
+      inset 0 2px 0 rgba(255, 255, 255, 0.2),
+      0 12px 22px -12px rgba(183, 54, 81, 0.75);
+  }
+
+  /* 보조 버튼: 선 대신 옅게 채운 면 */
+  .ui-btn-line {
+    color: var(--color-ink);
+    background: rgba(42, 36, 64, 0.07);
+    box-shadow: inset 0 -3px 0 rgba(42, 36, 64, 0.08);
+  }
+
+  /* 어두운 화면 위 밝은 버튼 */
+  .ui-btn-light {
+    color: var(--color-ink);
+    background: linear-gradient(180deg, #fffdfa 0%, #f0e7da 100%);
+    box-shadow:
+      inset 0 -4px 0 rgba(42, 36, 64, 0.14),
+      0 12px 26px -14px rgba(0, 0, 0, 0.8);
+  }
+
+  /* 칩: 옅게 채운 알약 */
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    background: rgba(42, 36, 64, 0.06);
+    padding: 0.34rem 0.85rem;
+    font-size: 0.8rem;
+  }
+  .ui-chip-dark {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--color-cream);
+  }
+
+  /* 소제목 줄(예전 가는 선은 없앴다) */
+  .ui-rule {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  /* 화면 아래 고정 행동 바: 선 없는 흰 알약 판 위에 버튼을 올린다 */
+  .ui-dock {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 2.1rem;
+    background: var(--color-paper);
+    padding: 0.55rem;
+    box-shadow: 0 14px 34px -18px rgba(42, 36, 64, 0.5);
+  }
+  .ui-dock-dark {
+    background: var(--color-night-2);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  }
+
+  /* 화면 위 고정 상태 바 배경 */
+  .ui-hud {
+    background: linear-gradient(180deg, var(--background) 60%, rgba(251, 247, 241, 0));
+  }
+  .ui-hud-dark {
+    background: linear-gradient(180deg, var(--color-night) 60%, rgba(22, 19, 42, 0));
+  }
+
+  /* 진행 막대: 두툼한 둥근 막대 */
+  .ui-track {
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: rgba(42, 36, 64, 0.08);
+    overflow: hidden;
+  }
+  .ui-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-ink);
+    transition: width 0.4s ease;
+  }
+  .ui-track-rose > span { background: linear-gradient(180deg, #ea7086, var(--color-rose)); }
+
+  /* 아이콘 타일: 둥근 사각형 + 대각선 아래쪽이 밝은 면(포켓트윈 앱 아이콘 느낌) */
+  .ui-tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 32%;
+  }
+  .ui-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 52%, rgba(255, 255, 255, 0.26) 52%);
+    pointer-events: none;
+  }
+}
+
+/* 어두운 쇼 화면 바탕: 위에서 내려오는 은은한 조명 */
+.night-backdrop {
+  background:
+    radial-gradient(90% 45% at 50% -5%, rgba(224, 86, 111, 0.16), transparent 70%),
+    radial-gradient(70% 40% at 50% 105%, rgba(201, 163, 92, 0.1), transparent 70%),
+    var(--color-night);
+  color: var(--color-cream);
+}
+
+/* 벨벳 커튼 장식 천(위쪽): 물결 아랫단 + 금색 술 */
+.velvet-valance {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2.1rem;
+  background:
+    radial-gradient(circle at 50% 0, #a32540 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
+    linear-gradient(180deg, #6f1229, #a32540 0.8rem, transparent 0.8rem);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.velvet-valance::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.78rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent);
+  opacity: 0.8;
+}
+
+/* ───────── 무대 커튼 (화면 전환) ─────────
+   stage-curtain.tsx. 주름진 벨벳 천 + 아랫단(장식 천과 같은 물결 모양).
+   천은 화면 높이만큼, 아랫단은 그 아래에 붙인다. 닫혔을 때는 주름 천이 화면 전체를 가리고
+   아랫단(물결·금색 술)은 화면 아래 밖에 숨어 있다가, 올라갈 때 화면 안으로 따라 올라온다. */
+.stage-curtain {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(100% + 2.1rem);
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.stage-curtain-folds {
+  flex: 1;
+  margin-bottom: -1px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.4), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.28)),
+    repeating-linear-gradient(90deg, #5a0e20 0, #84192f 0.85rem, #b02a49 1.45rem, #8c1c34 2rem, #5a0e20 2.9rem);
+}
+.stage-curtain-hem {
+  position: relative;
+  flex: none;
+  height: 2.1rem;
+  background:
+    radial-gradient(circle at 50% 0, #a32540 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
+    linear-gradient(180deg, #6f1229, #a32540 0.8rem, transparent 0.8rem);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+.stage-curtain-hem::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.78rem;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent);
+  opacity: 0.8;
+}
+/*
+ * 올라갈 때: 천천히 들리다가 점점 빨라져 위쪽 장식 천 자리(아랫단 2.1rem만 화면 위쪽에 남는 위치)에
+ * 살짝 지나쳤다가 되튀며 "딸깍" 걸려 고정된다. 쇼 화면의 .velvet-valance 자리와 같다.
+ */
+@keyframes curtain-rise-valance {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.4); }
+  84% { transform: translateY(calc(-100% + 2.1rem - 0.5rem)); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  92% { transform: translateY(calc(-100% + 2.1rem + 0.22rem)); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  100% { transform: translateY(calc(-100% + 2.1rem)); }
+}
+/*
+ * 내려올 때: 처음엔 부드럽게 떨어지다가 바닥 가까이에서 길게 감속해 살포시 내려앉는다(튕기지 않는다).
+ * 다 내려오면 주름 천이 화면을 꽉 채우고 아랫단은 화면 아래로 내려가 보이지 않는다.
+ */
+@keyframes curtain-drop {
+  from { transform: translateY(calc(-100% - 1rem)); }
+  to { transform: translateY(0); }
+}
+/* 화면 전환: 주제 화면이 오른쪽으로 밀려 나가고, 코디 고르기 화면이 왼쪽에서 들어온다.
+   들어오는 쪽은 끝난 뒤 transform을 남기지 않는다(backwards). 남기면 안쪽 fixed 요소(커튼)의 기준이 바뀐다. */
+@keyframes screen-slide-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+@keyframes screen-slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* 주제 화면 아래 남은 시간 막대: 가득 찬 상태에서 줄어든다. */
+@keyframes theme-countdown {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+/* 매칭 완료 표시: 튀어나와 살짝 흔들린다. */
+@keyframes match-complete {
+  0% { opacity: 0; transform: scale(0.4) rotate(-8deg); }
+  60% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+  80% { transform: scale(0.97) rotate(-1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* ───────── 런웨이 장면 (SVG 안 요소) ───────── */
+
+/*
+ * 모델 워킹: 문 앞에서 나타나 무대 끝 원형 단까지 천천히 걸어 나온 뒤(약 2.4초) 포즈를 취하고
+ * 그 자리에 약 2초 서 있는다(첫 참가자는 화면 전체 커튼이 걷히는 동안 애니메이션 지연으로 문 앞에서 기다린다).
+ * 문으로 돌아가지 않고 바로 심사석으로 화면이 넘어간다.
+ * 좌표는 런웨이 SVG의 viewBox(400×540) 단위다. 시간과 지연은 runway-scene.tsx가
+ * lib/game/reveal.ts 값(RUNWAY_WALK_MS + RUNWAY_STAND_MS = 4400ms, 걷기 54.5%)으로 넣는다.
+ */
+.runway-model {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation-name: runway-walk;
+  animation-fill-mode: both;
+}
+
+@keyframes runway-walk {
+  0% { transform: translate(200px, 214px) scale(0.24); opacity: 0; animation-timing-function: linear; }
+  4% { transform: translate(200px, 216px) scale(0.25); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  54.5% { transform: translate(200px, 448px) scale(1); }
+  /* 포즈 */
+  59% { transform: translate(200px, 446px) scale(1.04); }
+  64%, 100% { transform: translate(200px, 448px) scale(1); }
+}
+
+/* 걸음: 좌우로 살짝 흔들리며 통통 튄다 (걷는 동안에만 is-walking) */
+.runway-step {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.runway-step.is-walking {
+  animation: runway-step 0.84s ease-in-out infinite;
+}
+@keyframes runway-step {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  25% { transform: translateY(-4%) rotate(0deg); }
+  50% { transform: translateY(0) rotate(2deg); }
+  75% { transform: translateY(-4%) rotate(0deg); }
+}
+
+/* 문 안쪽 빛: 모델이 드나들 때 밝아진다 */
+.runway-door-light {
+  animation-name: runway-door;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+@keyframes runway-door {
+  0% { opacity: 1; }
+  30%, 100% { opacity: 0.65; }
+}
+
+/* 카메라 플래시: 포즈 순간 터진다(지연은 요소마다 --flash-delay) */
+.runway-flash {
+  opacity: 0;
+  animation: runway-flash 380ms ease-out both;
+  animation-delay: var(--flash-delay, 2600ms);
+}
+@keyframes runway-flash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 동작 줄이기: 걷지 않고 무대 끝에 서 있다가 장면이 넘어간다. */
+@media (prefers-reduced-motion: reduce) {
+  .runway-model {
+    animation: none !important;
+    transform: translate(200px, 448px) scale(1);
+  }
+  .runway-step.is-walking,
+  .runway-door-light,
+  .runway-flash {
+    animation: none;
+  }
+}
+
+/* 런웨이 → 심사석: 화면이 왼쪽으로 이동한다 */
+.show-track {
+  display: flex;
+  width: 200%;
+  height: 100%;
+  transition: transform 640ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.show-track > * {
+  width: 50%;
+  height: 100%;
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .show-track { transition: none; }
+}
+
+/* ───────── 심사석 장면 ─────────
+   책상·심사위원·팻말은 jury-scene.tsx가 한 카메라로 투영한 SVG로 그린다. */
+.jury-frame {
+  position: relative;
+  overflow: hidden;
+  background: #15112a;
+}
+
+/* 팻말을 드는 동작: 살짝 튀어 오르며 올라간다. 동작 줄이기에서는 바로 들어 올린다(공개 지연은 그대로). */
+.sign-arm {
+  transition:
+    transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.15s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sign-arm { transition: none; }
+}
+
+/* 시상대 무대 조명: 위에서 비추는 빛 기둥 두 개 + 가운데 장미빛 */
+.podium-stage {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(105deg, transparent 30%, rgba(255, 240, 215, 0.08) 38%, transparent 46%),
+    linear-gradient(75deg, transparent 54%, rgba(255, 240, 215, 0.08) 62%, transparent 70%),
+    radial-gradient(70% 60% at 50% 0%, rgba(224, 86, 111, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--color-night-2), var(--color-night));
 }

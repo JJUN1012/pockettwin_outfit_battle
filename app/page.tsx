@@ -1,69 +1,78 @@
-import Image from "next/image";
+import { JUDGE_IDS, JUDGE_LABELS } from "../lib/judge/judges";
+import { JudgeAvatar } from "./game/_components/judge-avatar";
+import { Screen } from "./game/_components/screen";
+import { StartButton } from "./start-button";
+
+const STEPS = [
+  { title: "랜덤 주제", body: "라운드마다 서로 다른 주제가 공개돼요." },
+  { title: "코디 고르기", body: "옷장 속 코디로 8명 몫을 직접 골라요." },
+  { title: "런웨이 심사", body: "워킹이 끝나면 심사위원 5명이 팻말을 들어요." },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <Screen
+      top={
+        <div className="flex items-center justify-between">
+          <span className="ui-label text-ink">Pocket Twin</span>
+          <span className="ui-chip text-xs text-ink-soft">
+            <span className="ui-numeral text-sm text-ink">8</span> players
+            <span className="text-line">|</span>
+            <span className="ui-numeral text-sm text-ink">3</span> rounds
+          </span>
+        </div>
+      }
+      bottom={<StartButton />}
+    >
+      {/* 무대 미리보기: 커튼, 조명, 심사석 */}
+      <section className="ui-card-dark relative mt-1 overflow-hidden px-4 pb-6 pt-14">
+        <div className="velvet-valance" aria-hidden />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-full bg-[radial-gradient(50%_70%_at_50%_0%,rgba(255,236,205,0.22),transparent_70%)]"
+          aria-hidden
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <p className="ui-label relative text-center text-gold">Petit Runway Battle</p>
+        <h1 className="relative mt-1.5 text-center font-display text-[2.7rem] leading-tight">
+          AI 코디 배틀
+        </h1>
+        <p className="relative mt-2 text-center text-sm text-cream/70">옷장 속 코디로 오늘의 주제를 완성하세요</p>
+
+        <div className="relative mt-7" aria-hidden>
+          <div className="flex items-end justify-center gap-1 px-1">
+            {JUDGE_IDS.map((judgeId, index) => (
+              <div key={judgeId} className="flex w-1/5 justify-center">
+                <div className="animate-float" style={{ animationDelay: `${index * 0.3}s` }}>
+                  <JudgeAvatar judgeId={judgeId} className="h-[4.2rem] w-[4.2rem]" />
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* 심사석 */}
+          <div className="-mt-3 h-2 rounded-t-sm bg-gold-soft" />
+          <div className="grid h-9 grid-cols-5 gap-1 rounded-b-xl bg-gradient-to-b from-[#7a1a31] to-[#5a1123] px-1.5 py-1.5">
+            {JUDGE_IDS.map((judgeId) => (
+              <span key={judgeId} className="flex items-center justify-center rounded-md bg-black/20 font-display text-[0.62rem] text-gold-soft">
+                {JUDGE_LABELS[judgeId]}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </section>
+
+      <h2 className="ui-label mt-8 text-ink-soft">How to play</h2>
+      <ol className="mt-3 flex flex-col gap-2">
+        {STEPS.map(({ title, body }, index) => (
+          <li key={title} className="ui-card flex items-center gap-3.5 px-4 py-3.5">
+            <span className="ui-tile ui-numeral flex h-11 w-11 shrink-0 items-center justify-center bg-rose-soft text-lg text-rose-deep">
+              {index + 1}
+            </span>
+            <div>
+              <div className="font-display text-lg">{title}</div>
+              <div className="mt-0.5 text-sm text-ink-soft">{body}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Screen>
   );
 }

@@ -76,6 +76,25 @@ it("does nothing without browser storage during server rendering", () => {
   expect(() => clearGame()).not.toThrow();
 });
 
+it("never throws when the browser blocks session storage", () => {
+  vi.stubGlobal("window", {
+    get sessionStorage(): Storage {
+      throw new DOMException("blocked", "SecurityError");
+    },
+  });
+  try {
+    expect(saveGame(completedGame())).toBe(false);
+    expect(loadGame()).toBeNull();
+    expect(() => clearGame()).not.toThrow();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+
+  const failing = { ...memoryStorage(), setItem: () => { throw new DOMException("full", "QuotaExceededError"); } };
+  expect(saveGame(completedGame(), failing)).toBe(false);
+  expect(saveGame(completedGame(), memoryStorage())).toBe(true);
+});
+
 it("rejects malformed JSON", () => {
   const storage = memoryStorage();
   storage.setItem(GAME_STORAGE_KEY, "{");
