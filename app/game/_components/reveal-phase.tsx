@@ -4,10 +4,12 @@ import { useState } from "react";
 import { findOutfit } from "../../../data/outfits";
 import { currentRound, currentTheme, roundNumber } from "../../../lib/game/flow";
 import { participantRoundScore, startTotal } from "../../../lib/game/reveal";
+import { STAGE_CURTAIN_OPEN_HOLD_MS, STAGE_CURTAIN_OPEN_MS, STAGE_CURTAIN_OPEN_RISE_MS } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
 import { ParticipantAvatar } from "./participant-avatar";
 import { ParticipantReveal } from "./participant-reveal";
 import { ThemeHud } from "./round-badge";
+import { StageCurtain } from "./stage-curtain";
 
 export function RevealPhase({ state, onDone }: { state: GameState; onDone: () => void }) {
   const [index, setIndex] = useState(0);
@@ -45,15 +47,20 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
   );
 
   return (
-    <ParticipantReveal
-      key={participant.participantId}
-      hud={hud}
-      participant={participant}
-      lookNumber={index + 1}
-      outfit={outfit}
-      ranking={ranking}
-      startTotal={startTotal(state, participant.participantId)}
-      onDone={() => (isLast ? onDone() : setIndex(index + 1))}
-    />
+    <>
+      <ParticipantReveal
+        key={participant.participantId}
+        hud={hud}
+        participant={participant}
+        lookNumber={index + 1}
+        outfit={outfit}
+        ranking={ranking}
+        startTotal={startTotal(state, participant.participantId)}
+        introDelayMs={index === 0 ? STAGE_CURTAIN_OPEN_MS : 0}
+        onDone={() => (isLast ? onDone() : setIndex(index + 1))}
+      />
+      {/* 무대 세팅 중 닫혀 있던 커튼이 위로 걷힌다(라운드마다 첫 참가자 앞에서 한 번, 이 화면이 살아 있는 동안 다시 내려오지 않는다). */}
+      <StageCurtain mode="rise-away" delayMs={STAGE_CURTAIN_OPEN_HOLD_MS} durationMs={STAGE_CURTAIN_OPEN_RISE_MS} />
+    </>
   );
 }

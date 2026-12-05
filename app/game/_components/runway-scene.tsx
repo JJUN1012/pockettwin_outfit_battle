@@ -2,12 +2,21 @@
 
 import { useEffect, useState } from "react";
 import type { Outfit } from "../../../data/outfits";
-import { RUNWAY_STEP_WINDOWS } from "../../../lib/game/reveal";
+import {
+  RUNWAY_ARRIVE_MS,
+  RUNWAY_CURTAIN_HOLD_MS,
+  RUNWAY_CURTAIN_MS,
+  RUNWAY_CURTAIN_RISE_MS,
+  RUNWAY_STAND_MS,
+  RUNWAY_STEP_WINDOWS,
+  RUNWAY_WALK_MS,
+} from "../../../lib/game/reveal";
 
 /*
  * 패션쇼 런웨이(직접 그린 무대). 좌표는 viewBox 400×540.
- * 뒤에서 앞으로: 벽과 문 → 커튼 → 런웨이 바닥과 원형 단 → 조명 → 모델(코디 사진) → 관객석과 사진기자.
- * 모델 이동은 app/globals.css의 .runway-model 키프레임이 맡는다(문 앞 y≈214 → 원형 단 y≈448).
+ * 뒤에서 앞으로: 벽과 문 → 런웨이 바닥과 원형 단 → 조명 → 모델(코디 사진) → 런웨이 커튼 → 양옆 커튼·장식 천 → 관객석과 사진기자.
+ * 런웨이 커튼은 닫힌 채 시작해 위로 올라가고, 모델은 커튼이 다 열린 뒤 걸어 나온다.
+ * 모델 이동은 app/globals.css의 .runway-model 키프레임이 맡는다(문 앞 y≈216 → 원형 단 y≈448).
  */
 
 const VIEW_W = 400;
@@ -64,6 +73,29 @@ function Valance() {
   );
 }
 
+/** 원형 단 도착 시점 기준 카메라 플래시 시점(ms). */
+const FLASH_OFFSETS = { left: [40, 720], right: [280, 1120] } as const;
+
+/** 런웨이 커튼: 주름진 벨벳 천이 무대 전체를 가린다(아랫단은 금색 술). */
+function RunwayCurtain({ delayMs }: { delayMs: number }) {
+  const bottom = 506;
+  const scallops = Array.from({ length: 11 }, (_, index) => {
+    const x = VIEW_W + 20 - index * 40;
+    return `Q${x - 20} ${bottom + 12} ${x - 40} ${bottom}`;
+  }).join(" ");
+  return (
+    <g
+      className="runway-curtain"
+      style={{ animationDuration: `${RUNWAY_CURTAIN_RISE_MS}ms`, animationDelay: `${delayMs + RUNWAY_CURTAIN_HOLD_MS}ms` }}
+    >
+      <path d={`M-20 0 H${VIEW_W + 20} V${bottom} ${scallops} Z`} fill="url(#curtainFolds)" />
+      <rect x="-20" width={VIEW_W + 40} height={bottom} fill="url(#curtainShade)" />
+      <path d={`M-20 ${bottom - 8} H${VIEW_W + 20}`} stroke="#c9a35c" strokeWidth="2" strokeOpacity="0.85" />
+      <path d={`M-20 ${bottom - 3} H${VIEW_W + 20}`} stroke="#c9a35c" strokeWidth="0.8" strokeOpacity="0.5" strokeDasharray="1.5 3" />
+    </g>
+  );
+}
+
 function Camera({ flip = false, flashDelays }: { flip?: boolean; flashDelays: number[] }) {
   return (
     <g transform={flip ? `translate(${VIEW_W} 0) scale(-1 1)` : undefined}>
@@ -105,23 +137,28 @@ function Audience() {
   );
 }
 
-export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber: number }) {
+/**
+ * delayMs: 장면 시작을 늦춘다(첫 참가자 앞에서 화면 전체 커튼이 걷히는 동안). 그동안 커튼은 닫혀 있다.
+ */
+export function RunwayScene({ outfit, lookNumber, delayMs = 0 }: { outfit: Outfit; lookNumber: number; delayMs?: number }) {
   const [walking, setWalking] = useState(false);
 
-  // 걷는 구간에만 걸음 흔들림을 켠다(포즈를 취하고 서 있는 동안에는 멈춘다).
+  // 걷는 구간에만 걸음 흔들림을 켠다(커튼 뒤에서 기다리는 동안과 포즈를 취하고 서 있는 동안에는 멈춘다).
   useEffect(() => {
     const timers = RUNWAY_STEP_WINDOWS.flatMap(([start, end]) => [
-      setTimeout(() => setWalking(true), start),
-      setTimeout(() => setWalking(false), end),
+      setTimeout(() => setWalking(true), delayMs + start),
+      setTimeout(() => setWalking(false), delayMs + end),
     ]);
     return () => {
       timers.forEach(clearTimeout);
       // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) CSS 워킹은 처음부터 다시 시작하므로 걸음 상태도 되돌린다.
       setWalking(false);
     };
-  }, []);
+  }, [delayMs]);
 
   const look = String(lookNumber).padStart(2, "0");
+  const walkStart = delayMs + RUNWAY_CURTAIN_MS;
+  const arrive = delayMs + RUNWAY_ARRIVE_MS;
   const runwayPath = `M${RUNWAY_FAR.left} ${RUNWAY_FAR.y} L${RUNWAY_FAR.right} ${RUNWAY_FAR.y} L${RUNWAY_NEAR.right} ${RUNWAY_NEAR.y} L${RUNWAY_NEAR.left} ${RUNWAY_NEAR.y} Z`;
   const { cx, cy, rx, ry, depth } = STAGE;
 
@@ -169,6 +206,22 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
           <stop offset="0.35" stopColor="#fff3dc" stopOpacity="0.1" />
           <stop offset="1" stopColor="#fff3dc" stopOpacity="0.16" />
         </linearGradient>
+        <linearGradient id="curtainFold" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#5a0e20" />
+          <stop offset="0.3" stopColor="#84192f" />
+          <stop offset="0.5" stopColor="#b02a49" />
+          <stop offset="0.7" stopColor="#8c1c34" />
+          <stop offset="1" stopColor="#5a0e20" />
+        </linearGradient>
+        <pattern id="curtainFolds" width="30" height="10" patternUnits="userSpaceOnUse">
+          <rect width="30" height="10" fill="url(#curtainFold)" />
+        </pattern>
+        <linearGradient id="curtainShade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.35" />
+          <stop offset="0.25" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.8" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.3" />
+        </linearGradient>
         <radialGradient id="pool">
           <stop offset="0" stopColor="#fff3dc" stopOpacity="0.32" />
           <stop offset="1" stopColor="#fff3dc" stopOpacity="0" />
@@ -196,7 +249,10 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
       <ellipse cx="200" cy="170" rx="120" ry="90" fill="url(#doorGlow)" />
       <g clipPath="url(#doorway)">
         <rect x={DOOR.x} y={DOOR.y} width={DOOR.w} height={DOOR.h} fill="#3b2a2a" />
-        <rect className="runway-door-light" x={DOOR.x} y={DOOR.y} width={DOOR.w} height={DOOR.h} fill="url(#doorLight)" />
+        <rect
+          className="runway-door-light"
+          style={{ animationDuration: `${RUNWAY_WALK_MS + RUNWAY_STAND_MS}ms`, animationDelay: `${walkStart}ms` }}
+          x={DOOR.x} y={DOOR.y} width={DOOR.w} height={DOOR.h} fill="url(#doorLight)" />
       </g>
       <path
         d={`M${DOOR.x - 5} ${DOOR.y + DOOR.h} V${DOOR.y + DOOR.w / 2} A${DOOR.w / 2 + 5} ${DOOR.w / 2 + 5} 0 0 1 ${DOOR.x + DOOR.w + 5} ${DOOR.y + DOOR.w / 2} V${DOOR.y + DOOR.h}`}
@@ -224,8 +280,8 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
       <path d={`M182 0 L218 0 L${cx + rx + 6} ${cy} L${cx - rx - 6} ${cy} Z`} fill="url(#beam)" style={{ mixBlendMode: "screen" }} />
       <ellipse cx={cx} cy={cy} rx={rx - 12} ry={ry - 6} fill="url(#pool)" />
 
-      {/* 모델: 문에서 걸어 나와 원형 단에서 포즈를 취하고 그대로 서 있는다 */}
-      <g className="runway-model">
+      {/* 모델: 커튼 뒤 문 앞에 서 있다가, 커튼이 다 열리면 걸어 나와 원형 단에서 포즈를 취하고 그대로 서 있는다 */}
+      <g className="runway-model" style={{ animationDuration: `${RUNWAY_WALK_MS + RUNWAY_STAND_MS}ms`, animationDelay: `${walkStart}ms` }}>
         <g className={`runway-step ${walking ? "is-walking" : ""}`}>
           <ellipse cx="0" cy="-3" rx="86" ry="11" fill="#000" opacity="0.4" />
           {/* 코디 그림 아래쪽 투명 여백만큼 내려 발이 그림자 위에 닿게 한다. */}
@@ -233,7 +289,8 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
         </g>
       </g>
 
-      {/* 커튼 */}
+      {/* 런웨이 커튼(위로 올라가 장식 천 뒤로 숨는다)과 양옆 커튼 */}
+      <RunwayCurtain delayMs={delayMs} />
       <Drape />
       <Drape flip />
       <Valance />
@@ -250,9 +307,9 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
 
       {/* 관객석과 사진기자: 포즈 순간 플래시가 터진다 */}
       <Audience />
-      <Camera flashDelays={[2620, 3300]} />
-      <Camera flip flashDelays={[2860, 3700]} />
-      <rect className="runway-flash" style={{ ["--flash-delay" as string]: "2620ms" }} width={VIEW_W} height={VIEW_H} fill="#fff" fillOpacity="0.12" />
+      <Camera flashDelays={FLASH_OFFSETS.left.map((offset) => arrive + offset)} />
+      <Camera flip flashDelays={FLASH_OFFSETS.right.map((offset) => arrive + offset)} />
+      <rect className="runway-flash" style={{ ["--flash-delay" as string]: `${arrive + FLASH_OFFSETS.left[0]}ms` }} width={VIEW_W} height={VIEW_H} fill="#fff" fillOpacity="0.12" />
     </svg>
   );
 }

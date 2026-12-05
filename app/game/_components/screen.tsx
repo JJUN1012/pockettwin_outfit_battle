@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type Tone = "light" | "dark";
 
@@ -15,6 +15,8 @@ export function Screen({
   center = false,
   tone = "light",
   curtain = false,
+  frameClassName = "",
+  frameStyle,
 }: {
   top?: ReactNode;
   bottom?: ReactNode;
@@ -25,10 +27,13 @@ export function Screen({
   tone?: Tone;
   /** 쇼 화면 맨 위에 벨벳 커튼 장식 천을 드리운다. */
   curtain?: boolean;
+  /** 화면 틀 전체에 주는 클래스·스타일(화면 전환 슬라이드 등). */
+  frameClassName?: string;
+  frameStyle?: CSSProperties;
 }) {
   const dark = tone === "dark";
   return (
-    <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""}`}>
+    <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""} ${frameClassName}`} style={frameStyle}>
       {curtain && <div className="velvet-valance z-40" aria-hidden />}
       {top && (
         <header

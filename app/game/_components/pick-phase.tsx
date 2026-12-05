@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { findOutfit, outfitLabel, OUTFITS } from "../../../data/outfits";
 import { currentRound, currentTheme, nextEmptySeat, roundNumber } from "../../../lib/game/flow";
+import { SCREEN_SLIDE_IN_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import { PARTICIPANT_COUNT, type GameState, type ParticipantId } from "../../../lib/game/types";
 import { OutfitImage } from "./outfit-image";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { ThemeHud } from "./round-badge";
 import { Screen } from "./screen";
+import { StageCurtain } from "./stage-curtain";
 import { usePrefersReducedMotion } from "./use-count-up";
 
 export function PickPhase({
@@ -47,6 +49,14 @@ export function PickPhase({
     });
   }, [selected, reducedMotion]);
 
+  // 심사 시작: 화면 위에서 커튼이 다 내려와 닫힌 뒤 심사를 요청한다(동작 줄이기에서는 바로).
+  const startJudging = useEffectEvent(onStartJudging);
+  useEffect(() => {
+    if (!submitting) return;
+    const timer = setTimeout(startJudging, reducedMotion ? 0 : STAGE_CURTAIN_DROP_MS);
+    return () => clearTimeout(timer);
+  }, [submitting, reducedMotion]);
+
   function choose(outfitId: string) {
     if (submitting) return;
     onPick(selected, outfitId);
@@ -63,11 +73,12 @@ export function PickPhase({
     if (!allFilled || submittedRef.current) return;
     submittedRef.current = true;
     setSubmitting(true);
-    onStartJudging();
   }
 
   return (
     <Screen
+      // 주제 화면이 오른쪽으로 밀려 나간 자리에 왼쪽에서 들어온다. 끝난 뒤 transform을 남기지 않는다(backwards).
+      frameStyle={{ animation: `screen-slide-in-left ${SCREEN_SLIDE_IN_MS}ms cubic-bezier(0.22, 1, 0.36, 1) backwards` }}
       top={
         <>
           <ThemeHud round={roundNumber(state)} title={currentTheme(state).title} />
@@ -182,6 +193,7 @@ export function PickPhase({
           );
         })}
       </ul>
+      {submitting && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} />}
     </Screen>
   );
 }

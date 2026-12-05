@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import type { Outfit } from "../../../data/outfits";
-import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RUNWAY_WALK_MS } from "../../../lib/game/reveal";
+import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
@@ -12,7 +12,7 @@ import { RunwayScene } from "./runway-scene";
 import { Screen } from "./screen";
 import { useCountUp, usePrefersReducedMotion } from "./use-count-up";
 
-/** runway: 모델 워킹 → pan: 화면이 왼쪽으로 이동 → jury: 심사위원이 팻말을 든다 */
+/** runway: 커튼이 열리고 모델 워킹 → pan: 화면이 왼쪽으로 이동 → jury: 심사위원이 팻말을 든다 */
 type Stage = "runway" | "pan" | "jury";
 
 export function ParticipantReveal({
@@ -22,6 +22,7 @@ export function ParticipantReveal({
   outfit,
   ranking,
   startTotal,
+  introDelayMs = 0,
   onDone,
 }: {
   hud: ReactNode;
@@ -30,6 +31,8 @@ export function ParticipantReveal({
   outfit: Outfit;
   ranking: Ranking;
   startTotal: number;
+  /** 첫 참가자 앞에서 화면 전체 커튼이 걷히는 시간. 그동안 런웨이 장면은 시작하지 않는다. */
+  introDelayMs?: number;
   onDone: () => void;
 }) {
   const [stage, setStage] = useState<Stage>("runway");
@@ -59,12 +62,12 @@ export function ParticipantReveal({
     }
   });
 
-  // 1) 워킹이 끝나면 심사석으로 화면을 옮긴다.
+  // 1) 런웨이(커튼 열림 → 워킹 → 정지)가 끝나면 심사석으로 화면을 옮긴다.
   useEffect(() => {
     if (stage !== "runway") return;
-    const timer = setTimeout(() => setStage("pan"), RUNWAY_WALK_MS);
+    const timer = setTimeout(() => setStage("pan"), introDelayMs + RUNWAY_SCENE_MS);
     return () => clearTimeout(timer);
-  }, [stage]);
+  }, [stage, introDelayMs]);
 
   // 2) 화면 이동이 끝나면 심사석 단계로 간다(동작 줄이기에서는 바로).
   useEffect(() => {
@@ -99,7 +102,7 @@ export function ParticipantReveal({
       <div className="relative h-[min(132vw,calc(100dvh-13.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
         <div className="show-track" style={{ transform: stage === "runway" ? "translateX(0)" : "translateX(-50%)" }}>
           <div aria-hidden={stage !== "runway"}>
-            <RunwayScene outfit={outfit} lookNumber={lookNumber} />
+            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} />
           </div>
           <div aria-hidden={stage === "runway"}>
             <JuryScene reviews={ranking.reviews} revealed={revealedSet} />

@@ -5,6 +5,9 @@ import { JUDGE_IDS } from "../judge/judges";
 import { createGame } from "./create";
 import {
   CAMERA_PAN_MS,
+  RUNWAY_ARRIVE_MS,
+  RUNWAY_CURTAIN_MS,
+  RUNWAY_SCENE_MS,
   RUNWAY_STEP_WINDOWS,
   RUNWAY_WALK_MS,
   COUNT_UP_DURATION_MS,
@@ -39,21 +42,28 @@ it("draws an integer delay between 0.5 and 3 seconds for every judge", () => {
   expect(new Set(Object.values(delays)).size).toBe(5);
 });
 
-it("keeps the walking windows inside the runway walk and in order", () => {
+it("keeps the walking windows inside the runway scene and in order", () => {
   let previousEnd = 0;
   for (const [start, end] of RUNWAY_STEP_WINDOWS) {
     expect(start).toBeGreaterThanOrEqual(previousEnd);
     expect(end).toBeGreaterThan(start);
-    expect(end).toBeLessThanOrEqual(RUNWAY_WALK_MS);
+    expect(end).toBeLessThanOrEqual(RUNWAY_SCENE_MS);
     previousEnd = end;
   }
   expect(CAMERA_PAN_MS).toBeGreaterThan(0);
 });
 
+it("starts walking only after the runway curtain is fully open", () => {
+  expect(RUNWAY_CURTAIN_MS).toBeGreaterThan(0);
+  expect(RUNWAY_STEP_WINDOWS[0][0]).toBe(RUNWAY_CURTAIN_MS);
+  expect(RUNWAY_STEP_WINDOWS[0][1]).toBe(RUNWAY_ARRIVE_MS);
+  expect(RUNWAY_ARRIVE_MS - RUNWAY_CURTAIN_MS).toBe(RUNWAY_WALK_MS);
+});
+
 it("ends the runway with the model standing on the stage for about two seconds (no walk back)", () => {
   expect(RUNWAY_STEP_WINDOWS).toHaveLength(1);
   const [[, walkEnd]] = RUNWAY_STEP_WINDOWS;
-  const standMs = RUNWAY_WALK_MS - walkEnd;
+  const standMs = RUNWAY_SCENE_MS - walkEnd;
   expect(standMs).toBeGreaterThanOrEqual(1800);
   expect(standMs).toBeLessThanOrEqual(2200);
 });

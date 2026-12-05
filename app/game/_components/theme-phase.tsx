@@ -1,38 +1,92 @@
 "use client";
 
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { currentTheme, roundNumber } from "../../../lib/game/flow";
+import {
+  SCREEN_SLIDE_OUT_MS,
+  THEME_CURTAIN_HOLD_MS,
+  THEME_CURTAIN_RISE_MS,
+  THEME_DISPLAY_MS,
+} from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
 import { RoundProgress } from "./round-badge";
 import { Screen } from "./screen";
+import { StageCurtain } from "./stage-curtain";
 
-/** 주제 공개: 커튼이 걷힌 무대 위, 테두리 없는 주제 카드 */
+const CURTAIN_OPEN_MS = THEME_CURTAIN_HOLD_MS + THEME_CURTAIN_RISE_MS;
+
+/**
+ * 주제 공개: 닫힌 커튼이 위로 올라가 위쪽 장식 천 자리에 고정되며 주제가 드러난다.
+ * 커튼이 다 열린 뒤 주제를 5초 보여 주고, 화면이 오른쪽으로 밀려 나가며 자동으로 코디 고르기로 넘어간다(버튼 없음).
+ */
 export function ThemePhase({ state, onStart }: { state: GameState; onStart: () => void }) {
   const theme = currentTheme(state);
   const round = roundNumber(state);
+  const [leaving, setLeaving] = useState(false);
+  const startedRef = useRef(false);
+
+  const start = useEffectEvent(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    onStart();
+  });
+
+  useEffect(() => {
+    const timers = [
+      setTimeout(() => setLeaving(true), CURTAIN_OPEN_MS + THEME_DISPLAY_MS),
+      setTimeout(start, CURTAIN_OPEN_MS + THEME_DISPLAY_MS + SCREEN_SLIDE_OUT_MS),
+    ];
+    return () => {
+      timers.forEach(clearTimeout);
+      // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) 커튼부터 다시 시작하므로 밀려 나가던 상태도 되돌린다.
+      setLeaving(false);
+    };
+  }, []);
+
   return (
     <Screen
       center
       tone="dark"
+      frameStyle={
+        leaving
+          ? { animation: `screen-slide-out-right ${SCREEN_SLIDE_OUT_MS}ms cubic-bezier(0.55, 0, 0.8, 0.4) both` }
+          : undefined
+      }
+      // 올라간 커튼의 아랫단이 위쪽 장식 천(curtain)과 같은 자리·같은 모양으로 겹쳐 고정된다.
       curtain
-      top={<div className="flex justify-center"><RoundProgress round={round} tone="dark" className="animate-fade-in" /></div>}
+      top={<div className="flex justify-center"><RoundProgress round={round} tone="dark" /></div>}
       bottom={
-        <button type="button" onClick={onStart} className="ui-btn ui-btn-light w-full animate-rise-in text-lg [animation-delay:1.1s]">
-          코디 고르기
-        </button>
+        <div className="flex w-full items-center gap-3 px-2 py-1.5" role="timer" aria-label="잠시 후 코디 고르기로 넘어가요">
+          <span className="shrink-0 text-sm text-cream/70">잠시 후 코디 고르기</span>
+          <div className="ui-track flex-1 bg-white/10">
+            {/* 커튼이 다 열린 뒤 5초 동안 줄어든다. */}
+            <span
+              className="block bg-gold"
+              style={{ animation: `theme-countdown ${THEME_DISPLAY_MS}ms linear ${CURTAIN_OPEN_MS}ms both` }}
+            />
+          </div>
+        </div>
       }
     >
-      <section className="relative mx-auto w-full max-w-[22rem] animate-rise-in text-center [animation-delay:0.25s]">
+      <section
+        className="relative mx-auto w-full max-w-[22rem] animate-rise-in text-center"
+        style={{ animationDelay: `${THEME_CURTAIN_HOLD_MS + THEME_CURTAIN_RISE_MS * 0.4}ms` }}
+      >
         <p className="ui-numeral text-[5.5rem] leading-none text-gold/90">{round}</p>
         <p className="ui-label mt-1 text-gold">Round {round} · Theme</p>
         <div className="relative mt-6 overflow-hidden rounded-[1.75rem] bg-white/[0.07] px-6 pb-9 pt-7 shadow-[0_24px_50px_-26px_rgba(0,0,0,0.8)]">
           {/* 대각선 밝은 면 */}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_55%,rgba(255,255,255,0.05)_55%)]" aria-hidden />
           <p className="relative inline-flex rounded-full bg-gold px-3 py-1 font-display text-sm text-night">오늘의 주제</p>
-          <h1 className="relative mt-4 animate-fade-in font-display text-[2rem] leading-snug [animation-delay:0.6s]">
+          <h1
+            className="relative mt-4 animate-fade-in font-display text-[2rem] leading-snug"
+            style={{ animationDelay: `${CURTAIN_OPEN_MS - 200}ms` }}
+          >
             {theme.title}
           </h1>
         </div>
       </section>
+      <StageCurtain mode="rise-to-valance" delayMs={THEME_CURTAIN_HOLD_MS} durationMs={THEME_CURTAIN_RISE_MS} />
     </Screen>
   );
 }

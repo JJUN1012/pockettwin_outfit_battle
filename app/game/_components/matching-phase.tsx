@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
+import { MATCH_COMPLETE_MS } from "../../../lib/game/transitions";
 import type { Participant } from "../../../lib/game/types";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { Screen } from "./screen";
 
-const MIN_TOTAL_MS = 2000;
-const MAX_TOTAL_MS = 4000;
-const SETTLE_MS = 500;
+/** 빈자리 7개가 다 채워지기까지 걸리는 시간(2~4초). 그 뒤 "매칭 완료!"를 MATCH_COMPLETE_MS 동안 보여 준다. */
+const MIN_FILL_MS = 2000;
+const MAX_FILL_MS = 4000;
 
 export function MatchingPhase({ participants, onDone }: { participants: Participant[]; onDone: () => void }) {
   // p1(나)은 처음부터 자리에 있다.
@@ -16,16 +17,16 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
 
   useEffect(() => {
     const opponents = participants.length - 1;
-    // "모두 모였어요!"를 보여 주는 시간까지 합쳐 전체 2~4초 안에 끝낸다.
-    const total = MIN_TOTAL_MS + Math.random() * (MAX_TOTAL_MS - MIN_TOTAL_MS);
-    const step = (total - SETTLE_MS) / opponents;
+    const fillMs = MIN_FILL_MS + Math.random() * (MAX_FILL_MS - MIN_FILL_MS);
+    const step = fillMs / opponents;
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (let index = 1; index <= opponents; index++) {
-      // 간격을 조금씩 흔들되 마지막 상대는 정확히 total - SETTLE_MS에 들어온다.
+      // 간격을 조금씩 흔들되 마지막 상대는 정확히 fillMs에 들어온다.
       const jitter = index === opponents ? 0 : (Math.random() - 0.5) * step * 0.6;
       timers.push(setTimeout(() => setFilled((count) => Math.max(count, index + 1)), step * index + jitter));
     }
-    timers.push(setTimeout(finish, total));
+    // 다 채워지면 "매칭 완료!"를 잠깐 보여 준 뒤 주제 공개로 넘어간다.
+    timers.push(setTimeout(finish, fillMs + MATCH_COMPLETE_MS));
     return () => timers.forEach(clearTimeout);
   }, [participants.length]);
 
@@ -34,6 +35,20 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
 
   return (
     <Screen center>
+      {done && (
+        // 매칭 완료 표시: 자리 위에 겹쳐 튀어나온다.
+        <div className="pointer-events-none fixed inset-0 z-40 mx-auto flex max-w-[440px] items-center justify-center bg-ink/25 animate-fade-in">
+          <div
+            role="status"
+            className="flex flex-col items-center rounded-[2rem] bg-[linear-gradient(180deg,#c23f59,var(--color-rose-deep))] px-10 pb-6 pt-5 text-cream shadow-[inset_0_-5px_0_rgba(0,0,0,0.18),0_24px_50px_-18px_rgba(140,28,52,0.7)]"
+            style={{ animation: "match-complete 620ms cubic-bezier(0.34, 1.4, 0.64, 1) both" }}
+          >
+            <span className="ui-label text-[0.65rem] text-gold-soft">Match</span>
+            <p className="mt-1 font-display text-[2.4rem] leading-none">매칭 완료!</p>
+            <p className="mt-2 text-sm text-cream/80">8명이 모두 모였어요</p>
+          </div>
+        </div>
+      )}
       <section className="text-center">
         <p className="ui-label text-rose">Casting</p>
         <h1 className="mt-2 font-display text-[1.9rem]">{done ? "모두 모였어요!" : "상대를 찾는 중…"}</h1>
