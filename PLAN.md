@@ -202,7 +202,7 @@ function update(next: GameState) { saveGame(next); setState(next); }
   2. 타이머가 끝나면 그 심사위원을 `revealed`에 추가하고, 카운터 목표값에 그 review의 `score`를 더한다. 상태 변경은 타이머 콜백 안에서 한다.
   3. cleanup에서 모든 타이머를 지운다.
 - 카운터는 `use-count-up.ts`의 `useCountUp(target)`으로 그린다. 처음 표시값과 목표값은 모두 `startTotal`이다.
-- 5명이 모두 공개되고 카운터 표시값이 목표값(`startTotal + ranking.total`)에 도달하면 "다음" 버튼이 켜진다. 동시에 `AUTO_ADVANCE_MS`(1.5초) 자동 진행 타이머를 건다. 버튼을 누르거나 타이머가 끝나면 `onDone`을 **한 번만** 부른다(ref로 막는다). 이 타이머도 cleanup에서 지운다.
+- 5명이 모두 공개되고 카운터 표시값이 목표값(`startTotal + ranking.total`)에 도달하면 `AUTO_ADVANCE_MS`(1.5초) 자동 진행 타이머를 건다("다음" 버튼은 2026-12-05에 없앴다). 타이머가 끝나면 `onDone`을 **한 번만** 부른다(ref로 막는다). 이 타이머도 cleanup에서 지운다.
 - 개발 모드에서 확인할 수 있도록, 카운터가 멈춘 뒤 표시값이 `startTotal + ranking.total`과 다르면 `console.error`를 남긴다(`process.env.NODE_ENV !== "production"`일 때만).
 
 **`use-count-up.ts`:**
@@ -219,7 +219,7 @@ function update(next: GameState) { saveGame(next); setState(next); }
 - 심사위원 5명을 `JUDGE_IDS` 순서로 테이블 뒤에 나란히 앉힌다. 캐릭터는 **직접 만든 단순한 SVG 또는 CSS 도형**(동그란 머리 + 몸통 + 유형별 소품·색)으로 그린다. 유형별 예시: 정석형은 안경과 클립보드, 예술가형은 베레모와 팔레트, 디자이너형은 줄자, 스토리텔러형은 책, 개성형은 번개 모양 머리띠. 외부 이미지나 기존 게임 캐릭터는 쓰지 않는다. 그리거나 흉내 내지도 않는다.
 - 팻말: 손잡이가 달린 사각 팻말을 둔다.
   - 공개 전에는 팻말이 내려가 있거나 뒷면("?")이 보인다.
-  - 공개되면 `transform: translateY` 트랜지션으로 머리 위까지 올라가며 앞면이 보인다. 앞면에는 `score`(크게)와 그 아래 `commonScore + individualScore`(예: "34 + 41", 작게)를 쓴다.
+  - 공개되면 `transform: translateY` 트랜지션으로 머리 위까지 올라가며 앞면이 보인다. 앞면에는 `score` 하나만 크게 쓴다(계산 과정 표기는 2026-12-05에 없앴다).
   - 공개 시점이 서로 달라서 팻말 높이가 제각각인 순간이 생겨야 한다.
 - 화면 폭이 좁으면(모바일) 테이블과 팻말을 줄인다. 5명이 한 줄에 들어가야 한다.
 

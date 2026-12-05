@@ -164,10 +164,10 @@ body {
   .ui-btn:disabled { cursor: not-allowed; opacity: 0.32; box-shadow: none; }
   .ui-btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
 
-  /* 강조 버튼: 장미색 */
+    /* 강조 버튼: 장미색. 크림색 글자와 대비 4.5:1 이상이 되도록 짙은 장미색을 쓴다. */
   .ui-btn-accent {
-    background: linear-gradient(180deg, #e8667d 0%, var(--color-rose) 55%, #d34a63 100%);
-    box-shadow: 0 14px 26px -12px rgba(183, 54, 81, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    background: linear-gradient(180deg, #c23f59 0%, var(--color-rose-deep) 55%, #a52e48 100%);
+    box-shadow: 0 14px 26px -12px rgba(183, 54, 81, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
 
   /* 보조 버튼: 가는 선 */
@@ -395,135 +395,12 @@ body {
   .show-track { transition: none; }
 }
 
-/* ───────── 심사석 장면 (CSS 3D) ───────── */
-
-.jury-scene {
+/* ───────── 심사석 장면 ─────────
+   책상·심사위원·팻말은 jury-scene.tsx가 한 카메라로 투영한 SVG로 그린다. */
+.jury-frame {
   position: relative;
   overflow: hidden;
-  container-type: size;
-  perspective: 120cqw;
-  perspective-origin: 42% 8%;
-  background:
-    /* 벽 조명 */
-    radial-gradient(28cqw 34cqh at 22% 30%, rgba(255, 214, 160, 0.16), transparent 70%),
-    radial-gradient(28cqw 34cqh at 60% 26%, rgba(255, 214, 160, 0.12), transparent 70%),
-    radial-gradient(26cqw 30cqh at 92% 22%, rgba(255, 214, 160, 0.1), transparent 70%),
-    /* 벽 판넬 */
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 11cqw),
-    linear-gradient(180deg, #1c1735 0%, #241d42 58%, #120f22 58.2%, #0d0b19 100%);
-}
-
-/* 벽 위쪽 금색 몰딩 */
-.jury-scene::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 7cqh;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(201, 163, 92, 0.7) 20%, rgba(201, 163, 92, 0.7) 80%, transparent);
-}
-
-/* 바닥 반사 */
-.jury-scene::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 42cqh;
-  background:
-    radial-gradient(60cqw 14cqh at 45% 8%, rgba(224, 86, 111, 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%);
-  pointer-events: none;
-}
-
-.jury-rig {
-  position: absolute;
-  left: 50%;
-  bottom: 20cqh;
-  width: 106cqw;
-  height: 70cqh;
-  transform-style: preserve-3d;
-  transform: translateX(-45%) rotateY(28deg);
-  z-index: 1;
-}
-
-/* 자리 줄: 책상 뒤쪽에 두고 아랫부분은 책상 높이보다 낮춰 책상에 가려지게 한다. */
-.jury-seats {
-  position: absolute;
-  left: 2cqw;
-  right: 2cqw;
-  bottom: 12.5cqw;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: end;
-  transform-style: preserve-3d;
-}
-
-/* 심사위원은 책상 뒤에 앉아 카메라를 바라본다(빌보드) */
-.jury-seat {
-  position: relative;
-  transform-origin: 50% 100%;
-  transform: translateZ(-15cqw) rotateY(-28deg);
-}
-
-.desk-front,
-.desk-top,
-.desk-end {
-  position: absolute;
-  left: 0;
-}
-
-/* 책상 앞면: 버건디 래커 + 금색 테두리 칸 */
-.desk-front {
-  bottom: 0;
-  width: 100%;
-  height: 17cqw;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 1.4cqw;
-  padding: 2cqw 2cqw 2.4cqw;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 30%),
-    linear-gradient(180deg, #7a1a31 0%, #5a1123 100%);
-  border-top: 0.8cqw solid var(--color-gold);
-  box-shadow: inset 0 -1.4cqw 0 rgba(0, 0, 0, 0.25);
-}
-
-.desk-panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(201, 163, 92, 0.75);
-  border-radius: 0.8cqw;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
-    linear-gradient(180deg, #6a1529, #4d0e1e);
-  box-shadow: inset 0 0 0 0.6cqw rgba(0, 0, 0, 0.12);
-}
-
-/* 책상 윗면: 앞면 위쪽 모서리를 축으로 눕혀 뒤로 뻗는다 */
-.desk-top {
-  bottom: 17cqw;
-  width: 100%;
-  height: 11cqw;
-  transform-origin: 50% 100%;
-  transform: rotateX(90deg);
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.25), transparent 40%),
-    linear-gradient(0deg, #f4ece0, #d9cbb6);
-}
-
-/* 가까운 쪽(왼쪽) 끝면 */
-.desk-end {
-  bottom: 0;
-  width: 11cqw;
-  height: 17cqw;
-  transform-origin: 0 50%;
-  transform: rotateY(90deg);
-  background: linear-gradient(90deg, #4a0d1c, #3a0a16);
-  border-top: 0.8cqw solid #a8854a;
+  background: #15112a;
 }
 
 /* 팻말을 드는 동작: 살짝 튀어 오르며 올라간다. 동작 줄이기에서는 바로 들어 올린다(공개 지연은 그대로). */

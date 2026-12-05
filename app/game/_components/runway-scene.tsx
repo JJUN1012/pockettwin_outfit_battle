@@ -113,7 +113,11 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
       setTimeout(() => setWalking(true), start),
       setTimeout(() => setWalking(false), end),
     ]);
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      timers.forEach(clearTimeout);
+      // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) CSS 워킹은 처음부터 다시 시작하므로 걸음 상태도 되돌린다.
+      setWalking(false);
+    };
   }, []);
 
   const look = String(lookNumber).padStart(2, "0");

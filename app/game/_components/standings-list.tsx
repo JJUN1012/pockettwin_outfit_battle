@@ -46,7 +46,8 @@ export function StandingsList({
             className={`flex animate-rise-in items-center gap-3 rounded-[1.1rem] border px-3 py-2 ${rowStyle}`}
             style={{ animationDelay: `${index * 0.05}s` }}
           >
-            <div className="flex w-11 shrink-0 flex-col items-center leading-none" aria-label={tied ? `공동 ${rank}위` : `${rank}위`}>
+            <div className="flex w-11 shrink-0 flex-col items-center leading-none">
+              <span className="sr-only">{tied ? `공동 ${rank}위` : `${rank}위`}</span>
               <span className={`ui-numeral text-[1.65rem] ${MEDAL[rank] ?? (dark ? "text-cream/70" : "text-ink/60")}`} aria-hidden>
                 {rank}
               </span>

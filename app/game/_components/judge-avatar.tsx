@@ -57,16 +57,22 @@ function Eye({ cx, iris, kind = "open", flip = false }: { cx: number; iris: stri
   );
 }
 
-function Face({ look }: { look: Look }) {
+function Face({ look, turned }: { look: Look; turned: boolean }) {
+  // 오른쪽으로 고개를 돌리면 눈·코·입이 오른쪽으로 모이고, 먼 쪽(오른쪽) 눈은 좁아 보인다.
+  const shift = turned ? 6 : 0;
   return (
     <g>
       <ellipse cx="50" cy="42" rx="27" ry="25" fill={SKIN} />
-      <ellipse cx="50" cy="63" rx="13" ry="3" fill={SKIN_SHADE} opacity="0.6" />
-      <Eye cx={40} iris={look.iris} kind={look.eyes} />
-      <Eye cx={60} iris={look.iris} kind={look.eyes} flip />
-      <ellipse cx="32" cy="55" rx="4.5" ry="2.6" fill="#ffa6c4" opacity="0.65" />
-      <ellipse cx="68" cy="55" rx="4.5" ry="2.6" fill="#ffa6c4" opacity="0.65" />
-      <path d="M47 57 Q50 60 53 57" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+      <ellipse cx={50 + shift / 2} cy="63" rx="13" ry="3" fill={SKIN_SHADE} opacity="0.6" />
+      <g transform={`translate(${shift} 0)`}>
+        <Eye cx={40} iris={look.iris} kind={look.eyes} />
+        <g transform={turned ? "translate(60 0) scale(0.8 1) translate(-60 0)" : undefined}>
+          <Eye cx={60} iris={look.iris} kind={look.eyes} flip />
+        </g>
+        <ellipse cx="32" cy="55" rx="4.5" ry="2.6" fill="#ffa6c4" opacity="0.65" />
+        <ellipse cx={turned ? 66 : 68} cy="55" rx={turned ? 3.4 : 4.5} ry="2.6" fill="#ffa6c4" opacity="0.65" />
+        <path d="M47 57 Q50 60 53 57" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+      </g>
     </g>
   );
 }
@@ -263,16 +269,21 @@ const LOOKS: Record<JudgeId, Look> = {
   },
 };
 
-/** 100×100 좌표의 캐릭터 그림. 다른 SVG 안에 넣을 때 쓴다(심사석). */
-export function JudgeFigure({ judgeId }: { judgeId: JudgeId }) {
+/**
+ * 100×100 좌표의 캐릭터 그림. 다른 SVG 안에 넣을 때 쓴다(심사석).
+ * facing="right"는 오른쪽 아래(화면 밖 참가자)를 바라보는 3/4 각도다. 층마다 다르게 옮겨(뒷머리는 왼쪽, 얼굴·앞머리·소품은 오른쪽)
+ * 고개와 몸을 돌린 느낌을 낸다.
+ */
+export function JudgeFigure({ judgeId, facing = "front" }: { judgeId: JudgeId; facing?: "front" | "right" }) {
   const look = LOOKS[judgeId];
+  const turned = facing === "right";
   return (
     <g>
-      {look.back}
+      <g transform={turned ? "translate(-3 0)" : undefined}>{look.back}</g>
       <Body look={look} />
-      {look.props}
-      <Face look={look} />
-      {look.front}
+      <g transform={turned ? "translate(4 0)" : undefined}>{look.props}</g>
+      <Face look={look} turned={turned} />
+      <g transform={turned ? "translate(3 0)" : undefined}>{look.front}</g>
     </g>
   );
 }

@@ -47,12 +47,12 @@ export function ParticipantReveal({
   const lastJudge = revealed[revealed.length - 1];
   const lastReview = ranking.reviews.find(({ judgeId }) => judgeId === lastJudge);
 
-  function advance() {
+  // 연출이 끝나면 버튼 없이 자동으로 다음 참가자로 넘어간다(한 번만).
+  const autoAdvance = useEffectEvent(() => {
     if (advancedRef.current) return;
     advancedRef.current = true;
     onDone();
-  }
-  const autoAdvance = useEffectEvent(advance);
+  });
   const checkFinalTotal = useEffectEvent(() => {
     if (process.env.NODE_ENV !== "production" && display !== startTotal + ranking.total) {
       console.error(`Reveal total mismatch for ${participant.participantId}: ${display} !== ${startTotal + ranking.total}`);
@@ -93,17 +93,10 @@ export function ParticipantReveal({
   const look = String(lookNumber).padStart(2, "0");
 
   return (
-    <Screen
-      tone="dark"
-      top={hud}
-      bottom={
-        <button type="button" onClick={advance} disabled={!done} className="ui-btn ui-btn-light w-full text-lg">
-          다음
-        </button>
-      }
-    >
-      {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다. */}
-      <div className="relative h-[min(132vw,calc(100dvh-17.5rem),600px)] min-h-[20rem] overflow-hidden rounded-[1.6rem] border border-white/10 bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+    <Screen tone="dark" top={hud}>
+      {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다.
+          높이 하한은 폭에 비례시켜, 짧은 창에서도 런웨이 그림(세로로 긴 비율)의 원형 단이 잘리지 않게 한다(대신 화면이 스크롤된다). */}
+      <div className="relative h-[min(132vw,calc(100dvh-13.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.6rem] border border-white/10 bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
         <div className="show-track" style={{ transform: stage === "runway" ? "translateX(0)" : "translateX(-50%)" }}>
           <div aria-hidden={stage !== "runway"}>
             <RunwayScene outfit={outfit} lookNumber={lookNumber} />
