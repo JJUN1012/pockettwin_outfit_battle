@@ -37,7 +37,7 @@ const subscribeNothing = () => () => {};
 function Loading() {
   return (
     <main className="flex flex-1 items-center justify-center">
-      <p className="animate-pulse text-lg font-bold text-foreground/60">불러오는 중…</p>
+      <p className="animate-pulse font-display text-lg text-foreground/60">불러오는 중…</p>
     </main>
   );
 }

@@ -96,7 +96,7 @@ export function ParticipantReveal({
     <Screen tone="dark" top={hud}>
       {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다.
           높이 하한은 폭에 비례시켜, 짧은 창에서도 런웨이 그림(세로로 긴 비율)의 원형 단이 잘리지 않게 한다(대신 화면이 스크롤된다). */}
-      <div className="relative h-[min(132vw,calc(100dvh-13.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.6rem] border border-white/10 bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+      <div className="relative h-[min(132vw,calc(100dvh-13.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
         <div className="show-track" style={{ transform: stage === "runway" ? "translateX(0)" : "translateX(-50%)" }}>
           <div aria-hidden={stage !== "runway"}>
             <RunwayScene outfit={outfit} lookNumber={lookNumber} />
@@ -117,11 +117,11 @@ export function ParticipantReveal({
       </div>
 
       {/* 참가자와 누적 총점 */}
-      <div className="mt-3 flex items-center gap-3 rounded-[1.3rem] border border-white/10 bg-white/[0.04] px-3 py-2.5">
+      <div className="mt-3 flex items-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 py-2.5">
         <ParticipantAvatar participant={participant} size="md" />
         <div className="min-w-0 flex-1">
           <p className="ui-label text-[0.6rem] text-gold">Look {look}</p>
-          <ParticipantName participant={participant} className="block truncate font-display text-xl font-bold" />
+          <ParticipantName participant={participant} className="block truncate font-display text-xl" />
         </div>
         <div className="text-right">
           <p className="ui-label text-[0.6rem] text-cream/50">Total</p>

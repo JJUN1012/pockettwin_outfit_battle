@@ -68,7 +68,7 @@ scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 | 배틀 심사 API (`POST /api/judge`) | 완료. 실패 처리 4가지, 평균 보정 로그 |
 | mock 제공자 | 완료 |
 | 실제 모델 측정 | OpenAI `gpt-6-luna` medium으로 통과. [테스트 결과](docs/llm-judge-test-result.md) |
-| 테스트 | Vitest 284개, tsc, lint, build 통과. 등록된 코디 이미지 8장으로 mock 배틀 확인 |
+| 테스트 | Vitest 285개, tsc, lint, build 통과. 등록된 코디 이미지 8장으로 mock 배틀 확인 |
 | 화면 | `/`, `/game` 구현 완료. mock으로 브라우저에서 1라운드 전체(매칭 → 주제 → 고르기 → 심사 → 8명 연출 → 현재 순위)와 연출 중 새로고침 확인. 2·3라운드와 시상대 전환은 단위 테스트로만 확인 |
 | 코디 등록 | **8개 등록.** outfit-03~08은 임시 이미지(placeholder) |
 | `npm run build` | 통과 (2026-12-05) |

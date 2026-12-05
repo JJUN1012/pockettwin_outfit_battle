@@ -36,7 +36,7 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
     <Screen center>
       <section className="text-center">
         <p className="ui-label text-rose">Casting</p>
-        <h1 className="mt-2 font-display text-[1.9rem] font-bold">{done ? "모두 모였어요!" : "상대를 찾는 중…"}</h1>
+        <h1 className="mt-2 font-display text-[1.9rem]">{done ? "모두 모였어요!" : "상대를 찾는 중…"}</h1>
         <div className="mx-auto mt-4 flex max-w-[15rem] items-center gap-3">
           <div className="ui-track ui-track-rose flex-1">
             <span style={{ width: `${(count / participants.length) * 100}%` }} />
@@ -53,14 +53,14 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
             <li key={participant.participantId}>
               <div
                 className={`flex aspect-[3/4] flex-col items-center justify-between rounded-2xl px-1 pb-2 pt-1.5 ${
-                  arrived ? "ui-card animate-pop-in" : "border border-dashed border-ink/15"
+                  arrived ? "ui-card animate-pop-in" : "bg-ink/[0.04]"
                 }`}
               >
                 <span className="ui-numeral self-start pl-1 text-[0.7rem] text-ink-soft">No.{index + 1}</span>
                 {arrived ? (
                   <ParticipantAvatar participant={participant} size="md" />
                 ) : (
-                  <span className="flex h-11 w-11 animate-pulse items-center justify-center rounded-full bg-ink/5 font-latin text-lg italic text-ink/25">
+                  <span className="ui-tile flex h-11 w-11 animate-pulse items-center justify-center bg-ink/[0.06] font-display text-lg text-ink/25">
                     ?
                   </span>
                 )}

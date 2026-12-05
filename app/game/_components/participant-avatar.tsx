@@ -6,7 +6,7 @@ const SIZES = {
   lg: "h-16 w-16 text-3xl",
 } as const;
 
-/** 참가자 아바타: 은은한 색 원 + 가는 테두리 + 이모지. */
+/** 참가자 아바타: 테두리 없는 둥근 사각형 색 타일(대각선 밝은 면) + 이모지. */
 export function ParticipantAvatar({
   participant,
   size = "md",
@@ -19,10 +19,10 @@ export function ParticipantAvatar({
   const color = participant.avatar.color;
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full ${SIZES[size]} ${className}`}
+      className={`ui-tile inline-flex shrink-0 items-center justify-center ${SIZES[size]} ${className}`}
       style={{
-        background: `radial-gradient(circle at 32% 28%, #ffffff 0 8%, ${color}2e 9%, ${color}55 100%)`,
-        boxShadow: `inset 0 0 0 1.5px ${color}66, 0 6px 14px -8px ${color}`,
+        background: `linear-gradient(180deg, ${color}66, ${color}99)`,
+        boxShadow: `0 6px 14px -8px ${color}`,
       }}
       aria-hidden
     >

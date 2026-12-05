@@ -33,17 +33,18 @@ export function StandingsList({
         const { participant, roundTotals, total, rank } = standing;
         const roundScore = roundTotals[roundTotals.length - 1] ?? 0;
         const tied = isTied(standing, standings);
+        // 선 없이 면 색으로만 구분한다. 플레이어 행은 장미색 면.
         const rowStyle = participant.isPlayer
           ? dark
-            ? "border-rose/50 bg-rose/10"
-            : "border-rose/35 bg-rose-soft/70"
+            ? "bg-rose/20"
+            : "bg-rose-soft shadow-[0_10px_22px_-16px_rgba(183,54,81,0.6)]"
           : dark
-            ? "border-white/10 bg-white/[0.04]"
-            : "border-line bg-paper";
+            ? "bg-white/[0.06]"
+            : "bg-paper shadow-[0_10px_22px_-18px_rgba(42,36,64,0.35)]";
         return (
           <li
             key={participant.participantId}
-            className={`flex animate-rise-in items-center gap-3 rounded-[1.1rem] border px-3 py-2 ${rowStyle}`}
+            className={`flex animate-rise-in items-center gap-3 rounded-[1.25rem] px-3 py-2 ${rowStyle}`}
             style={{ animationDelay: `${index * 0.05}s` }}
           >
             <div className="flex w-11 shrink-0 flex-col items-center leading-none">
@@ -57,7 +58,7 @@ export function StandingsList({
             </div>
             <ParticipantAvatar participant={participant} size="md" className="h-10 w-10 text-lg" />
             <div className="min-w-0 flex-1">
-              <ParticipantName participant={participant} className="block truncate font-display text-[1.05rem] font-bold" />
+              <ParticipantName participant={participant} className="block truncate font-display text-[1.05rem]" />
               <span className={`text-[0.7rem] ${dark ? "text-cream/55" : "text-ink-soft"}`}>
                 이번 라운드 <span className="ui-numeral text-[0.8rem]">+{roundScore}</span>
               </span>

@@ -94,21 +94,21 @@ export function PickPhase({
                     onClick={() => setSelected(participant.participantId)}
                     aria-pressed={isSelected}
                     aria-label={`${participant.name} 자리${outfit ? ` (${outfitLabel(outfit)})` : " (비어 있음)"}`}
-                    className={`relative flex w-full flex-col items-center rounded-2xl bg-paper px-1 pb-1.5 pt-1 transition ${
+                    className={`relative flex w-full flex-col items-center rounded-[1.1rem] px-1 pb-1.5 pt-1 transition ${
                       isSelected
-                        ? "-translate-y-0.5 shadow-[0_0_0_1.5px_var(--color-ink),0_10px_20px_-10px_rgba(42,36,64,0.6)]"
-                        : "shadow-[0_0_0_1px_var(--color-line)]"
+                        ? "-translate-y-0.5 bg-rose-soft shadow-[0_12px_22px_-12px_rgba(183,54,81,0.65)]"
+                        : "bg-paper shadow-[0_8px_18px_-14px_rgba(42,36,64,0.45)]"
                     }`}
                   >
-                    <span className="ui-numeral absolute left-1.5 top-1 text-[0.6rem] text-ink-soft">{index + 1}</span>
+                    <span className="ui-numeral absolute left-2 top-1 text-[0.6rem] text-ink-soft">{index + 1}</span>
                     <ParticipantAvatar participant={participant} size="sm" className="h-7 w-7 text-sm" />
                     <ParticipantName participant={participant} className="mt-0.5 w-full truncate text-center text-[0.65rem]" />
                     {outfit ? (
                       <OutfitImage outfit={outfit} sizes="74px" className="mt-1 aspect-[4/3] w-full rounded-lg bg-cream" />
                     ) : (
                       <div
-                        className={`mt-1 flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed text-[0.6rem] ${
-                          isSelected ? "border-rose/60 bg-rose-soft/60 text-rose" : "border-ink/15 text-ink/35"
+                        className={`mt-1 flex aspect-[4/3] w-full items-center justify-center rounded-lg text-[0.6rem] ${
+                          isSelected ? "bg-paper/80 text-rose-deep" : "bg-ink/[0.05] text-ink/40"
                         }`}
                       >
                         {isSelected ? "선택 중" : "비어 있음"}
@@ -136,7 +136,7 @@ export function PickPhase({
         {selectedParticipant ? (
           <span className="flex items-baseline gap-1.5">
             <span className="ui-label text-ink-soft">Closet</span>
-            <ParticipantName participant={selectedParticipant} className="font-display font-bold text-ink" />
+            <ParticipantName participant={selectedParticipant} className="font-display text-base text-ink" />
             <span>의 코디</span>
           </span>
         ) : (
@@ -154,12 +154,12 @@ export function PickPhase({
                 type="button"
                 onClick={() => choose(outfit.outfitId)}
                 disabled={takenByOther || submitting}
-                className={`relative w-full overflow-hidden rounded-[1.25rem] bg-paper p-1.5 text-left transition active:scale-[0.98] ${
+                className={`relative w-full overflow-hidden rounded-[1.4rem] p-1.5 text-left transition active:scale-[0.98] ${
                   isCurrent
-                    ? "shadow-[0_0_0_1.5px_var(--color-ink),0_14px_26px_-14px_rgba(42,36,64,0.6)]"
+                    ? "bg-rose-soft shadow-[0_14px_26px_-14px_rgba(183,54,81,0.6)]"
                     : takenByOther
-                      ? "cursor-not-allowed opacity-40 shadow-[0_0_0_1px_var(--color-line)]"
-                      : "shadow-[0_0_0_1px_var(--color-line),0_10px_24px_-18px_rgba(42,36,64,0.5)]"
+                      ? "cursor-not-allowed bg-paper opacity-40"
+                      : "bg-paper shadow-[0_10px_24px_-18px_rgba(42,36,64,0.5)]"
                 }`}
               >
                 <OutfitImage
@@ -169,7 +169,7 @@ export function PickPhase({
                 />
                 <div className="flex items-center justify-between gap-1 px-1 pb-0.5 pt-1.5">
                   <span className="truncate text-sm">{outfitLabel(outfit)}</span>
-                  {isCurrent && <span className="ui-label shrink-0 rounded-full bg-ink px-2 py-0.5 text-[0.55rem] text-cream">Pick</span>}
+                  {isCurrent && <span className="ui-label shrink-0 rounded-full bg-rose-deep px-2 py-0.5 text-[0.55rem] text-cream">Pick</span>}
                   {takenByOther && owner && (
                     <span className="flex min-w-0 shrink items-center gap-1 text-[0.65rem] text-ink-soft">
                       <ParticipantAvatar participant={owner} size="sm" className="h-5 w-5 text-[0.65rem]" />

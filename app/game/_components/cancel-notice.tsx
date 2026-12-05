@@ -39,7 +39,7 @@ export function CancelNotice({ kind }: { kind: CancelKind }) {
           <JudgeAvatar judgeId="story" className="h-16 w-16 origin-bottom animate-ponder [animation-delay:-1.1s]" />
         </div>
         <p className="ui-label text-rose">Show cancelled</p>
-        <p className="mt-3 font-display text-lg font-bold leading-relaxed">{MESSAGES[kind]}</p>
+        <p className="mt-3 font-display text-lg leading-relaxed">{MESSAGES[kind]}</p>
         <p className="mt-2 text-sm text-ink-soft">잠시 후 처음 화면으로 이동해요.</p>
       </div>
     </Screen>

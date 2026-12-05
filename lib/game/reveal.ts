@@ -11,13 +11,13 @@ export const AUTO_ADVANCE_MS = 1500;
 /*
  * 참가자 1명의 심사 연출 순서: 런웨이 워킹 → 화면이 왼쪽으로 이동(카메라 이동) → 심사석에서 팻말 공개.
  * 심사위원 공개 지연은 심사석이 화면에 다 들어온 뒤부터 잰다.
- * RUNWAY_WALK_MS와 걸음 구간은 app/globals.css의 runway-walk 키프레임(5%·40%·70%·95%)과 맞춘다.
+ * 런웨이는 문에서 원형 단까지 천천히 걸어 나와(약 2.4초) 포즈를 취하고 약 2초 서 있다가 끝난다(돌아가지 않는다).
+ * RUNWAY_WALK_MS와 걸음 구간은 app/globals.css의 runway-walk 키프레임(4%·56%)과 맞춘다.
  */
-export const RUNWAY_WALK_MS = 3400;
+export const RUNWAY_WALK_MS = 4600;
 /** 걷는 동안(걸음 흔들림을 켜는 구간). [시작, 끝] ms */
 export const RUNWAY_STEP_WINDOWS: readonly (readonly [number, number])[] = [
-  [RUNWAY_WALK_MS * 0.05, RUNWAY_WALK_MS * 0.4],
-  [RUNWAY_WALK_MS * 0.7, RUNWAY_WALK_MS * 0.95],
+  [RUNWAY_WALK_MS * 0.04, RUNWAY_WALK_MS * 0.56],
 ];
 /** 런웨이에서 심사석으로 화면이 넘어가는 시간. app/globals.css의 .show-track transition과 같다. */
 export const CAMERA_PAN_MS = 640;

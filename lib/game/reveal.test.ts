@@ -50,6 +50,14 @@ it("keeps the walking windows inside the runway walk and in order", () => {
   expect(CAMERA_PAN_MS).toBeGreaterThan(0);
 });
 
+it("ends the runway with the model standing on the stage for about two seconds (no walk back)", () => {
+  expect(RUNWAY_STEP_WINDOWS).toHaveLength(1);
+  const [[, walkEnd]] = RUNWAY_STEP_WINDOWS;
+  const standMs = RUNWAY_WALK_MS - walkEnd;
+  expect(standMs).toBeGreaterThanOrEqual(1800);
+  expect(standMs).toBeLessThanOrEqual(2200);
+});
+
 it("eases out and clamps progress", () => {
   expect(easeOutCubic(-1)).toBe(0);
   expect(easeOutCubic(0)).toBe(0);

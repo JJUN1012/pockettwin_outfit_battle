@@ -20,7 +20,7 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
     >
       <div className="pt-1 text-center">
         <p className="ui-label text-rose">Standings</p>
-        <h1 className="mt-1.5 font-display text-[1.9rem] font-bold">라운드 {round} 결과</h1>
+        <h1 className="mt-1.5 font-display text-[1.9rem]">라운드 {round} 결과</h1>
         <p className="mt-1 text-sm text-ink-soft">지금까지의 누적 순위예요.</p>
       </div>
       <div className="mt-5">

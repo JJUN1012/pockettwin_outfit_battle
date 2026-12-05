@@ -108,7 +108,7 @@ function Audience() {
 export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber: number }) {
   const [walking, setWalking] = useState(false);
 
-  // 걷는 구간에만 걸음 흔들림을 켠다(포즈·뒤돌기에서는 멈춘다).
+  // 걷는 구간에만 걸음 흔들림을 켠다(포즈를 취하고 서 있는 동안에는 멈춘다).
   useEffect(() => {
     const timers = RUNWAY_STEP_WINDOWS.flatMap(([start, end]) => [
       setTimeout(() => setWalking(true), start),
@@ -224,14 +224,12 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
       <path d={`M182 0 L218 0 L${cx + rx + 6} ${cy} L${cx - rx - 6} ${cy} Z`} fill="url(#beam)" style={{ mixBlendMode: "screen" }} />
       <ellipse cx={cx} cy={cy} rx={rx - 12} ry={ry - 6} fill="url(#pool)" />
 
-      {/* 모델: 문에서 걸어 나와 포즈를 취하고 돌아간다 */}
+      {/* 모델: 문에서 걸어 나와 원형 단에서 포즈를 취하고 그대로 서 있는다 */}
       <g className="runway-model">
-        <g className="runway-turn">
-          <g className={`runway-step ${walking ? "is-walking" : ""}`}>
-            <ellipse cx="0" cy="-3" rx="86" ry="11" fill="#000" opacity="0.4" />
-            {/* 코디 그림 아래쪽 투명 여백만큼 내려 발이 그림자 위에 닿게 한다. */}
-            <image href={`/${outfit.imageRef}`} x="-118" y="-160" width="236" height="172" preserveAspectRatio="xMidYMax meet" />
-          </g>
+        <g className={`runway-step ${walking ? "is-walking" : ""}`}>
+          <ellipse cx="0" cy="-3" rx="86" ry="11" fill="#000" opacity="0.4" />
+          {/* 코디 그림 아래쪽 투명 여백만큼 내려 발이 그림자 위에 닿게 한다. */}
+          <image href={`/${outfit.imageRef}`} x="-118" y="-160" width="236" height="172" preserveAspectRatio="xMidYMax meet" />
         </g>
       </g>
 
@@ -245,16 +243,16 @@ export function RunwayScene({ outfit, lookNumber }: { outfit: Outfit; lookNumber
         <text x="24" y="76" fill="#c9a35c" fontSize="10" letterSpacing="3.5" fontWeight="600">
           LOOK
         </text>
-        <text x="22" y="112" fill="#f2e5c6" fontSize="40" fontStyle="italic">
+        <text x="22" y="112" fill="#f2e5c6" fontSize="40" fontWeight="900">
           {look}
         </text>
       </g>
 
       {/* 관객석과 사진기자: 포즈 순간 플래시가 터진다 */}
       <Audience />
-      <Camera flashDelays={[1480, 1920]} />
-      <Camera flip flashDelays={[1650, 2120]} />
-      <rect className="runway-flash" style={{ ["--flash-delay" as string]: "1480ms" }} width={VIEW_W} height={VIEW_H} fill="#fff" fillOpacity="0.12" />
+      <Camera flashDelays={[2620, 3300]} />
+      <Camera flip flashDelays={[2860, 3700]} />
+      <rect className="runway-flash" style={{ ["--flash-delay" as string]: "2620ms" }} width={VIEW_W} height={VIEW_H} fill="#fff" fillOpacity="0.12" />
     </svg>
   );
 }

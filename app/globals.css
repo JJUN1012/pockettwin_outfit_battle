@@ -2,9 +2,10 @@
 
 /*
  * "쁘띠 런웨이" 디자인 시스템
- * - 메뉴 화면: 크림색 종이 + 가는 선, 잉크색 글자, 장미색 강조 하나
- * - 쇼 화면(주제 공개·심사·심사 연출·시상대): 밤 무대 + 벨벳 커튼 + 샴페인 금색 선
- * - 귀여움은 둥근 모서리와 치비 캐릭터에서, 세련됨은 절제된 색·명조 제목·가는 선에서 온다.
+ * - 포켓트윈 UI처럼 선(테두리) 없이 면으로만 구분한다. 버튼은 두툼한 알약에 아래쪽 안쪽 그늘로 입체감을 주고,
+ *   카드·칩·바는 채운 면과 부드러운 그림자만 쓴다. 글꼴은 둥글고 두툼한 주아(제목·버튼)와 Nunito(숫자·영문).
+ * - 메뉴 화면: 크림색 바탕, 잉크색 글자, 장미색 강조 하나
+ * - 쇼 화면(주제 공개·심사 대기·심사 연출·시상대): 밤 무대 + 벨벳 커튼 + 샴페인 금색
  */
 :root {
   --background: #fbf7f1;
@@ -31,8 +32,8 @@
   --color-velvet: #8c1c34;
 
   --font-sans: var(--font-dodum), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
-  --font-display: var(--font-batang), "AppleMyungjo", "Batang", serif;
-  --font-latin: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-jua), var(--font-dodum), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-latin: var(--font-nunito), var(--font-dodum), system-ui, sans-serif;
 
   --animate-pop-in: pop-in 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
   --animate-rise-in: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -74,6 +75,11 @@
   }
 }
 
+html {
+  /* 주아·고운돋움은 굵기가 하나뿐이라 가짜 굵게·기울임을 만들지 않는다. */
+  font-synthesis: none;
+}
+
 body {
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -110,125 +116,128 @@ body {
 }
 
 @layer components {
-  /* 숫자·영문 꼬리표: 넓은 자간의 작은 대문자 */
+  /* 숫자·영문 꼬리표: 두툼한 작은 대문자 */
   .ui-label {
     font-family: var(--font-latin);
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
   }
 
-  /* 큰 숫자: 부드러운 세리프 이탤릭 */
+  /* 큰 숫자: 둥글고 두툼한 Nunito */
   .ui-numeral {
     font-family: var(--font-latin);
-    font-style: italic;
-    font-variation-settings: "SOFT" 100, "opsz" 72;
+    font-weight: 900;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: -0.02em;
   }
 
+  /* 카드: 선 없이 면과 부드러운 그림자로만 띄운다 */
   .ui-card {
     background: var(--color-paper);
-    border: 1px solid var(--color-line);
-    border-radius: 1.4rem;
-    box-shadow: 0 1px 0 rgba(42, 36, 64, 0.03), 0 16px 36px -18px rgba(42, 36, 64, 0.22);
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 28px -18px rgba(42, 36, 64, 0.32);
   }
 
   .ui-card-dark {
     background: linear-gradient(180deg, var(--color-night-2), var(--color-night));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 1.4rem;
+    border-radius: 1.5rem;
     color: var(--color-cream);
     box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.6);
   }
 
-  /* 기본 버튼: 잉크색 알약 */
+  /*
+   * 버튼: 두툼한 알약. 위는 조금 밝고 아래로 진해지는 면 + 아래쪽 안쪽 그늘로 눌리는 입체감을 준다.
+   * 누르면 그늘이 얕아지며 살짝 내려간다.
+   */
   .ui-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    min-height: 3.25rem;
+    min-height: 3.4rem;
     border-radius: 9999px;
     padding: 0 1.75rem;
-    font-size: 1.05rem;
-    letter-spacing: 0.02em;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.01em;
     color: var(--color-cream);
-    background: var(--color-ink);
-    box-shadow: 0 12px 24px -12px rgba(42, 36, 64, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+    background: linear-gradient(180deg, #403766 0%, var(--color-ink) 100%);
+    box-shadow:
+      inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.12),
+      0 10px 18px -12px rgba(42, 36, 64, 0.65);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
   }
-  .ui-btn:hover:not(:disabled) { transform: translateY(-1px); }
-  .ui-btn:active:not(:disabled) { transform: scale(0.98); }
-  .ui-btn:disabled { cursor: not-allowed; opacity: 0.32; box-shadow: none; }
-  .ui-btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+  .ui-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.12);
+  }
+  .ui-btn:disabled { cursor: not-allowed; opacity: 0.35; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12); }
+  .ui-btn:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
 
-    /* 강조 버튼: 장미색. 크림색 글자와 대비 4.5:1 이상이 되도록 짙은 장미색을 쓴다. */
+  /* 강조 버튼: 장미색. 크림색 글자와 대비 4.5:1 이상이 되도록 짙은 장미색을 쓴다. */
   .ui-btn-accent {
-    background: linear-gradient(180deg, #c23f59 0%, var(--color-rose-deep) 55%, #a52e48 100%);
-    box-shadow: 0 14px 26px -12px rgba(183, 54, 81, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    background: linear-gradient(180deg, #c23f59 0%, var(--color-rose-deep) 60%, #a52e48 100%);
+    box-shadow:
+      inset 0 -4px 0 rgba(90, 10, 30, 0.35),
+      inset 0 2px 0 rgba(255, 255, 255, 0.2),
+      0 12px 22px -12px rgba(183, 54, 81, 0.75);
   }
 
-  /* 보조 버튼: 가는 선 */
+  /* 보조 버튼: 선 대신 옅게 채운 면 */
   .ui-btn-line {
     color: var(--color-ink);
-    background: transparent;
-    box-shadow: inset 0 0 0 1px rgba(42, 36, 64, 0.22);
+    background: rgba(42, 36, 64, 0.07);
+    box-shadow: inset 0 -3px 0 rgba(42, 36, 64, 0.08);
   }
 
   /* 어두운 화면 위 밝은 버튼 */
   .ui-btn-light {
     color: var(--color-ink);
-    background: var(--color-cream);
-    box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+    background: linear-gradient(180deg, #fffdfa 0%, #f0e7da 100%);
+    box-shadow:
+      inset 0 -4px 0 rgba(42, 36, 64, 0.14),
+      0 12px 26px -14px rgba(0, 0, 0, 0.8);
   }
 
+  /* 칩: 옅게 채운 알약 */
   .ui-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     border-radius: 9999px;
-    border: 1px solid var(--color-line);
-    background: var(--color-paper);
-    padding: 0.32rem 0.8rem;
+    background: rgba(42, 36, 64, 0.06);
+    padding: 0.34rem 0.85rem;
     font-size: 0.8rem;
   }
   .ui-chip-dark {
-    border-color: rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.09);
     color: var(--color-cream);
   }
 
-  /* 제목 옆으로 이어지는 가는 선 */
+  /* 소제목 줄(예전 가는 선은 없앴다) */
   .ui-rule {
     display: flex;
     align-items: center;
     gap: 0.75rem;
   }
-  .ui-rule::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: currentColor;
-    opacity: 0.25;
-  }
 
-  /* 화면 아래 고정 행동 바 */
+  /* 화면 아래 고정 행동 바: 선 없는 흰 알약 판 위에 버튼을 올린다 */
   .ui-dock {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    border-radius: 1.75rem;
-    border: 1px solid var(--color-line);
-    background: rgba(255, 253, 250, 0.92);
-    backdrop-filter: blur(12px);
-    padding: 0.5rem;
-    box-shadow: 0 18px 40px -20px rgba(42, 36, 64, 0.45);
+    border-radius: 2.1rem;
+    background: var(--color-paper);
+    padding: 0.55rem;
+    box-shadow: 0 14px 34px -18px rgba(42, 36, 64, 0.5);
   }
   .ui-dock-dark {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: rgba(22, 19, 42, 0.86);
+    background: var(--color-night-2);
     box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
   }
 
@@ -240,11 +249,11 @@ body {
     background: linear-gradient(180deg, var(--color-night) 60%, rgba(22, 19, 42, 0));
   }
 
-  /* 진행 막대 */
+  /* 진행 막대: 두툼한 둥근 막대 */
   .ui-track {
-    height: 0.25rem;
+    height: 0.5rem;
     border-radius: 9999px;
-    background: var(--color-line);
+    background: rgba(42, 36, 64, 0.08);
     overflow: hidden;
   }
   .ui-track > span {
@@ -254,7 +263,21 @@ body {
     background: var(--color-ink);
     transition: width 0.4s ease;
   }
-  .ui-track-rose > span { background: var(--color-rose); }
+  .ui-track-rose > span { background: linear-gradient(180deg, #ea7086, var(--color-rose)); }
+
+  /* 아이콘 타일: 둥근 사각형 + 대각선 아래쪽이 밝은 면(포켓트윈 앱 아이콘 느낌) */
+  .ui-tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 32%;
+  }
+  .ui-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 52%, rgba(255, 255, 255, 0.26) 52%);
+    pointer-events: none;
+  }
 }
 
 /* 어두운 쇼 화면 바탕: 위에서 내려오는 은은한 조명 */
@@ -291,37 +314,23 @@ body {
 /* ───────── 런웨이 장면 (SVG 안 요소) ───────── */
 
 /*
- * 모델 워킹: 문 앞에서 나타나 무대 끝 원형 단까지 걸어 나온 뒤 포즈 → 뒤돌아 → 문으로 돌아간다.
- * 좌표는 런웨이 SVG의 viewBox(400×560) 단위다. 전체 길이는 lib/game/reveal.ts의 RUNWAY_WALK_MS와 같다.
+ * 모델 워킹: 문 앞에서 나타나 무대 끝 원형 단까지 천천히 걸어 나온 뒤(약 2.4초) 포즈를 취하고
+ * 그 자리에 약 2초 서 있는다. 문으로 돌아가지 않고 바로 심사석으로 화면이 넘어간다.
+ * 좌표는 런웨이 SVG의 viewBox(400×540) 단위다. 전체 길이는 lib/game/reveal.ts의 RUNWAY_WALK_MS(4600ms)와 같다.
  */
 .runway-model {
   transform-box: view-box;
   transform-origin: 0 0;
-  animation: runway-walk 3400ms both;
+  animation: runway-walk 4600ms both;
 }
 
 @keyframes runway-walk {
   0% { transform: translate(200px, 214px) scale(0.24); opacity: 0; animation-timing-function: linear; }
-  5% { transform: translate(200px, 216px) scale(0.25); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
-  40% { transform: translate(200px, 448px) scale(1); opacity: 1; }
+  4% { transform: translate(200px, 216px) scale(0.25); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  56% { transform: translate(200px, 448px) scale(1); opacity: 1; }
   /* 포즈 */
-  47% { transform: translate(200px, 446px) scale(1.04); }
-  54% { transform: translate(200px, 448px) scale(1); }
-  70% { transform: translate(200px, 448px) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
-  95% { transform: translate(200px, 218px) scale(0.26); opacity: 1; }
-  100% { transform: translate(200px, 214px) scale(0.24); opacity: 0; }
-}
-
-/* 뒤돌기: 제자리에서 한 바퀴 돈다(좌우로 접혔다 펴짐). 그림을 뒤집어 두지 않아 말풍선 글자가 거꾸로 보이지 않는다. */
-.runway-turn {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: runway-turn 3400ms linear both;
-}
-@keyframes runway-turn {
-  0%, 63% { transform: scaleX(1); }
-  66.5% { transform: scaleX(0.05); }
-  70%, 100% { transform: scaleX(1); }
+  61% { transform: translate(200px, 446px) scale(1.04); }
+  66%, 100% { transform: translate(200px, 448px) scale(1); opacity: 1; }
 }
 
 /* 걸음: 좌우로 살짝 흔들리며 통통 튄다 (걷는 동안에만 is-walking) */
@@ -330,7 +339,7 @@ body {
   transform-origin: 50% 100%;
 }
 .runway-step.is-walking {
-  animation: runway-step 0.56s ease-in-out infinite;
+  animation: runway-step 0.84s ease-in-out infinite;
 }
 @keyframes runway-step {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
@@ -341,22 +350,19 @@ body {
 
 /* 문 안쪽 빛: 모델이 드나들 때 밝아진다 */
 .runway-door-light {
-  animation: runway-door 3400ms ease-in-out both;
+  animation: runway-door 4600ms ease-in-out both;
 }
 @keyframes runway-door {
   0% { opacity: 0.55; }
-  6% { opacity: 1; }
-  30% { opacity: 0.65; }
-  88% { opacity: 0.65; }
-  97% { opacity: 1; }
-  100% { opacity: 0.55; }
+  5% { opacity: 1; }
+  30%, 100% { opacity: 0.65; }
 }
 
 /* 카메라 플래시: 포즈 순간 터진다(지연은 요소마다 --flash-delay) */
 .runway-flash {
   opacity: 0;
   animation: runway-flash 380ms ease-out both;
-  animation-delay: var(--flash-delay, 1500ms);
+  animation-delay: var(--flash-delay, 2600ms);
 }
 @keyframes runway-flash {
   0% { opacity: 0; }
@@ -371,7 +377,6 @@ body {
     transform: translate(200px, 448px) scale(1);
     opacity: 1;
   }
-  .runway-turn,
   .runway-step.is-walking,
   .runway-door-light,
   .runway-flash {

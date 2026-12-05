@@ -170,8 +170,8 @@ function SignArm({ judgeId, review, revealed, facing }: { judgeId: JudgeId; revi
           x="38"
           y="79"
           textAnchor="middle"
-          fontSize="27"
-          fontStyle="italic"
+          fontSize="26"
+          fontWeight="900"
           fill={JUDGE_INK[judgeId]}
           style={{ fontFamily: "var(--font-latin)", fontVariantNumeric: "tabular-nums lining-nums" }}
         >

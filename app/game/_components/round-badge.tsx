@@ -1,7 +1,7 @@
 import { ROUND_COUNT } from "../../../lib/game/types";
 import type { Tone } from "./screen";
 
-/** 라운드 진행 표시: 가는 선 위의 점 세 개, 현재 라운드는 긴 알약 */
+/** 라운드 진행 표시: 채운 점 세 개, 현재 라운드는 긴 알약 */
 export function RoundProgress({ round, tone = "light", className = "" }: { round: number; tone?: Tone; className?: string }) {
   const dark = tone === "dark";
   return (
@@ -24,7 +24,7 @@ export function RoundProgress({ round, tone = "light", className = "" }: { round
                   ? dark ? "bg-cream text-ink" : "bg-ink text-cream"
                   : done
                     ? dark ? "bg-white/25 text-cream" : "bg-ink/15 text-ink"
-                    : dark ? "border border-white/20 text-cream/40" : "border border-ink/15 text-ink/35"
+                    : dark ? "bg-white/[0.08] text-cream/40" : "bg-ink/[0.06] text-ink/35"
               }`}
             >
               <span className="ui-numeral text-sm leading-none">{step}</span>
@@ -42,7 +42,7 @@ export function ThemeHud({ round, title, tone = "light" }: { round: number; titl
   return (
     <div className="flex items-center gap-2.5">
       <span
-        className={`flex h-9 shrink-0 items-baseline gap-1 rounded-full px-3 pt-1.5 ${dark ? "bg-cream text-ink" : "bg-ink text-cream"}`}
+        className={`flex h-9 shrink-0 items-center gap-1 rounded-full px-3 ${dark ? "bg-cream text-ink" : "bg-ink text-cream"}`}
         aria-label={`라운드 ${round} / ${ROUND_COUNT}`}
       >
         <span className="ui-label text-[0.6rem] opacity-70" aria-hidden>R</span>
@@ -51,7 +51,7 @@ export function ThemeHud({ round, title, tone = "light" }: { round: number; titl
       </span>
       <span className={`ui-chip h-9 min-w-0 flex-1 ${dark ? "ui-chip-dark" : ""}`}>
         <span className={`ui-label shrink-0 text-[0.58rem] ${dark ? "text-gold" : "text-rose"}`}>Theme</span>
-        <span className="truncate font-display text-[0.92rem] font-bold">{title}</span>
+        <span className="truncate font-display text-[0.95rem]">{title}</span>
       </span>
     </div>
   );

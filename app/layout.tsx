@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Gowun_Batang, Gowun_Dodum } from "next/font/google";
+import { Gowun_Dodum, Jua, Nunito } from "next/font/google";
 import "./globals.css";
 
-// 본문: 둥글고 부드러운 고운돋움. 제목: 단정한 명조 고운바탕. 숫자·영문 표기: 끝이 둥근 세리프 Fraunces.
+// 포켓트윈처럼 둥글고 두툼한 글꼴을 쓴다.
+// 본문: 고운돋움. 제목·버튼: 주아(Jua). 숫자·영문 표기: 끝이 둥근 Nunito.
 // 한글 글꼴은 subset 지정이 없어 미리 불러오기(preload)를 끈다.
 const dodum = Gowun_Dodum({
   weight: "400",
@@ -11,19 +12,18 @@ const dodum = Gowun_Dodum({
   variable: "--font-dodum",
 });
 
-const batang = Gowun_Batang({
-  weight: ["400", "700"],
+const jua = Jua({
+  weight: "400",
   preload: false,
   display: "swap",
-  variable: "--font-batang",
+  variable: "--font-jua",
 });
 
-const fraunces = Fraunces({
+const nunito = Nunito({
   subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["SOFT", "opsz"],
+  weight: "variable",
   display: "swap",
-  variable: "--font-fraunces",
+  variable: "--font-nunito",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${dodum.variable} ${batang.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="ko" className={`${dodum.variable} ${jua.variable} ${nunito.variable} h-full antialiased`}>
       <body className="min-h-full">
         <div className="phone-frame">{children}</div>
       </body>

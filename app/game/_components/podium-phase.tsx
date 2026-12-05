@@ -39,7 +39,7 @@ function PodiumStep({ standings, step }: { standings: Standing[]; step: (typeof 
               size="lg"
               className={standings.length > 1 ? "h-11 w-11 text-2xl" : "h-14 w-14 text-3xl"}
             />
-            <ParticipantName participant={participant} className="mt-1 max-w-[5.5rem] truncate text-center font-display text-xs font-bold" />
+            <ParticipantName participant={participant} className="mt-1 max-w-[5.5rem] truncate text-center font-display text-xs" />
             <span className="ui-numeral text-sm text-gold-soft">{total}</span>
           </div>
         ))}
@@ -68,10 +68,10 @@ export function PodiumPhase({ state, onHome }: { state: GameState; onHome: () =>
       }
     >
       <div className="pt-14 text-center">
-        <p className="font-latin text-sm italic text-gold">Grand Finale</p>
-        <h1 className="mt-1 font-display text-[2.2rem] font-bold">최종 결과</h1>
+        <p className="ui-label text-gold">Grand Finale</p>
+        <h1 className="mt-1.5 font-display text-[2.2rem]">최종 결과</h1>
       </div>
-      <section className="podium-stage mt-5 rounded-[1.6rem] border border-white/10 px-3 pt-8">
+      <section className="podium-stage mt-5 rounded-[1.75rem] px-3 pt-8">
         <div className="relative flex items-end gap-1.5">
           {STEPS.map((step) => (
             <PodiumStep key={step.key} step={step} standings={groups[step.key]} />

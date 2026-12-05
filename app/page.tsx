@@ -31,8 +31,8 @@ export default function Home() {
           className="pointer-events-none absolute inset-x-0 top-0 h-full bg-[radial-gradient(50%_70%_at_50%_0%,rgba(255,236,205,0.22),transparent_70%)]"
           aria-hidden
         />
-        <p className="relative text-center font-latin text-sm italic text-gold">Petit Runway Battle</p>
-        <h1 className="relative mt-1 text-center font-display text-[2.6rem] font-bold leading-tight tracking-tight">
+        <p className="ui-label relative text-center text-gold">Petit Runway Battle</p>
+        <h1 className="relative mt-1.5 text-center font-display text-[2.7rem] leading-tight">
           AI 코디 배틀
         </h1>
         <p className="relative mt-2 text-center text-sm text-cream/70">옷장 속 코디로 오늘의 주제를 완성하세요</p>
@@ -49,12 +49,9 @@ export default function Home() {
           </div>
           {/* 심사석 */}
           <div className="-mt-3 h-2 rounded-t-sm bg-gold-soft" />
-          <div className="grid h-9 grid-cols-5 gap-1 rounded-b-md border-t-2 border-gold bg-gradient-to-b from-[#7a1a31] to-[#5a1123] px-1.5 py-1">
+          <div className="grid h-9 grid-cols-5 gap-1 rounded-b-xl bg-gradient-to-b from-[#7a1a31] to-[#5a1123] px-1.5 py-1.5">
             {JUDGE_IDS.map((judgeId) => (
-              <span
-                key={judgeId}
-                className="flex items-center justify-center rounded-[3px] border border-gold/60 text-[0.6rem] text-gold-soft"
-              >
+              <span key={judgeId} className="flex items-center justify-center rounded-md bg-black/20 font-display text-[0.62rem] text-gold-soft">
                 {JUDGE_LABELS[judgeId]}
               </span>
             ))}
@@ -62,13 +59,15 @@ export default function Home() {
         </div>
       </section>
 
-      <h2 className="ui-rule ui-label mt-8 text-ink-soft">How to play</h2>
-      <ol className="mt-2">
+      <h2 className="ui-label mt-8 text-ink-soft">How to play</h2>
+      <ol className="mt-3 flex flex-col gap-2">
         {STEPS.map(({ title, body }, index) => (
-          <li key={title} className="flex items-baseline gap-4 border-b border-line py-3.5 last:border-b-0">
-            <span className="ui-numeral w-8 shrink-0 text-[1.7rem] leading-none text-rose">{String(index + 1).padStart(2, "0")}</span>
+          <li key={title} className="ui-card flex items-center gap-3.5 px-4 py-3.5">
+            <span className="ui-tile ui-numeral flex h-11 w-11 shrink-0 items-center justify-center bg-rose-soft text-lg text-rose-deep">
+              {index + 1}
+            </span>
             <div>
-              <div className="font-display text-lg font-bold">{title}</div>
+              <div className="font-display text-lg">{title}</div>
               <div className="mt-0.5 text-sm text-ink-soft">{body}</div>
             </div>
           </li>
