@@ -1,69 +1,63 @@
-import Image from "next/image";
+import { JUDGE_IDS, JUDGE_LABELS } from "../lib/judge/judges";
+import { JudgeAvatar } from "./game/_components/judge-avatar";
+import { Screen } from "./game/_components/screen";
+import { StartButton } from "./start-button";
+
+const STEPS = [
+  { icon: "🎲", title: "랜덤 주제", body: "라운드마다 3번" },
+  { icon: "👗", title: "코디 고르기", body: "8명 몫을 직접" },
+  { icon: "🏆", title: "AI 심사", body: "심사위원 5명" },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <Screen
+      top={
+        <div className="flex items-center justify-between">
+          <span className="pt-pill text-sm text-lav-600">
+            <span className="animate-sparkle text-butter-deep">✦</span> 8인 · 3라운드
+          </span>
+          <span className="pt-pill text-sm text-blush-deep">♥ 포켓트윈</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      }
+      bottom={<StartButton />}
+    >
+      <div className="pt-2 text-center">
+        <h1 className="text-[3.25rem] leading-tight text-lav-600 drop-shadow-[0_3px_0_#fff]">AI 코디 배틀</h1>
+        <p className="mt-1 text-foreground/70">옷장 속 코디로 주제를 완성하라!</p>
+      </div>
+
+      <section className="pt-card relative mt-6 overflow-hidden px-3 pb-5 pt-8">
+        <span className="absolute left-1/2 top-0 -translate-x-1/2 rounded-b-xl bg-lav-200 px-4 py-1 text-sm text-lav-600">
+          오늘의 심사위원
+        </span>
+        <div className="flex justify-center" aria-hidden>
+          {JUDGE_IDS.map((judgeId, index) => (
+            <div key={judgeId} className="flex w-1/5 flex-col items-center">
+              <div className="animate-float" style={{ animationDelay: `${index * 0.25}s` }}>
+                <JudgeAvatar judgeId={judgeId} className="h-[4.5rem] w-[4.5rem]" />
+              </div>
+              <span className="mt-1 rounded-full bg-lav-100 px-1.5 py-0.5 text-[10px] text-lav-600">{JUDGE_LABELS[judgeId]}</span>
+            </div>
+          ))}
         </div>
-      </main>
-    </div>
+        <p className="mt-4 text-center text-sm leading-relaxed text-foreground/80">
+          잠든 코디를 꺼내 엉뚱한 주제에 맞게 입혀 보세요.
+          <br />
+          3라운드 점수를 모아 1등에 도전!
+        </p>
+      </section>
+
+      <h2 className="pt-divider mt-7 text-base">HOW TO PLAY</h2>
+      <ul className="mt-3 grid grid-cols-3 gap-3">
+        {STEPS.map(({ icon, title, body }) => (
+          <li key={title} className="flex flex-col items-center text-center">
+            <div className="pt-tile flex h-[4.5rem] w-[4.5rem] items-center justify-center text-3xl">{icon}</div>
+            <div className="mt-2 text-sm">{title}</div>
+            <div className="text-[11px] text-foreground/55">{body}</div>
+          </li>
+        ))}
+      </ul>
+    </Screen>
   );
 }

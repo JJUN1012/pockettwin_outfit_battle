@@ -36,6 +36,9 @@ API 키 없이 개발하려면 `JUDGE_PROVIDER=mock`으로 둔다. `battle-contr
 ## 구조
 
 ```
+app/page.tsx, app/start-button.tsx   시작 화면: 게임 소개, "게임 시작"(새 게임 생성 후 /game)
+app/game/page.tsx          게임 화면 진입점
+app/game/_components/      단계별 화면(매칭·주제·고르기·심사·심사 연출·순위·시상대·취소), 심사석, 카운터 훅
 app/api/judge/route.ts     POST /api/judge: 요청 검증 → 호출 제한 → runBattle → HTTP 응답
 lib/judge/battle.ts        코디 8개 동시 심사(최대 4), 실패 판정, 평균 보정, 순위
 lib/judge/client.ts        코디 1장 심사: 이미지 읽기, 프롬프트, 재시도, 응답 검증
@@ -49,6 +52,9 @@ lib/judge/providers/       gemini · anthropic · openai · mock 제공자
 data/themes.ts, data/outfits.ts   등록된 주제와 코디
 data/opponents.ts          가상 상대 프로필, 플레이어 아바타
 lib/game/                  게임 상태 생성·저장·복원, 누적 순위, 시상대
+lib/game/flow.ts           단계 전환 순수 함수(코디 고르기, 심사 시작, 결과 저장, 다음 라운드)
+lib/game/judge-response.ts /api/judge 응답을 성공·한도 초과·취소로 판정
+lib/game/reveal.ts         심사 연출 계산(팻말 공개 지연, 카운터 값, 시작 총점)
 public/outfits/            코디 이미지 (화면과 모델이 같은 파일을 쓴다)
 battle-contract.json       화면 요청, 모델 입출력, 화면 응답(성공·평균 보정·취소·호출 제한) 예시
 scripts/judge-smoke.ts     실제 모델 반복 호출 측정
@@ -62,15 +68,15 @@ scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 | 배틀 심사 API (`POST /api/judge`) | 완료. 실패 처리 4가지, 평균 보정 로그 |
 | mock 제공자 | 완료 |
 | 실제 모델 측정 | OpenAI `gpt-6-luna` medium으로 통과. [테스트 결과](docs/llm-judge-test-result.md) |
-| 테스트 | Vitest 237개, tsc, lint 통과. 등록된 코디 이미지 8장으로 mock 배틀 확인 |
-| 화면 | `/`, `/game` 미구현 |
+| 테스트 | Vitest 283개, tsc, lint, build 통과. 등록된 코디 이미지 8장으로 mock 배틀 확인 |
+| 화면 | `/`, `/game` 구현 완료. mock으로 브라우저에서 1라운드 전체(매칭 → 주제 → 고르기 → 심사 → 8명 연출 → 현재 순위)와 연출 중 새로고침 확인. 2·3라운드와 시상대 전환은 단위 테스트로만 확인 |
 | 코디 등록 | **8개 등록.** outfit-03~08은 임시 이미지(placeholder) |
-| `npm run build` | 이전 실행에서 통과. 이번 샌드박스에서는 컴파일 후 TypeScript 실행 중 `spawn EPERM` |
+| `npm run build` | 통과 (2026-12-05) |
 
 ## 다음 할 일
 
 1. **코디 03~08 실제 이미지로 교체.** `public/outfits/`의 파일 이름을 유지하고 `data/outfits.ts`에서 해당 코디의 `placeholder`를 지운다.
-2. **화면 구현.** 키 없이 `JUDGE_PROVIDER=mock`으로 반복해서 확인할 수 있으며 mock에서는 호출 제한이 없다. [CLAUDE.md 전체 흐름](CLAUDE.md#전체-흐름) · [CLAUDE.md 화면 구현 가이드](CLAUDE.md#화면-구현-가이드-2026-12-05-확정) · [상태별 화면 동작과 문구](docs/decisions.md#상태별-화면-동작과-문구)
+2. **화면 전체 흐름 브라우저 확인.** `JUDGE_PROVIDER=mock`으로 3라운드와 시상대, 심사 중 새로고침(게임 취소), 실패 응답 안내 화면까지 직접 눌러 본다. mock에서는 호출 제한이 없다.
 3. **실제 8명 배틀 확인.** 코디 8개 등록 후 개발 서버로 `/api/judge`를 실제 모델과 연결해 끝까지 돌린다. 제출 영상에는 이 흐름을 담는다.
 4. **제출물.** 데모, 저장소, 소개 PDF, 2~3분 시연 영상. 예선 마감 2026-12-13 23:59 KST.
 

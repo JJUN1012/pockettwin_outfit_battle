@@ -1,0 +1,296 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { JudgeId } from "../../../lib/judge/judges";
+
+/*
+ * 심사위원 5명을 직접 그린 치비 캐릭터(큰 머리, 반짝이는 큰 눈, 작은 몸).
+ * 어떤 게임의 캐릭터도 따라 그리지 않은 이 프로젝트 고유 디자인이다.
+ */
+
+/** 심사위원 유형별 대표 색. 팻말 테두리와 이름표에도 쓴다. */
+export const JUDGE_COLORS: Record<JudgeId, string> = {
+  theme: "#7d8ff0",
+  artist: "#ef86b5",
+  design: "#4fc4a0",
+  story: "#a98be8",
+  impact: "#f5b53f",
+};
+
+const SKIN = "#ffe6d6";
+const SKIN_SHADE = "#ffd2bf";
+const INK = "#4a3d63";
+
+type Look = {
+  hair: string;
+  hairShade: string;
+  iris: string;
+  outfit: string;
+  outfitShade: string;
+  /** 머리 뒤에 그리는 뒷머리 */
+  back: ReactNode;
+  /** 얼굴 위에 그리는 앞머리·장식 */
+  front: ReactNode;
+  /** 몸 위에 그리는 옷 장식·소품 */
+  props: ReactNode;
+  eyes?: "open" | "wink" | "smile";
+};
+
+function Eye({ cx, iris, kind = "open", flip = false }: { cx: number; iris: string; kind?: Look["eyes"]; flip?: boolean }) {
+  if (kind === "smile" || (kind === "wink" && flip)) {
+    return <path d={`M${cx - 5} 49 Q${cx} 43 ${cx + 5} 49`} fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />;
+  }
+  return (
+    <g>
+      <ellipse cx={cx} cy="48" rx="5.2" ry="6.6" fill={INK} />
+      <ellipse cx={cx} cy="49.5" rx="4.2" ry="5" fill={iris} />
+      <ellipse cx={cx} cy="50.5" rx="2.2" ry="2.8" fill={INK} opacity="0.55" />
+      <circle cx={cx - 1.8} cy="45.6" r="2" fill="#fff" />
+      <circle cx={cx + 2} cy="52" r="1" fill="#fff" />
+      {/* 위 속눈썹 */}
+      <path
+        d={flip ? `M${cx - 6} 42.5 Q${cx} 39.5 ${cx + 6.5} 43` : `M${cx - 6.5} 43 Q${cx} 39.5 ${cx + 6} 42.5`}
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+function Face({ look }: { look: Look }) {
+  return (
+    <g>
+      <ellipse cx="50" cy="42" rx="27" ry="25" fill={SKIN} />
+      <ellipse cx="50" cy="63" rx="13" ry="3" fill={SKIN_SHADE} opacity="0.6" />
+      <Eye cx={40} iris={look.iris} kind={look.eyes} />
+      <Eye cx={60} iris={look.iris} kind={look.eyes} flip />
+      <ellipse cx="32" cy="55" rx="4.5" ry="2.6" fill="#ffa6c4" opacity="0.65" />
+      <ellipse cx="68" cy="55" rx="4.5" ry="2.6" fill="#ffa6c4" opacity="0.65" />
+      <path d="M47 57 Q50 60 53 57" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Body({ look }: { look: Look }) {
+  return (
+    <g>
+      <path d="M32 100 Q31 76 50 72 Q69 76 68 100 Z" fill={look.outfit} />
+      <path d="M50 72 Q60 74 64 82 L50 100 Z" fill={look.outfitShade} opacity="0.35" />
+      <circle cx="31" cy="88" r="5" fill={SKIN} />
+      <circle cx="69" cy="88" r="5" fill={SKIN} />
+    </g>
+  );
+}
+
+/** 물결 앞머리. 머리 색과 그림자 색을 받는다. */
+function Bangs({ hair, shade }: { hair: string; shade: string }) {
+  return (
+    <g>
+      <path
+        d="M22 44 Q20 14 50 13 Q80 14 78 44 Q74 32 66 34 Q63 26 56 31 Q50 24 44 31 Q37 26 34 34 Q26 32 22 44 Z"
+        fill={hair}
+      />
+      <path d="M30 22 Q42 15 56 17" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.55" />
+      <path d="M44 31 Q47 36 46 40" fill="none" stroke={shade} strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M56 31 Q54 36 55 40" fill="none" stroke={shade} strokeWidth="1.6" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Sparkle({ x, y, size = 4, color = "#fff" }: { x: number; y: number; size?: number; color?: string }) {
+  const s = size;
+  return (
+    <path
+      d={`M${x} ${y - s} Q${x + s * 0.18} ${y - s * 0.18} ${x + s} ${y} Q${x + s * 0.18} ${y + s * 0.18} ${x} ${y + s} Q${x - s * 0.18} ${y + s * 0.18} ${x - s} ${y} Q${x - s * 0.18} ${y - s * 0.18} ${x} ${y - s} Z`}
+      fill={color}
+    />
+  );
+}
+
+const LOOKS: Record<JudgeId, Look> = {
+  // 정석형: 단정한 단발, 동그란 안경, 리본 넥타이, 클립보드
+  theme: {
+    hair: "#5e5096",
+    hairShade: "#463a78",
+    iris: "#7d8ff0",
+    outfit: "#8fa2f2",
+    outfitShade: "#5e6fd0",
+    back: <path d="M20 46 Q18 70 30 74 L70 74 Q82 70 80 46 Q78 18 50 16 Q22 18 20 46 Z" fill="#5e5096" />,
+    front: (
+      <g>
+        <Bangs hair="#5e5096" shade="#463a78" />
+        <g fill="none" stroke="#b08a3e" strokeWidth="1.8">
+          <circle cx="40" cy="48" r="8" />
+          <circle cx="60" cy="48" r="8" />
+          <path d="M48 47 Q50 45.5 52 47" />
+        </g>
+      </g>
+    ),
+    props: (
+      <g>
+        <path d="M42 73 L50 78 L58 73 L56 80 L50 78 L44 80 Z" fill="#fff" />
+        <path d="M47 78 L53 78 L51.5 86 L50 88 L48.5 86 Z" fill="#ef86b5" />
+        <rect x="60" y="78" width="17" height="21" rx="3" fill="#fff" stroke={INK} strokeWidth="1.4" />
+        <rect x="64.5" y="75.5" width="8" height="5" rx="2" fill="#f5b53f" />
+        <path d="M63.5 85 H73.5 M63.5 89.5 H73.5 M63.5 94 H70" stroke="#a98be8" strokeWidth="1.6" strokeLinecap="round" />
+      </g>
+    ),
+  },
+  // 예술가형: 분홍 웨이브 머리, 베레모, 팔레트
+  artist: {
+    hair: "#f4a3c6",
+    hairShade: "#e57fab",
+    iris: "#e86aa0",
+    outfit: "#fff3f8",
+    outfitShade: "#f4a3c6",
+    eyes: "wink",
+    back: (
+      <path
+        d="M19 44 Q14 64 20 76 Q26 82 30 74 Q24 66 28 58 L72 58 Q76 66 70 74 Q74 82 80 76 Q86 64 81 44 Q78 16 50 15 Q22 16 19 44 Z"
+        fill="#f4a3c6"
+      />
+    ),
+    front: (
+      <g>
+        <Bangs hair="#f4a3c6" shade="#e57fab" />
+        <path d="M24 26 Q30 8 56 9 Q80 10 80 22 Q70 28 50 26 Q34 25 24 26 Z" fill="#e85d8a" />
+        <circle cx="58" cy="8.5" r="3.2" fill="#e85d8a" />
+        <Sparkle x={74} y={30} size={3.5} />
+      </g>
+    ),
+    props: (
+      <g>
+        <path d="M40 74 Q50 82 60 74" fill="none" stroke="#e85d8a" strokeWidth="3" strokeLinecap="round" />
+        <ellipse cx="69" cy="90" rx="13" ry="9" fill="#ffeacc" stroke={INK} strokeWidth="1.3" />
+        <circle cx="74" cy="93" r="2.6" fill="#fff" stroke={INK} strokeWidth="0.8" />
+        <circle cx="63" cy="87" r="2.4" fill="#f26d8f" />
+        <circle cx="69" cy="85" r="2.4" fill="#6fa8f5" />
+        <circle cx="75" cy="87" r="2.4" fill="#5fd0a8" />
+        <circle cx="64" cy="93" r="2.4" fill="#f5c84b" />
+      </g>
+    ),
+  },
+  // 디자이너형: 갈색 양쪽 동그란 머리, 목에 건 줄자
+  design: {
+    hair: "#8a5a44",
+    hairShade: "#6d4433",
+    iris: "#3fae8c",
+    outfit: "#7ed9bb",
+    outfitShade: "#3fae8c",
+    back: (
+      <g>
+        <circle cx="22" cy="20" r="11" fill="#8a5a44" />
+        <circle cx="78" cy="20" r="11" fill="#8a5a44" />
+        <path d="M20 46 Q19 66 28 70 L72 70 Q81 66 80 46 Q78 17 50 15 Q22 17 20 46 Z" fill="#8a5a44" />
+      </g>
+    ),
+    front: (
+      <g>
+        <Bangs hair="#8a5a44" shade="#6d4433" />
+        <circle cx="22" cy="20" r="3.5" fill="#ef86b5" />
+        <circle cx="78" cy="20" r="3.5" fill="#ef86b5" />
+      </g>
+    ),
+    props: (
+      <g>
+        <path d="M38 74 Q40 88 36 99" fill="none" stroke="#ffd86b" strokeWidth="5" strokeLinecap="round" />
+        <path d="M62 74 Q60 88 64 99" fill="none" stroke="#ffd86b" strokeWidth="5" strokeLinecap="round" />
+        <path d="M35.5 79 H39.5 M36.5 85 H40 M36 91 H39.5 M60.5 79 H64.5 M60 85 H63.5 M60.5 91 H64" stroke={INK} strokeWidth="0.9" />
+        <circle cx="50" cy="86" r="2" fill="#fff" />
+        <circle cx="50" cy="93" r="2" fill="#fff" />
+      </g>
+    ),
+  },
+  // 스토리텔러형: 은보라 긴 머리, 머리띠, 펼친 동화책
+  story: {
+    hair: "#cbbcef",
+    hairShade: "#a998d9",
+    iris: "#8d6fe0",
+    outfit: "#a98be8",
+    outfitShade: "#7c5fd0",
+    eyes: "smile",
+    back: (
+      <path d="M18 46 Q12 78 22 98 L34 98 Q30 80 32 70 L68 70 Q70 80 66 98 L78 98 Q88 78 82 46 Q78 16 50 15 Q22 16 18 46 Z" fill="#cbbcef" />
+    ),
+    front: (
+      <g>
+        <Bangs hair="#cbbcef" shade="#a998d9" />
+        <path d="M24 30 Q50 12 76 30" fill="none" stroke="#ffd86b" strokeWidth="4" strokeLinecap="round" />
+        <Sparkle x={34} y={21} size={3.2} color="#fff7d6" />
+        <Sparkle x={66} y={21} size={3.2} color="#fff7d6" />
+      </g>
+    ),
+    props: (
+      <g>
+        <path d="M43 74 L50 79 L57 74 L57 81 L50 79 L43 81 Z" fill="#ffd86b" />
+        <path d="M54 86 L68 82 L68 98 L54 100 Z" fill="#fff" stroke={INK} strokeWidth="1.3" />
+        <path d="M82 86 L68 82 L68 98 L82 100 Z" fill="#fff" stroke={INK} strokeWidth="1.3" />
+        <path d="M57 89 L65 87 M57 93 L65 91 M71 87 L79 89 M71 91 L79 93" stroke="#cbbcef" strokeWidth="1.2" />
+      </g>
+    ),
+  },
+  // 개성형: 금발 옆 포니테일, 머리 위 별 선글라스, 번개 배지
+  impact: {
+    hair: "#ffcd5c",
+    hairShade: "#eaa92f",
+    iris: "#f08a3c",
+    outfit: "#ff9a8a",
+    outfitShade: "#f26d6d",
+    back: (
+      <g>
+        <path d="M74 30 Q96 34 92 60 Q90 72 82 76 Q88 60 80 46 Z" fill="#ffcd5c" />
+        <path d="M20 46 Q19 66 28 70 L72 70 Q81 66 80 46 Q78 16 50 15 Q22 16 20 46 Z" fill="#ffcd5c" />
+      </g>
+    ),
+    front: (
+      <g>
+        <Bangs hair="#ffcd5c" shade="#eaa92f" />
+        <circle cx="77" cy="31" r="3.4" fill="#ef86b5" />
+        {/* 머리 위로 올린 별 선글라스 */}
+        <g stroke={INK} strokeWidth="1.1">
+          <path d="M33 13 L35.5 18.5 L41.5 19 L37 23 L38.5 29 L33 26 L27.5 29 L29 23 L24.5 19 L30.5 18.5 Z" fill="#ef86b5" />
+          <path d="M67 13 L69.5 18.5 L75.5 19 L71 23 L72.5 29 L67 26 L61.5 29 L63 23 L58.5 19 L64.5 18.5 Z" fill="#ef86b5" />
+          <path d="M41 20 Q50 16 59 20" fill="none" />
+        </g>
+      </g>
+    ),
+    props: (
+      <g>
+        <path d="M58 79 H66 L62 86 H68 L57 99 L60 89 H55 Z" fill="#fff" stroke={INK} strokeWidth="1.1" />
+        <Sparkle x={40} y={86} size={3.5} color="#fff7d6" />
+      </g>
+    ),
+  },
+};
+
+/** 100×100 좌표의 캐릭터 그림. 다른 SVG 안에 넣을 때 쓴다(심사석). */
+export function JudgeFigure({ judgeId }: { judgeId: JudgeId }) {
+  const look = LOOKS[judgeId];
+  return (
+    <g>
+      {look.back}
+      <Body look={look} />
+      {look.props}
+      <Face look={look} />
+      {look.front}
+    </g>
+  );
+}
+
+export const JUDGE_SKIN = SKIN;
+
+export function JudgeAvatar({
+  judgeId,
+  className,
+  style,
+}: {
+  judgeId: JudgeId;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} style={style} aria-hidden>
+      <JudgeFigure judgeId={judgeId} />
+    </svg>
+  );
+}
