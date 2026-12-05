@@ -59,8 +59,9 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
         introDelayMs={index === 0 ? STAGE_CURTAIN_OPEN_MS : 0}
         onDone={() => (isLast ? onDone() : setIndex(index + 1))}
       />
-      {/* 무대 세팅 중 닫혀 있던 커튼이 위로 걷힌다(라운드마다 첫 참가자 앞에서 한 번, 이 화면이 살아 있는 동안 다시 내려오지 않는다). */}
-      <StageCurtain mode="rise-away" delayMs={STAGE_CURTAIN_OPEN_HOLD_MS} durationMs={STAGE_CURTAIN_OPEN_RISE_MS} />
+      {/* 무대 세팅 중 닫혀 있던 커튼이 위로 올라가 위쪽 장식 천 자리에 딸깍 고정된다
+          (라운드마다 첫 참가자 앞에서 한 번, 이 화면이 살아 있는 동안 다시 내려오지 않는다). */}
+      <StageCurtain mode="rise-to-valance" delayMs={STAGE_CURTAIN_OPEN_HOLD_MS} durationMs={STAGE_CURTAIN_OPEN_RISE_MS} />
     </>
   );
 }
