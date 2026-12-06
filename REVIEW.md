@@ -1,20 +1,19 @@
-# REVIEW: 코디 버튼 절반 크기 — 1차 검토
+# REVIEW: 심사위원 눈동자 옆보기 — 1차 검토
 
 ## 문제
 
-`app/game/_components/pick-phase.tsx`에서 다른 참가자가 고른 코디의 아바타를
-`<ParticipantAvatar participant={owner} size="sm" className="h-3 w-3 text-[0.45rem]" />`로 그린다.
-`ParticipantAvatar`는 `size="sm"`일 때 `h-8 w-8 text-base`를 붙이므로 `h-3 w-3`와 클래스가 충돌하고,
-Tailwind가 생성한 CSS 순서상 `h-8 w-8 text-base`가 이긴다. 브라우저에서 확인하니 아바타가 32px로 그려져,
-다른 참가자가 고른 코디 칸만 다른 칸보다 높아진다(절반 크기 목표가 깨짐).
+브라우저에서 `facing="right"` 눈을 크게 확대해 보니, `look=1.6`으로 옮긴 홍채(`rx 4.2`, `cx + look*0.6`)가 바깥 짙은 테두리 타원(`rx 5.2, ry 6.6`, cy 48) 밖으로 나가 **오른쪽 테두리가 사라진다**. 특히 눈 아래쪽(y≈52~54)에서 테두리가 좁아 홍채가 삐져나온다. 작은 하이라이트(`cx + 2 + look`, r 1)도 테두리 가장자리에 걸친다.
 
-## 수정
+## 수정 (`app/game/_components/judge-avatar.tsx`의 `Eye`만)
 
-1. `app/game/_components/participant-avatar.tsx`의 `SIZES`에 `xs: "h-3 w-3 text-[0.45rem]"`을 추가한다
-   (`sm` 앞에 둔다). 다른 크기는 바꾸지 않는다.
-2. `pick-phase.tsx`의 해당 아바타를 `<ParticipantAvatar participant={owner} size="xs" />`로 바꾸고
-   충돌하던 `className`을 지운다.
-3. 다른 화면은 바꾸지 않는다.
+1. 홍채·동공·하이라이트를 눈 안쪽으로 잘라 낸다. `useId()`(React)로 눈마다 고유 id를 만들고,
+   `<clipPath id={clipId}><ellipse cx={cx} cy="48" rx="4.4" ry="5.8" /></clipPath>`를 둔다.
+   안쪽 요소 네 개(홍채, 동공, 하이라이트 두 개)를 `<g clipPath={\`url(#${clipId})\`}>`로 감싼다.
+   바깥 짙은 타원(`rx 5.2, ry 6.6`)은 그대로 먼저 그려 테두리가 항상 0.8 정도 남게 한다.
+   (`useId`가 돌려주는 `:`가 들어간 id도 `url(#…)`에서 동작하지만, 안전하게 `.replace(/:/g, "")`로 콜론을 뺀다.)
+2. 하이라이트 이동을 절반으로 줄인다: 두 하이라이트 모두 `+ look * 0.5`. 홍채 `cx + look * 0.6`, 동공 `cx + look`은 그대로 둔다.
+3. 감은 눈(`smile`, `wink`의 감은 쪽)은 바꾸지 않는다. 정면(`look = 0`)에서는 잘라 내는 영역이 홍채보다 넓은 곳만 자르므로, 기존 모양과 거의 같아야 한다. 정면에서 홍채가 잘려 보이면 clip 타원 크기를 `rx 4.6, ry 6.0`까지 키워도 된다.
+4. `Eye`가 hook을 쓰게 되므로 감은 눈 분기의 early return보다 **위에서** `useId()`를 호출한다(hook 규칙).
 
 ## 확인
 
