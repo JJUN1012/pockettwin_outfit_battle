@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "outfits": "node scripts/generate-outfits.mjs",
+    "predev": "npm run outfits",
     "dev": "next dev",
+    "prebuild": "npm run outfits",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "pretest": "npm run outfits",
     "test": "vitest run --pool=threads",
     "judge:smoke": "tsx --env-file-if-exists=.env.local scripts/judge-smoke.ts"
   },

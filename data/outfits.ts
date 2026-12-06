@@ -1,3 +1,5 @@
+import { OUTFIT_FILES } from "./outfits.generated";
+
 export type Outfit = {
   outfitId: string;
   title?: string;
@@ -8,17 +10,13 @@ export type Outfit = {
   placeholder?: true;
 };
 
-export const OUTFITS: readonly Outfit[] = [
-  { outfitId: "outfit-01", imageRef: "outfits/outfit-01.png" },
-  { outfitId: "outfit-02", imageRef: "outfits/outfit-02.png" },
-  // 실제 이미지가 오면 같은 파일 이름으로 교체하고 placeholder를 지운다.
-  { outfitId: "outfit-03", imageRef: "outfits/outfit-03.png", placeholder: true },
-  { outfitId: "outfit-04", imageRef: "outfits/outfit-04.png", placeholder: true },
-  { outfitId: "outfit-05", imageRef: "outfits/outfit-05.png", placeholder: true },
-  { outfitId: "outfit-06", imageRef: "outfits/outfit-06.png", placeholder: true },
-  { outfitId: "outfit-07", imageRef: "outfits/outfit-07.png", placeholder: true },
-  { outfitId: "outfit-08", imageRef: "outfits/outfit-08.png", placeholder: true },
-];
+// 이미지는 public/outfits/에 넣기만 하면 등록된다. 제목·아이템을 붙이려면 여기에 outfitId로 적는다.
+const OUTFIT_DETAILS: Partial<Record<string, Pick<Outfit, "title" | "items" | "placeholder">>> = {};
+
+export const OUTFITS: readonly Outfit[] = OUTFIT_FILES.map((file: Pick<Outfit, "outfitId" | "imageRef">) => ({
+  ...file,
+  ...OUTFIT_DETAILS[file.outfitId],
+}));
 
 export function findOutfit(id: string): Outfit | undefined {
   return OUTFITS.find((o) => o.outfitId === id);
