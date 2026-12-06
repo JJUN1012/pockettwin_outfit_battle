@@ -3,6 +3,7 @@ import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import type { Tone } from "./screen";
 
 const MAX_PER_ROUND = 500;
+export const STANDINGS_ROW_DELAY_MS = 50;
 
 /** 1~3위 순위 숫자 색(금·은·동). 밝은·어두운 바탕 모두에서 읽히는 진한 금속색. */
 const MEDAL: Record<number, string> = {
@@ -45,7 +46,7 @@ export function StandingsList({
           <li
             key={participant.participantId}
             className={`flex animate-rise-in items-center gap-3 rounded-[1.25rem] px-3 py-2 ${rowStyle}`}
-            style={{ animationDelay: `${index * 0.05}s` }}
+            style={{ animationDelay: `${index * STANDINGS_ROW_DELAY_MS}ms` }}
           >
             <div className="flex w-11 shrink-0 flex-col items-center leading-none">
               <span className="sr-only">{tied ? `공동 ${rank}위` : `${rank}위`}</span>

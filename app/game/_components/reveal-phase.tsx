@@ -1,21 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { findOutfit } from "../../../data/outfits";
 import { currentRound, currentTheme, roundNumber } from "../../../lib/game/flow";
 import { participantRoundScore, returnsToRunway, startTotal } from "../../../lib/game/reveal";
 import { STAGE_CURTAIN_OPEN_HOLD_MS, STAGE_CURTAIN_OPEN_MS, STAGE_CURTAIN_OPEN_RISE_MS } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
+import { setMusic } from "../../../lib/sound/engine";
 import { ParticipantAvatar } from "./participant-avatar";
 import { ParticipantReveal } from "./participant-reveal";
 import { ThemeHud } from "./round-badge";
+import { useMusic } from "./sound";
 import { StageCurtain } from "./stage-curtain";
 import { usePrefersReducedMotion } from "./use-count-up";
 
 export function RevealPhase({ state, onDone }: { state: GameState; onDone: () => void }) {
+  useMusic("backstage");
   const [index, setIndex] = useState(0);
   // 동작 줄이기에서는 커튼이 바로 열려 있으므로 첫 참가자도 기다리지 않는다.
   const reducedMotion = usePrefersReducedMotion();
+  const openingMs = reducedMotion ? 0 : STAGE_CURTAIN_OPEN_MS;
+  useEffect(() => {
+    const timer = setTimeout(() => setMusic("show"), openingMs);
+    return () => clearTimeout(timer);
+  }, [openingMs]);
   const round = currentRound(state);
   if (!round) throw new Error("No round to reveal.");
 
@@ -59,13 +67,13 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
         outfit={outfit}
         ranking={ranking}
         startTotal={startTotal(state, participant.participantId)}
-        introDelayMs={index === 0 && !reducedMotion ? STAGE_CURTAIN_OPEN_MS : 0}
+        introDelayMs={index === 0 ? openingMs : 0}
         returnToRunway={returnsToRunway(index, state.participants.length, reducedMotion)}
         onDone={() => (isLast ? onDone() : setIndex(index + 1))}
       />
       {/* 무대 세팅 중 닫혀 있던 커튼이 위로 올라가 위쪽 장식 천 자리에 딸깍 고정된다
           (라운드마다 첫 참가자 앞에서 한 번, 이 화면이 살아 있는 동안 다시 내려오지 않는다). */}
-      <StageCurtain mode="rise-to-valance" delayMs={STAGE_CURTAIN_OPEN_HOLD_MS} durationMs={STAGE_CURTAIN_OPEN_RISE_MS} />
+      <StageCurtain mode="rise-to-valance" sound="curtainReveal" delayMs={STAGE_CURTAIN_OPEN_HOLD_MS} durationMs={STAGE_CURTAIN_OPEN_RISE_MS} />
     </>
   );
 }

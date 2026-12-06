@@ -5,12 +5,16 @@ import { findOutfit, outfitLabel, OUTFITS } from "../../../data/outfits";
 import { currentRound, currentTheme, nextEmptySeat, roundNumber } from "../../../lib/game/flow";
 import { SCREEN_SLIDE_IN_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import { PARTICIPANT_COUNT, type GameState, type ParticipantId } from "../../../lib/game/types";
+import { playSfx } from "../../../lib/sound/engine";
 import { OutfitImage } from "./outfit-image";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { ThemeHud } from "./round-badge";
 import { Screen } from "./screen";
+import { useMusic, usePreloadSounds } from "./sound";
 import { StageCurtain } from "./stage-curtain";
 import { usePrefersReducedMotion } from "./use-count-up";
+
+const NEXT_MUSIC = ["backstage", "show"] as const;
 
 export function PickPhase({
   state,
@@ -23,6 +27,8 @@ export function PickPhase({
   onFillEmpty: () => void;
   onStartJudging: () => void;
 }) {
+  useMusic("dressing");
+  usePreloadSounds(NEXT_MUSIC);
   const picks = currentRound(state)?.picks ?? {};
   const [selected, setSelected] = useState<ParticipantId>(() => nextEmptySeat(picks) ?? "p1");
   const [submitting, setSubmitting] = useState(false);
@@ -67,20 +73,27 @@ export function PickPhase({
     };
   }, [submitting]);
 
-  function choose(outfitId: string) {
+  function choose(outfitId: string, takenByOther: boolean) {
     if (submitting) return;
+    if (takenByOther) {
+      playSfx("unavailable");
+      return;
+    }
+    playSfx("equip");
     onPick(selected, outfitId);
     const nextPicks = { ...picks, [selected]: outfitId };
     setSelected(nextEmptySeat(nextPicks, selected) ?? selected);
   }
 
   function fillEmpty() {
-    if (submitting) return;
+    if (submitting || allFilled) return;
+    playSfx("shuffle");
     onFillEmpty();
   }
 
   function submit() {
     if (!allFilled || submittedRef.current) return;
+    playSfx("judgeConfirm");
     submittedRef.current = true;
     setSubmitting(true);
   }
@@ -113,7 +126,10 @@ export function PickPhase({
                         if (element) seatRefs.current.set(participant.participantId, element);
                         else seatRefs.current.delete(participant.participantId);
                       }}
-                      onClick={() => setSelected(participant.participantId)}
+                      onClick={() => {
+                        playSfx("seatTap");
+                        setSelected(participant.participantId);
+                      }}
                       aria-pressed={isSelected}
                       aria-label={`${participant.name} 자리${outfit ? ` (${outfitLabel(outfit)})` : " (비어 있음)"}`}
                       className={`relative flex w-full flex-col items-center rounded-[1.1rem] px-1 pb-1.5 pt-1 transition ${
@@ -174,15 +190,16 @@ export function PickPhase({
               <li key={outfit.outfitId}>
                 <button
                   type="button"
-                  onClick={() => choose(outfit.outfitId)}
-                  disabled={takenByOther || submitting}
-                  className={`relative w-full overflow-hidden rounded-[1.4rem] p-1.5 text-left transition active:scale-[0.98] ${
+                  onClick={() => choose(outfit.outfitId, takenByOther)}
+                  disabled={submitting}
+                  aria-disabled={takenByOther || undefined}
+                  className={`relative w-full overflow-hidden rounded-[1.4rem] p-1.5 text-left transition ${
                     isCurrent
                       ? "bg-rose-soft shadow-[0_14px_26px_-14px_rgba(183,54,81,0.6)]"
                       : takenByOther
                         ? "cursor-not-allowed bg-paper opacity-40"
                         : "bg-paper shadow-[0_10px_24px_-18px_rgba(42,36,64,0.5)]"
-                  }`}
+                  } ${takenByOther ? "" : "enabled:active:scale-[0.98]"}`}
                 >
                   <OutfitImage
                     outfit={outfit}
@@ -206,7 +223,7 @@ export function PickPhase({
         </ul>
       </Screen>
       {/* 슬라이드 중인 화면 틀(transform) 바깥에 두어 커튼이 항상 화면(뷰포트) 기준으로 덮게 한다. */}
-      {submitting && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} onDone={startJudging} />}
+      {submitting && <StageCurtain mode="drop" sound="curtainClose" durationMs={STAGE_CURTAIN_DROP_MS} onDone={startJudging} />}
     </>
   );
 }

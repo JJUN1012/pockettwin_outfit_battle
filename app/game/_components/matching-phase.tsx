@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MATCH_COMPLETE_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import type { Participant } from "../../../lib/game/types";
+import { playSfx } from "../../../lib/sound/engine";
+import { useMusic, usePreloadSounds } from "./sound";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { Screen } from "./screen";
 import { StageCurtain } from "./stage-curtain";
@@ -13,8 +15,11 @@ import { StageCurtain } from "./stage-curtain";
  */
 const MIN_FILL_MS = 2000;
 const MAX_FILL_MS = 4000;
+const NEXT_MUSIC = ["dressing"] as const;
 
 export function MatchingPhase({ participants, onDone }: { participants: Participant[]; onDone: () => void }) {
+  useMusic("lobby");
+  usePreloadSounds(NEXT_MUSIC);
   // p1(나)은 처음부터 자리에 있다.
   const [filled, setFilled] = useState(1);
   const [closing, setClosing] = useState(false);
@@ -45,8 +50,10 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
   // 다 채워지면 "매칭 완료!"를 잠깐 보여 준 뒤 커튼을 내린다(완료 표시가 실제로 나타난 시점부터 잰다).
   useEffect(() => {
     if (!done) return;
+    const ready = setTimeout(() => playSfx("matchReady"), 0);
     const timer = setTimeout(() => setClosing(true), MATCH_COMPLETE_MS);
     return () => {
+      clearTimeout(ready);
       clearTimeout(timer);
       setClosing(false);
     };
@@ -106,7 +113,7 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
           );
         })}
       </ul>
-      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} onDone={finish} />}
+      {closing && <StageCurtain mode="drop" sound="curtainClose" durationMs={STAGE_CURTAIN_DROP_MS} onDone={finish} />}
     </Screen>
   );
 }

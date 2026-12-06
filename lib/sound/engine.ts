@@ -1,0 +1,311 @@
+import {
+  MUSIC_BUS_GAIN,
+  MUSIC_FADE_MS,
+  parseSoundPref,
+  SFX_BUS_GAIN,
+  SFX_LATE_LIMIT_MS,
+  SOUND_PREF_KEY,
+  SOUNDS,
+  type MusicId,
+  type SfxId,
+  type SoundId,
+} from "./manifest";
+import { musicLoopEnd, selectMusic, type MusicRequest } from "./music";
+import { isSfxOnTime } from "./sfx";
+
+type AudioGraph = { context: AudioContext; master: GainNode; music: GainNode; sfx: GainNode };
+type Track = { source: AudioBufferSourceNode; gain: GainNode };
+
+const MUSIC_FADE_SEC = MUSIC_FADE_MS / 1000;
+const MUTE_FADE_SEC = 0.05;
+const loadingBuffers = new Map<SoundId, Promise<AudioBuffer | null>>();
+const readyBuffers = new Map<SoundId, AudioBuffer>();
+const awaitingPreload = new Set<SoundId>();
+const muteListeners = new Set<() => void>();
+
+let graph: AudioGraph | undefined;
+let requestedMusic: MusicRequest | null = null;
+let playingMusic: Track | undefined;
+let muteOverride: boolean | undefined;
+let observingStorage = false;
+
+function warn(message: string, error: unknown) {
+  if (process.env.NODE_ENV === "development") console.warn(`[sound] ${message}`, error);
+}
+
+async function fetchBuffer(context: AudioContext, id: SoundId): Promise<AudioBuffer | null> {
+  try {
+    const response = await fetch(SOUNDS[id].src);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const buffer = await context.decodeAudioData(await response.arrayBuffer());
+    readyBuffers.set(id, buffer);
+    return buffer;
+  } catch (error) {
+    warn(`Could not load ${id}`, error);
+    return null;
+  }
+}
+
+function loadBuffer(context: AudioContext, id: SoundId) {
+  let pending = loadingBuffers.get(id);
+  if (!pending) {
+    pending = fetchBuffer(context, id);
+    loadingBuffers.set(id, pending);
+  }
+  return pending;
+}
+
+function rampGain(gain: AudioParam, value: number, now: number, duration: number) {
+  if (typeof gain.cancelAndHoldAtTime === "function") {
+    gain.cancelAndHoldAtTime(now);
+  } else {
+    const current = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(current, now);
+  }
+  gain.linearRampToValueAtTime(value, now + duration);
+}
+
+function createTrack(context: AudioContext, bus: GainNode, buffer: AudioBuffer, initialGain: number): Track {
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = buffer;
+  gain.gain.value = initialGain;
+  source.connect(gain);
+  gain.connect(bus);
+  return { source, gain };
+}
+
+function disconnect({ source, gain }: Track) {
+  source.disconnect();
+  gain.disconnect();
+}
+
+async function startMusic(audio: AudioGraph, request: MusicRequest) {
+  const { context, music } = audio;
+  const { id } = request;
+  const buffer = await loadBuffer(context, id);
+  if (!buffer || requestedMusic !== request) return;
+
+  try {
+    const track = createTrack(context, music, buffer, 0);
+    const definition = SOUNDS[id];
+    track.source.loop = definition.loop;
+    if (definition.loop) {
+      const loopEnd = musicLoopEnd(buffer.duration, definition.durationSec);
+      if (loopEnd !== undefined) {
+        track.source.loopStart = 0;
+        track.source.loopEnd = loopEnd;
+      }
+    }
+    track.source.onended = () => {
+      disconnect(track);
+      if (playingMusic !== track) return;
+      playingMusic = undefined;
+      requestedMusic = null;
+    };
+    const now = context.currentTime;
+    track.gain.gain.setValueAtTime(0, now);
+    track.gain.gain.linearRampToValueAtTime(definition.gain, now + MUSIC_FADE_SEC);
+    track.source.start(now);
+    playingMusic = track;
+  } catch (error) {
+    warn(`Could not play ${id}`, error);
+  }
+}
+
+function fadeOutMusic(context: AudioContext) {
+  const track = playingMusic;
+  if (!track) return;
+  playingMusic = undefined;
+  const now = context.currentTime;
+  try {
+    // Schedule the stop on the audio clock so it also pauses with the context.
+    track.source.stop(now + MUSIC_FADE_SEC);
+    rampGain(track.gain.gain, 0, now, MUSIC_FADE_SEC);
+  } catch (error) {
+    warn("Could not fade out music", error);
+  }
+}
+
+function syncVisibility() {
+  if (!graph) return;
+  const { context } = graph;
+  try {
+    const transition = document.hidden ? context.suspend() : context.resume();
+    void transition.catch((error: unknown) => warn("Could not change audio playback state", error));
+  } catch (error) {
+    warn("Could not change audio playback state", error);
+  }
+}
+
+export function unlockAudio(): void {
+  if (typeof window === "undefined") return;
+  if (graph) {
+    syncVisibility();
+    return;
+  }
+
+  try {
+    const context = new window.AudioContext({ latencyHint: "interactive" });
+    const master = context.createGain();
+    const music = context.createGain();
+    const sfx = context.createGain();
+    master.gain.value = getMuted() ? 0 : 1;
+    music.gain.value = MUSIC_BUS_GAIN;
+    sfx.gain.value = SFX_BUS_GAIN;
+    music.connect(master);
+    sfx.connect(master);
+    master.connect(context.destination);
+    graph = { context, master, music, sfx };
+
+    document.addEventListener("visibilitychange", syncVisibility);
+    observeStorage();
+    syncVisibility();
+    if (requestedMusic) void startMusic(graph, requestedMusic);
+
+    const effects = (Object.keys(SOUNDS) as SoundId[]).filter((id) => SOUNDS[id].kind === "sfx");
+    preload([...effects, ...awaitingPreload]);
+    awaitingPreload.clear();
+  } catch (error) {
+    warn("Could not unlock audio", error);
+  }
+}
+
+export function preload(ids: readonly SoundId[]): void {
+  if (typeof window === "undefined") return;
+  for (const id of ids) {
+    if (graph) void loadBuffer(graph.context, id);
+    else awaitingPreload.add(id);
+  }
+}
+
+export function setMusic(id: MusicId | null): void {
+  if (typeof window === "undefined") return;
+  const request = selectMusic(requestedMusic, id);
+  if (request === requestedMusic) return;
+  requestedMusic = request;
+  if (!graph) return;
+
+  fadeOutMusic(graph.context);
+  if (request) void startMusic(graph, request);
+}
+
+function playReadySfx(audio: AudioGraph, id: SfxId, buffer: AudioBuffer, requestedAt: number) {
+  const { context, sfx } = audio;
+
+  function start() {
+    if (graph !== audio || getMuted() || document.hidden || !isSfxOnTime(requestedAt, performance.now())) return;
+
+    try {
+      const track = createTrack(context, sfx, buffer, SOUNDS[id].gain);
+      track.source.onended = () => disconnect(track);
+      track.source.start();
+    } catch (error) {
+      warn(`Could not play ${id}`, error);
+    }
+  }
+
+  if (context.state === "running") {
+    start();
+    return;
+  }
+
+  const remainingMs = requestedAt + SFX_LATE_LIMIT_MS - performance.now();
+  if (remainingMs < 0 || context.state === "closed") return;
+
+  // Keep the listener through the deadline itself. Playback checks the clock again.
+  const timeout = window.setTimeout(cleanup, Math.floor(remainingMs) + 1);
+  context.addEventListener("statechange", onStateChange);
+
+  function cleanup() {
+    window.clearTimeout(timeout);
+    context.removeEventListener("statechange", onStateChange);
+  }
+
+  function onStateChange() {
+    if (context.state === "running") {
+      cleanup();
+      start();
+    } else if (context.state === "closed") {
+      cleanup();
+    }
+  }
+}
+
+export function playSfx(id: SfxId): void {
+  const audio = graph;
+  if (typeof window === "undefined" || !audio) return;
+
+  const requestedAt = performance.now();
+  if (getMuted() || document.hidden) return;
+
+  const buffer = readyBuffers.get(id);
+  if (buffer) {
+    playReadySfx(audio, id, buffer, requestedAt);
+    return;
+  }
+
+  void loadBuffer(audio.context, id).then((loaded) => {
+    if (loaded) playReadySfx(audio, id, loaded, requestedAt);
+  });
+}
+
+export function getMuted(): boolean {
+  if (typeof window === "undefined") return false;
+  if (muteOverride !== undefined) return muteOverride;
+  try {
+    return parseSoundPref(window.localStorage.getItem(SOUND_PREF_KEY));
+  } catch (error) {
+    warn("Could not read the sound preference", error);
+    return false;
+  }
+}
+
+function applyMutePreference() {
+  if (graph) {
+    const { context, master } = graph;
+    try {
+      rampGain(master.gain, getMuted() ? 0 : 1, context.currentTime, MUTE_FADE_SEC);
+    } catch (error) {
+      warn("Could not change the volume", error);
+    }
+  }
+  for (const onChange of muteListeners) {
+    try {
+      onChange();
+    } catch (error) {
+      warn("Could not notify a sound preference listener", error);
+    }
+  }
+}
+
+function handleStorage(event: StorageEvent) {
+  if (event.key !== SOUND_PREF_KEY && event.key !== null) return;
+  applyMutePreference();
+}
+
+function observeStorage() {
+  if (observingStorage) return;
+  window.addEventListener("storage", handleStorage);
+  observingStorage = true;
+}
+
+export function setMuted(muted: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SOUND_PREF_KEY, muted ? "off" : "on");
+    muteOverride = undefined;
+  } catch (error) {
+    muteOverride = muted;
+    warn("Could not save the sound preference", error);
+  }
+  applyMutePreference();
+}
+
+export function subscribeMuted(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  observeStorage();
+  muteListeners.add(onChange);
+  return () => { muteListeners.delete(onChange); };
+}

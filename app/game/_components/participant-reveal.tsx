@@ -7,6 +7,8 @@ import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_M
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
+import { playSfx } from "../../../lib/sound/engine";
+import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { RunwayForeground, RunwayScene } from "./runway-scene";
@@ -47,6 +49,7 @@ export function ParticipantReveal({
   const [juryCurtainPhase, setJuryCurtainPhase] = useState(0);
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
+  const talliedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
   const runwayVisible = stage === "runway" || stage === "return";
 
@@ -59,6 +62,23 @@ export function ParticipantReveal({
   const lastJudge = revealed[revealed.length - 1];
   const lastReview = ranking.reviews.find(({ judgeId }) => judgeId === lastJudge);
 
+  function enterPan() {
+    if (!reducedMotion) playSfx("cameraPan");
+    setStage("pan");
+  }
+
+  const panAfterRunway = useEffectEvent(enterPan);
+  const revealJudge = useEffectEvent((judgeId: JudgeId, timers: ReturnType<typeof setTimeout>[]) => {
+    if (revealed.includes(judgeId)) return;
+    setRevealed((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
+
+    const review = ranking.reviews.find((item) => item.judgeId === judgeId);
+    if (!review) return;
+    playSfx("signLift");
+    if (!reducedMotion) playSfx("counter");
+    timers.push(setTimeout(() => playSfx(scoreSoundId(review.score)), SCORE_DING_OFFSET_MS));
+  });
+
   // 연출이 끝나면 버튼 없이 자동으로 다음 참가자로 넘어간다(한 번만).
   function finish() {
     if (advancedRef.current) return;
@@ -68,8 +88,10 @@ export function ParticipantReveal({
 
   const finishAfterReturn = useEffectEvent(finish);
   const advanceAfterHold = useEffectEvent(() => {
-    if (returnToRunway) setStage("return");
-    else finish();
+    if (returnToRunway) {
+      if (!reducedMotion) playSfx("cameraPan");
+      setStage("return");
+    } else finish();
   });
   const checkFinalTotal = useEffectEvent(() => {
     if (process.env.NODE_ENV !== "production" && display !== startTotal + ranking.total) {
@@ -101,7 +123,7 @@ export function ParticipantReveal({
   // 1) 런웨이(워킹 → 정지)가 끝나면 심사석으로 화면을 옮긴다.
   useEffect(() => {
     if (stage !== "runway") return;
-    const timer = setTimeout(() => setStage("pan"), introDelayMs + RUNWAY_SCENE_MS);
+    const timer = setTimeout(panAfterRunway, introDelayMs + RUNWAY_SCENE_MS);
     return () => clearTimeout(timer);
   }, [stage, introDelayMs]);
 
@@ -116,17 +138,23 @@ export function ParticipantReveal({
   useEffect(() => {
     if (stage !== "jury") return;
     const delays = drawRevealDelays();
-    const timers = JUDGE_IDS.map((judgeId) => setTimeout(() => {
-      setRevealed((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
-    }, delays[judgeId]));
+    const timers = JUDGE_IDS.map((judgeId) => setTimeout(() => revealJudge(judgeId, timers), delays[judgeId]));
     return () => timers.forEach(clearTimeout);
   }, [stage]);
 
   useEffect(() => {
     if (stage !== "jury" || !done) return;
     checkFinalTotal();
+    const tally = setTimeout(() => {
+      if (talliedRef.current) return;
+      talliedRef.current = true;
+      playSfx("finalTally");
+    }, 0);
     const timer = setTimeout(advanceAfterHold, AUTO_ADVANCE_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(tally);
+      clearTimeout(timer);
+    };
   }, [stage, done]);
 
   // 4) 빈 런웨이로 이동을 마치면 다음 참가자를 시작한다.
@@ -173,7 +201,10 @@ export function ParticipantReveal({
         {stage === "runway" && curtainOpen && (
           <button
             type="button"
-            onClick={() => setStage("pan")}
+            onClick={() => {
+              playSfx("seatTap");
+              enterPan();
+            }}
             className="ui-chip ui-chip-dark absolute bottom-3 right-3 z-10 text-xs backdrop-blur"
           >
             워킹 건너뛰기 <span aria-hidden>›</span>

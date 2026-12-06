@@ -1,0 +1,47 @@
+﻿파일,용도,길이(초),BPM,재생,비고
+01_BGM/01_lobby.mp3,시작 화면,68.571438,112,loop,매칭 화면까지 한 번만 시작하여 연속 재생
+01_BGM/02_matching.mp3,매칭 대기,68.571438,112,loop,로비 재생 인스턴스와 위치 유지 · 화면 진입 시 재시작 생략
+01_BGM/03_dressing_room.mp3,코디 고르기,100.000000,96,loop,
+01_BGM/04_backstage.mp3,심사 로딩,43.636354,88,loop,
+01_BGM/05_catwalk.mp3,런웨이 워킹,38.709688,124,loop,쿠튀르 콰이어트 런웨이 · 워킹과 심사에서 같은 트랙 연속 반복
+01_BGM/06_judges.mp3,심사석,38.709688,124,loop,쿠튀르 콰이어트 런웨이 · 워킹과 심사에서 같은 트랙 연속 반복
+01_BGM/07_standings.mp3,현재 순위,12.000000,120,one-shot,
+01_BGM/08_podium.mp3,시상대,49.655167,116,loop,
+02_Stage/01_curtain_close.mp3,벨벳 커튼 내려옴,1.000000,,one-shot,
+02_Stage/02_curtain_theme.mp3,커튼 올라감 · 주제 공개,1.150000,,one-shot,
+02_Stage/03_curtain_judging.mp3,커튼 올라감 · 심사 시작,1.400000,,one-shot,
+02_Stage/04_theme_reveal.mp3,주제 공개 임팩트,1.500000,,one-shot,
+02_Stage/05_round_start.mp3,라운드 표시,0.800000,,one-shot,
+02_Stage/06_dressing_slide.mp3,주제 화면에서 코디 고르기로,0.380000,,one-shot,
+02_Stage/07_heels.mp3,런웨이 발소리,2.400000,,one-shot,런웨이 클릭음 생략 (무음)
+02_Stage/08_camera_flash.mp3,포즈와 카메라 플래시,0.820000,,one-shot,런웨이 클릭음 생략 (무음)
+02_Stage/09_pose_audience.mp3,포즈 순간 관객 반응,1.500000,,one-shot,관객 반응 생략 (무음)
+02_Stage/10_camera_pan.mp3,런웨이와 심사석 사이 카메라 이동,0.640000,,one-shot,
+03_Scores/01_sign_lift.mp3,점수 팻말 들어 올림,0.300000,,one-shot,
+03_Scores/02_score.mp3,보통 점수,0.400000,,one-shot,마림바 단타
+03_Scores/03_high_score.mp3,고득점,0.800000,,one-shot,한 음 높은 마림바 단타
+03_Scores/04_low_score.mp3,저득점,0.600000,,one-shot,낮고 짧은 마림바 단타
+03_Scores/05_counter.mp3,누적 총점 카운터 상승,0.600000,,one-shot,
+03_Scores/06_final_tally.mp3,5명 공개 완료,1.000000,,one-shot,
+04_UI/01_game_start.mp3,게임 시작,0.600000,,one-shot,
+04_UI/02_seat_tap.mp3,참가자 자리 선택,0.150000,,one-shot,
+04_UI/03_equip.mp3,코디를 자리에 넣기,0.350000,,one-shot,
+04_UI/04_unavailable.mp3,이미 쓴 코디,0.200000,,one-shot,
+04_UI/05_shuffle.mp3,빈자리 무작위 채우기,1.000000,,one-shot,
+04_UI/06_judge_confirm.mp3,심사 시작,0.700000,,one-shot,
+04_UI/07_player_join.mp3,매칭 빈자리 채워짐,0.300000,,one-shot,개별 입장음 생략 (무음)
+04_UI/08_match_ready.mp3,매칭 완료,1.200000,,one-shot,글로켄슈필 상승 두 음 · 매칭 완료 시 한 번
+04_UI/09_countdown.mp3,마지막 3초 틱,0.100000,,one-shot,
+04_UI/10_home.mp3,처음으로,0.300000,,one-shot,
+05_Awards/01_rank_row.mp3,순위 목록 한 줄 등장,0.300000,,one-shot,행마다 1회
+05_Awards/02_winner.mp3,시상대 1위,3.000000,,one-shot,
+05_Awards/03_podium_place.mp3,시상대 2·3위,1.500000,,one-shot,
+05_Awards/04_applause.mp3,박수와 환호,4.000000,,one-shot,시상 박수 생략 (무음)
+05_Awards/05_confetti.mp3,꽃가루,1.000000,,one-shot,
+06_Reactions/01_cancel.mp3,게임 취소 안내,1.000000,,one-shot,
+06_Reactions/02_limit.mp3,호출 한도 초과 안내,0.800000,,one-shot,
+06_Reactions/03_emoji_1.mp3,이모티콘 팝 1,0.100000,,one-shot,
+06_Reactions/04_emoji_2.mp3,이모티콘 팝 2,0.100000,,one-shot,
+06_Reactions/05_emoji_3.mp3,이모티콘 팝 3,0.100000,,one-shot,
+06_Reactions/06_emoji_4.mp3,이모티콘 팝 4,0.100000,,one-shot,
+06_Reactions/07_combo.mp3,이모티콘 콤보,0.600000,,one-shot,

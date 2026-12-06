@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Gowun_Dodum, Jua, Nunito } from "next/font/google";
+import { SoundUnlocker } from "./game/_components/sound";
 import "./globals.css";
 
 // 포켓트윈처럼 둥글고 두툼한 글꼴을 쓴다.
@@ -40,7 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${dodum.variable} ${jua.variable} ${nunito.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <div className="phone-frame">{children}</div>
+        <div className="phone-frame">
+          <SoundUnlocker />
+          {children}
+        </div>
       </body>
     </html>
   );

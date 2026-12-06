@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { canStartGame, createGame } from "../lib/game/create";
 import { saveGame } from "../lib/game/storage";
+import { playSfx, unlockAudio } from "../lib/sound/engine";
 
 // 누른 뒤 비활성 상태를 두지 않는다. cacheComponents는 뒤로 가기로 돌아온 홈 화면의 상태를
 // 그대로 복원하므로, "시작 중" 상태가 남으면 버튼이 계속 막힌다. 여러 번 눌러도 마지막 새 게임이 쓰인다.
@@ -19,6 +20,8 @@ export function StartButton() {
       return;
     }
     setStorageBlocked(false);
+    unlockAudio();
+    playSfx("gameStart");
     router.push("/game");
   }
 

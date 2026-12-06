@@ -1,32 +1,22 @@
-# REVIEW 10: loadGame이 단계(phase)와 라운드 기록의 일관성을 검사
+# REVIEW: 사운드 구현 1차 검토
 
-PLAN(3라운드 게임 모듈)의 나머지는 그대로 둔다. `lib/game/storage.ts`의 `loadGame`은 필드 형식만 보고, `phase`와 `rounds`가 서로 맞는지는 보지 않는다. 예를 들어 `phase: "reveal"`인데 마지막 라운드에 `result`가 없으면 화면이 연출할 점수를 찾지 못해 깨진다. 잘못된 상태는 `null`로 돌려 화면이 키를 지우고 `/`로 보내게 한다(CLAUDE.md "새로고침·직접 접속" 표).
+PLAN.md 구현은 대체로 계획대로다. 테스트·lint·타입 검사 통과, 브라우저에서 BGM 전환·점수 효과음·음소거 동작을 확인했다. 아래 한 가지만 고친다.
 
-## 수정 (`lib/game/storage.ts`)
+## 1. 첫 동작과 함께 나는 효과음이 재생되지 않음 (`lib/sound/engine.ts`)
 
-`isGameState` 통과 뒤 아래를 추가로 검사하고, 하나라도 어기면 `null`.
+**현상:** 처음 방문해서 "게임 시작"을 누르면 그 클릭이 첫 사용자 동작이다. `unlockAudio()`가 그 순간 효과음 로드를 시작하는데, 바로 다음 줄의 `playSfx("gameStart")`는 버퍼가 아직 없어서 건너뛴다. 브라우저 기록에서도 효과음 MP3 요청이 클릭 시점에 처음 나가고, `gameStart` 재생은 없었다. 같은 이유로 잠금 해제 직후 처음 쓰는 효과음, 그리고 Safari처럼 잠금 해제 직후 `context.state`가 잠깐 `suspended`인 브라우저의 첫 효과음도 빠질 수 있다.
 
-- 마지막 라운드를 뺀 모든 라운드는 `result`가 있다.
-- 각 라운드 `i`의 `result.theme.id`는 `themeIds[i]`와 같다.
-- `phase`별 조건 (`n = rounds.length`, 마지막 라운드 = `rounds[n-1]`):
+**고칠 것:**
 
-| phase | 조건 |
-|---|---|
-| `matching` | `n === 0` |
-| `theme` | `n` < `ROUND_COUNT`이고, `n === 0`이거나 마지막 라운드에 `result`가 있다 (다음 라운드 주제 공개 전) |
-| `pick`, `judging` | `n ≥ 1`, 마지막 라운드에 `result`가 없다 |
-| `reveal` | `n ≥ 1`, 마지막 라운드에 `result`가 있다 |
-| `standings` | `1 ≤ n < ROUND_COUNT`, 마지막 라운드에 `result`가 있다 |
-| `podium` | `n === ROUND_COUNT`, 마지막 라운드에 `result`가 있다 |
+- `playSfx(id)`에서 버퍼가 아직 없으면 로드를 기다렸다가, **요청 시점부터 `SFX_LATE_LIMIT_MS`(= 400, `manifest.ts`에 상수로) 안에 준비되면** 그때 재생한다. 그보다 늦으면 버린다(늦게 나는 소리는 화면과 어긋난다).
+- 재생 조건(음소거 아님, 탭 보임, graph 있음)은 **실제로 재생하는 순간에 다시 확인**한다. `context.state`가 `suspended`이면 재생을 바로 버리지 말고, 위와 같은 400ms 안에서 `running`이 되면 재생한다(`statechange` 이벤트나 resume Promise를 쓴다. 폴링하지 않는다).
+- 잠금 해제 전(`graph` 없음)에 들어온 효과음은 지금처럼 버린다.
+- 판단 로직(요청 시각, 준비 시각, 한도로 재생 여부 결정)은 순수 함수로 `lib/sound/music.ts`(또는 새 `lib/sound/sfx.ts`)에 두고 테스트한다. 경계값: 399ms 재생, 400ms 재생, 401ms 버림.
 
-- 검사 함수는 단계 전환을 구현할 화면 코드도 쓸 수 있게 `isConsistentGameState(state: GameState): boolean`으로 export한다.
+## 바꾸지 않는 것
 
-## 테스트
+PLAN.md의 "바꾸지 않는 것"과 같다. 이번 수정은 `lib/sound/` 안에서 끝낸다(화면 컴포넌트는 바꾸지 않는다).
 
-- 표의 각 phase에 대해 맞는 상태 1개는 통과, 조건을 어기는 상태 1개 이상은 `null`.
-- 라운드 주제 불일치, 중간 라운드 `result` 누락은 `null`.
-- `createGame()` 결과는 통과한다.
+## 확인
 
-## 완료 조건
-
-`npm test`, `npx tsc --noEmit`, `npm run lint`가 통과한다. `npm run build`는 샌드박스에서 실패하면 우회하지 말고 그대로 둔다. `.codex/hooks.json`은 건드리지 않는다. 커밋하지 않는다.
+`npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`가 통과하고, 바꾼 파일과 확인하지 못한 것을 짧게 요약한다.
