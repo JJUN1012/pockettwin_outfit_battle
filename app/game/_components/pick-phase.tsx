@@ -181,7 +181,7 @@ export function PickPhase({
             <span className="ui-label">Closet</span>
           )}
         </h2>
-        <ul className="grid grid-cols-2 gap-2.5" aria-label="코디 목록">
+        <ul className="grid grid-cols-4 gap-1.5" aria-label="코디 목록">
           {OUTFITS.map((outfit) => {
             const owner = ownerByOutfit.get(outfit.outfitId);
             const isCurrent = owner?.participantId === selected;
@@ -193,25 +193,25 @@ export function PickPhase({
                   onClick={() => choose(outfit.outfitId, takenByOther)}
                   disabled={submitting}
                   aria-disabled={takenByOther || undefined}
-                  className={`relative w-full overflow-hidden rounded-[1.4rem] p-1.5 text-left transition ${
+                  className={`relative w-full overflow-hidden rounded-[0.7rem] p-[3px] text-left transition ${
                     isCurrent
-                      ? "bg-rose-soft shadow-[0_14px_26px_-14px_rgba(183,54,81,0.6)]"
+                      ? "bg-rose-soft shadow-[0_7px_13px_-7px_rgba(183,54,81,0.6)]"
                       : takenByOther
                         ? "cursor-not-allowed bg-paper opacity-40"
-                        : "bg-paper shadow-[0_10px_24px_-18px_rgba(42,36,64,0.5)]"
+                        : "bg-paper shadow-[0_5px_12px_-9px_rgba(42,36,64,0.5)]"
                   } ${takenByOther ? "" : "enabled:active:scale-[0.98]"}`}
                 >
                   <OutfitImage
                     outfit={outfit}
-                    sizes="200px"
-                    className="aspect-[4/3] w-full rounded-[0.95rem] bg-[radial-gradient(80%_70%_at_50%_100%,#efe6da,#f8f3ec)]"
+                    sizes="100px"
+                    className="aspect-[4/3] w-full rounded-[0.5rem] bg-[radial-gradient(80%_70%_at_50%_100%,#efe6da,#f8f3ec)]"
                   />
-                  <div className="flex items-center justify-between gap-1 px-1 pb-0.5 pt-1.5">
-                    <span className="truncate text-sm">{outfitLabel(outfit)}</span>
-                    {isCurrent && <span className="ui-label shrink-0 rounded-full bg-rose-deep px-2 py-0.5 text-[0.55rem] text-cream">Pick</span>}
+                  <div className="flex items-center justify-between gap-0.5 px-0.5 pb-0 pt-0.5">
+                    <span className="truncate text-[0.6rem] leading-tight">{outfitLabel(outfit)}</span>
+                    {isCurrent && <span className="ui-label shrink-0 rounded-full bg-rose-deep px-1 py-0 text-[0.45rem] leading-tight text-cream">Pick</span>}
                     {takenByOther && owner && (
-                      <span className="flex min-w-0 shrink items-center gap-1 text-[0.65rem] text-ink-soft">
-                        <ParticipantAvatar participant={owner} size="sm" className="h-5 w-5 text-[0.65rem]" />
+                      <span className="flex min-w-0 shrink items-center gap-0.5 text-[0.5rem] leading-tight text-ink-soft">
+                        <ParticipantAvatar participant={owner} size="xs" />
                         <span className="truncate">{owner.name}</span>
                       </span>
                     )}

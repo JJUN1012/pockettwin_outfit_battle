@@ -1,8 +1,21 @@
-# REVIEW: 커튼 소리 길이 표기 바로잡기
+# REVIEW: 코디 버튼 절반 크기 — 1차 검토
 
-`public/sounds/02_Stage/01_curtain_close.mp3`가 다시 바뀌었다. 지금 파일은 **1.0초**이고, 끝의 부딪히는 저음은 파일 안에서 이미 지워져 있다(뒤쪽은 무음). 직전 작업에서 적은 0.68초가 맞지 않으므로 바로잡는다. 파일은 건드리지 않는다.
+## 문제
 
-1. `lib/sound/manifest.ts`: `curtainClose`의 길이를 `0.68`에서 `1`로 되돌린다.
-2. `docs/decisions.md` "사운드" 절: "커튼이 내려올 때는 끝의 부딪히는 소리를 잘라 낸 0.68초 파일을 재생한다." → "커튼이 내려오는 소리는 끝의 부딪히는 저음을 지운 파일을 쓴다."로 바꾼다.
+`app/game/_components/pick-phase.tsx`에서 다른 참가자가 고른 코디의 아바타를
+`<ParticipantAvatar participant={owner} size="sm" className="h-3 w-3 text-[0.45rem]" />`로 그린다.
+`ParticipantAvatar`는 `size="sm"`일 때 `h-8 w-8 text-base`를 붙이므로 `h-3 w-3`와 클래스가 충돌하고,
+Tailwind가 생성한 CSS 순서상 `h-8 w-8 text-base`가 이긴다. 브라우저에서 확인하니 아바타가 32px로 그려져,
+다른 참가자가 고른 코디 칸만 다른 칸보다 높아진다(절반 크기 목표가 깨짐).
 
-다른 파일과 gain(`PICK_SFX_DB` 포함)은 바꾸지 않는다. `npm test`, `npm run lint`, `npx tsc --noEmit`를 통과시키고 바꾼 파일을 짧게 요약한다.
+## 수정
+
+1. `app/game/_components/participant-avatar.tsx`의 `SIZES`에 `xs: "h-3 w-3 text-[0.45rem]"`을 추가한다
+   (`sm` 앞에 둔다). 다른 크기는 바꾸지 않는다.
+2. `pick-phase.tsx`의 해당 아바타를 `<ParticipantAvatar participant={owner} size="xs" />`로 바꾸고
+   충돌하던 `className`을 지운다.
+3. 다른 화면은 바꾸지 않는다.
+
+## 확인
+
+`npm run lint`, `npx tsc --noEmit`, `npm test`를 실행한다. 커밋하지 않는다.
