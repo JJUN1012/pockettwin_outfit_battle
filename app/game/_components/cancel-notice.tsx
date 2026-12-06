@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
+import { playSfx } from "../../../lib/sound/engine";
 import { JudgeAvatar } from "./judge-avatar";
 import { Screen } from "./screen";
+import { useMusic } from "./sound";
 
 export type CancelKind = "cancelled" | "rate_limited";
 
@@ -15,6 +17,7 @@ const MESSAGES: Record<CancelKind, string> = {
 };
 
 export function CancelNotice({ kind }: { kind: CancelKind }) {
+  useMusic(null);
   const router = useRouter();
   // 취소된 /game 기록을 홈으로 교체한다. push면 뒤로 가기가 보존된 취소 화면으로 돌아가 안내와 이동이 반복된다.
   const goHome = useEffectEvent(() => router.replace("/"));
@@ -24,11 +27,23 @@ export function CancelNotice({ kind }: { kind: CancelKind }) {
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const timer = setTimeout(() => playSfx(kind === "rate_limited" ? "limit" : "cancel"), 0);
+    return () => clearTimeout(timer);
+  }, [kind]);
+
   return (
     <Screen
       center
       bottom={
-        <button type="button" onClick={() => router.replace("/")} className="ui-btn w-full text-lg">
+        <button
+          type="button"
+          onClick={() => {
+            playSfx("home");
+            router.replace("/");
+          }}
+          className="ui-btn w-full text-lg"
+        >
           처음으로
         </button>
       }

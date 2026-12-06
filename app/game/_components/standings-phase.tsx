@@ -4,18 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { computeStandings } from "../../../lib/game/standings";
 import { remainingSeconds, STAGE_CURTAIN_DROP_MS, STANDINGS_COUNTDOWN_MS } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
+import { playSfx } from "../../../lib/sound/engine";
 import { RoundProgress } from "./round-badge";
 import { Screen } from "./screen";
+import { useMusic, usePreloadSounds } from "./sound";
 import { StageCurtain } from "./stage-curtain";
 import { StandingsList } from "./standings-list";
 
 const TOTAL_SECONDS = STANDINGS_COUNTDOWN_MS / 1000;
+const NEXT_MUSIC = ["dressing"] as const;
 
 /**
  * 라운드 1·2 결과: 버튼 없이 10초 타이머가 끝나면 위에서 커튼이 내려와 화면을 덮고,
  * 다 덮이면 다음 라운드 주제로 넘어간다(주제 화면은 닫힌 커튼에서 시작해 위로 열린다).
  */
 export function StandingsPhase({ state, onNext }: { state: GameState; onNext: () => void }) {
+  useMusic("standings");
+  usePreloadSounds(NEXT_MUSIC);
   const standings = computeStandings(state);
   const round = state.rounds.length;
   const [seconds, setSeconds] = useState(TOTAL_SECONDS);
@@ -34,10 +39,14 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
     const tick = setInterval(() => {
       setSeconds(remainingSeconds(performance.now() - startedAt, STANDINGS_COUNTDOWN_MS));
     }, 200);
+    const countdownCues = [3, 2, 1].map((remaining) =>
+      setTimeout(() => playSfx("countdown"), STANDINGS_COUNTDOWN_MS - remaining * 1000),
+    );
     // 10초가 지나면 커튼을 내리고, 커튼이 다 내려온 뒤(animationend) 다음 라운드로 넘어간다.
     const timer = setTimeout(() => setClosing(true), STANDINGS_COUNTDOWN_MS);
     return () => {
       clearInterval(tick);
+      countdownCues.forEach(clearTimeout);
       clearTimeout(timer);
       setClosing(false);
       // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) 타이머를 처음부터 다시 센다.
@@ -84,7 +93,7 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
       <div className="mt-5">
         <StandingsList standings={standings} roundCount={round} />
       </div>
-      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} onDone={next} />}
+      {closing && <StageCurtain mode="drop" sound="curtainClose" durationMs={STAGE_CURTAIN_DROP_MS} onDone={next} />}
     </Screen>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type AnimationEvent, type CSSProperties, type ReactNode } from "react";
+import { playSfx } from "../../../lib/sound/engine";
+import type { SfxId } from "../../../lib/sound/manifest";
 import { usePrefersReducedMotion } from "./use-count-up";
 
 /**
@@ -33,12 +35,14 @@ export function StageCurtain({
   mode,
   durationMs = 0,
   delayMs = 0,
+  sound,
   onDone,
   children,
 }: {
   mode: CurtainMode;
   durationMs?: number;
   delayMs?: number;
+  sound?: SfxId;
   onDone?: () => void;
   children?: ReactNode;
 }) {
@@ -71,6 +75,10 @@ export function StageCurtain({
     if (event.target === event.currentTarget) finish();
   }
 
+  function handleAnimationStart(event: AnimationEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget && duration > 0 && !reducedMotion && sound) playSfx(sound);
+  }
+
   const style: CSSProperties | undefined =
     mode === "closed"
       ? undefined
@@ -84,7 +92,7 @@ export function StageCurtain({
     <div
       className={`fixed inset-0 z-50 mx-auto max-w-[440px] overflow-hidden ${blocking ? "" : "pointer-events-none"}`}
     >
-      <div className="stage-curtain" style={style} onAnimationEnd={handleAnimationEnd} aria-hidden>
+      <div className="stage-curtain" style={style} onAnimationStart={handleAnimationStart} onAnimationEnd={handleAnimationEnd} aria-hidden>
         <div className="stage-curtain-folds" />
         <div className="stage-curtain-hem" />
       </div>

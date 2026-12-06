@@ -1,4 +1,5 @@
 import type { AnimationEventHandler, CSSProperties, ReactNode } from "react";
+import { SoundToggle } from "./sound";
 
 export type Tone = "light" | "dark";
 
@@ -38,12 +39,17 @@ export function Screen({
   return (
     <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""} ${frameClassName}`} style={frameStyle} onAnimationEnd={onFrameAnimationEnd}>
       {curtain && <div className="velvet-valance z-40" aria-hidden />}
-      {top && (
+      {top ? (
         <header
           className={`sticky top-0 z-30 px-4 pb-3 ${curtain ? "pt-[max(2.9rem,env(safe-area-inset-top))]" : "pt-[max(0.85rem,env(safe-area-inset-top))]"} ${dark ? "ui-hud-dark" : "ui-hud"}`}
         >
-          {top}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">{top}</div>
+            <SoundToggle tone={tone} />
+          </div>
         </header>
+      ) : (
+        <SoundToggle tone={tone} className="absolute right-4 top-[max(0.85rem,env(safe-area-inset-top))] z-[45]" />
       )}
       <main className={`flex flex-1 flex-col px-4 pb-4 ${center ? "justify-center" : ""} ${className}`}>{children}</main>
       {bottom && (

@@ -1,6 +1,7 @@
 import { JUDGE_IDS } from "../lib/judge/judges";
 import { JudgeAvatar } from "./game/_components/judge-avatar";
 import { Screen } from "./game/_components/screen";
+import { LobbyMusic } from "./game/_components/sound";
 import { StartButton } from "./start-button";
 
 const STEPS = [
@@ -13,7 +14,7 @@ export default function Home() {
   return (
     <Screen
       top={
-        <div className="flex items-center justify-between">
+        <div className="flex min-h-9 items-center justify-between gap-1.5">
           <span className="ui-label text-ink">Pocket Twin</span>
           <span className="ui-chip text-xs text-ink-soft">
             <span className="ui-numeral text-sm text-ink">8</span> players
@@ -24,6 +25,7 @@ export default function Home() {
       }
       bottom={<StartButton />}
     >
+      <LobbyMusic />
       {/* 무대 미리보기: 커튼, 조명, 심사석 */}
       <section className="ui-card-dark relative mt-1 overflow-hidden px-4 pb-6 pt-14">
         <div className="velvet-valance" aria-hidden />

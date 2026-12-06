@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 import type { Outfit } from "../../../data/outfits";
-import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
+import { valanceSeamPhase } from "../../../lib/game/drapes";
+import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_MARGIN_MS, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
+import { playSfx } from "../../../lib/sound/engine";
+import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
-import { RunwayScene } from "./runway-scene";
+import { RunwayForeground, RunwayScene } from "./runway-scene";
 import { Screen } from "./screen";
+import { ShowValance } from "./show-drapes";
 import { useCountUp, usePrefersReducedMotion } from "./use-count-up";
 
-/** runway: 커튼이 열리고 모델 워킹 → pan: 화면이 왼쪽으로 이동 → jury: 심사위원이 팻말을 든다 */
-type Stage = "runway" | "pan" | "jury";
+/** 모델 워킹 → 심사석으로 이동 → 팻말 공개 → 빈 런웨이로 이동 */
+type Stage = "runway" | "pan" | "jury" | "return";
 
 export function ParticipantReveal({
   hud,
@@ -23,6 +27,7 @@ export function ParticipantReveal({
   ranking,
   startTotal,
   introDelayMs = 0,
+  returnToRunway,
   onDone,
 }: {
   hud: ReactNode;
@@ -33,6 +38,7 @@ export function ParticipantReveal({
   startTotal: number;
   /** 첫 참가자 앞에서 화면 전체 커튼이 걷히는 시간. 그동안 런웨이 장면은 시작하지 않는다. */
   introDelayMs?: number;
+  returnToRunway: boolean;
   onDone: () => void;
 }) {
   const [stage, setStage] = useState<Stage>("runway");
@@ -40,8 +46,11 @@ export function ParticipantReveal({
   const [curtainOpen, setCurtainOpen] = useState(introDelayMs === 0);
   // 공개된 순서대로 쌓는다(화면 낭독기 안내에도 쓴다).
   const [revealed, setRevealed] = useState<readonly JudgeId[]>([]);
+  const [juryCurtainPhase, setJuryCurtainPhase] = useState(0);
+  const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
+  const runwayVisible = stage === "runway" || stage === "return";
 
   const revealedSet = new Set(revealed);
   const target = startTotal + ranking.reviews
@@ -52,17 +61,44 @@ export function ParticipantReveal({
   const lastJudge = revealed[revealed.length - 1];
   const lastReview = ranking.reviews.find(({ judgeId }) => judgeId === lastJudge);
 
+  const revealJudge = useEffectEvent((judgeId: JudgeId, timers: ReturnType<typeof setTimeout>[]) => {
+    if (revealed.includes(judgeId)) return;
+    setRevealed((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
+
+    const review = ranking.reviews.find((item) => item.judgeId === judgeId);
+    if (!review) return;
+    if (!reducedMotion) playSfx("counter");
+    timers.push(setTimeout(() => playSfx(scoreSoundId(review.score)), SCORE_DING_OFFSET_MS));
+  });
+
   // 연출이 끝나면 버튼 없이 자동으로 다음 참가자로 넘어간다(한 번만).
-  const autoAdvance = useEffectEvent(() => {
+  function finish() {
     if (advancedRef.current) return;
     advancedRef.current = true;
     onDone();
+  }
+
+  const finishAfterReturn = useEffectEvent(finish);
+  const advanceAfterHold = useEffectEvent(() => {
+    if (returnToRunway) setStage("return");
+    else finish();
   });
   const checkFinalTotal = useEffectEvent(() => {
     if (process.env.NODE_ENV !== "production" && display !== startTotal + ranking.total) {
       console.error(`Reveal total mismatch for ${participant.participantId}: ${display} !== ${startTotal + ranking.total}`);
     }
   });
+
+  useEffect(() => {
+    const frame = showFrameRef.current;
+    if (!frame) return;
+
+    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      if (width > 0 && height > 0) setJuryCurtainPhase(valanceSeamPhase(width, height));
+    });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
 
   // 0) 화면 전체 커튼이 걷힌 뒤에 워킹 건너뛰기 버튼을 보여 준다.
   useEffect(() => {
@@ -92,39 +128,65 @@ export function ParticipantReveal({
   useEffect(() => {
     if (stage !== "jury") return;
     const delays = drawRevealDelays();
-    const timers = JUDGE_IDS.map((judgeId) => setTimeout(() => {
-      setRevealed((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
-    }, delays[judgeId]));
+    const timers = JUDGE_IDS.map((judgeId) => setTimeout(() => revealJudge(judgeId, timers), delays[judgeId]));
     return () => timers.forEach(clearTimeout);
   }, [stage]);
 
   useEffect(() => {
-    if (!done) return;
+    if (stage !== "jury" || !done) return;
     checkFinalTotal();
-    const timer = setTimeout(autoAdvance, AUTO_ADVANCE_MS);
+    const timer = setTimeout(advanceAfterHold, AUTO_ADVANCE_MS);
     return () => clearTimeout(timer);
-  }, [done]);
+  }, [stage, done]);
+
+  // 4) 빈 런웨이로 이동을 마치면 다음 참가자를 시작한다.
+  useEffect(() => {
+    if (stage !== "return") return;
+    const delay = returnToRunway ? CAMERA_PAN_MS + RETURN_PAN_FALLBACK_MARGIN_MS : 0;
+    const timer = setTimeout(finishAfterReturn, delay);
+    return () => clearTimeout(timer);
+  }, [stage, returnToRunway]);
+
+  function handleTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
+    if (stage === "return" && event.target === event.currentTarget && event.propertyName === "transform") {
+      finish();
+    }
+  }
 
   const look = String(lookNumber).padStart(2, "0");
+  const trackTransform = runwayVisible ? "translateX(0)" : "translateX(-50%)";
+  const showModel = stage !== "return";
 
   return (
     // 위쪽 장식 천(curtain): 첫 참가자 앞에서 올라간 커튼의 아랫단이 이 자리에 고정된다.
     <Screen tone="dark" curtain top={hud}>
       {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다.
           높이 하한은 폭에 비례시켜, 짧은 창에서도 런웨이 그림(세로로 긴 비율)의 원형 단이 잘리지 않게 한다(대신 화면이 스크롤된다). */}
-      <div className="relative h-[min(132vw,calc(100dvh-15.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
-        <div className="show-track" style={{ transform: stage === "runway" ? "translateX(0)" : "translateX(-50%)" }}>
-          <div aria-hidden={stage !== "runway"}>
-            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} />
+      <div ref={showFrameRef} className="relative h-[min(132vw,calc(100dvh-15.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+        <div
+          className="show-track"
+          style={{ transform: trackTransform }}
+          onTransitionEnd={handleTransitionEnd}
+        >
+          <div className="relative" aria-hidden={!runwayVisible}>
+            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
+            <ShowValance />
+            <div className="pointer-events-none absolute inset-0">
+              <RunwayForeground lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
+            </div>
           </div>
-          <div aria-hidden={stage === "runway"}>
-            <JuryScene reviews={ranking.reviews} revealed={revealedSet} />
+          <div className="relative" aria-hidden={runwayVisible}>
+            <JuryScene reviews={ranking.reviews} revealed={revealedSet} curtainPhase={juryCurtainPhase} />
+            <ShowValance phase={juryCurtainPhase} />
           </div>
         </div>
         {stage === "runway" && curtainOpen && (
           <button
             type="button"
-            onClick={() => setStage("pan")}
+            onClick={() => {
+              playSfx("seatTap");
+              setStage("pan");
+            }}
             className="ui-chip ui-chip-dark absolute bottom-3 right-3 z-10 text-xs backdrop-blur"
           >
             워킹 건너뛰기 <span aria-hidden>›</span>

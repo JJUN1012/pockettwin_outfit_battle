@@ -1,9 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { computeStandings, podiumGroups, type Standing } from "../../../lib/game/standings";
 import type { GameState } from "../../../lib/game/types";
+import { playSfx, setMusic } from "../../../lib/sound/engine";
+import { PODIUM_MUSIC_DELAY_MS } from "../../../lib/sound/manifest";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { Screen } from "./screen";
+import { useMusic, usePreloadSounds } from "./sound";
 import { StandingsList } from "./standings-list";
 
 const STEPS = [
@@ -11,6 +15,8 @@ const STEPS = [
   { key: "first", label: "1", height: "h-28", face: "from-[#f8ebc8] to-[#c9a35c]", delay: 0.8 },
   { key: "third", label: "3", height: "h-14", face: "from-[#f5dccb] to-[#b9784d]", delay: 0 },
 ] as const;
+const AVATAR_DELAY_SEC = 0.3;
+const NEXT_MUSIC = ["podium"] as const;
 
 function Crown() {
   return (
@@ -24,6 +30,20 @@ function Crown() {
 }
 
 function PodiumStep({ standings, step }: { standings: Standing[]; step: (typeof STEPS)[number] }) {
+  const hasPlacement = standings.length > 0;
+  const avatarDelay = step.delay + AVATAR_DELAY_SEC;
+  const isWinner = step.key === "first";
+  useEffect(() => {
+    if (!hasPlacement) return;
+    const timer = setTimeout(() => {
+      if (isWinner) {
+        playSfx("winner");
+        playSfx("confetti");
+      } else playSfx("podiumPlace");
+    }, avatarDelay * 1000);
+    return () => clearTimeout(timer);
+  }, [avatarDelay, hasPlacement, isWinner]);
+
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center justify-end">
       <div className="mb-2 flex flex-wrap items-end justify-center gap-1">
@@ -31,7 +51,7 @@ function PodiumStep({ standings, step }: { standings: Standing[]; step: (typeof 
           <div
             key={participant.participantId}
             className="flex min-w-0 animate-pop-in flex-col items-center"
-            style={{ animationDelay: `${step.delay + 0.3}s` }}
+            style={{ animationDelay: `${avatarDelay}s` }}
           >
             {step.key === "first" && <Crown />}
             <ParticipantAvatar
@@ -55,6 +75,13 @@ function PodiumStep({ standings, step }: { standings: Standing[]; step: (typeof 
 }
 
 export function PodiumPhase({ state, onHome }: { state: GameState; onHome: () => void }) {
+  useMusic(null);
+  usePreloadSounds(NEXT_MUSIC);
+  useEffect(() => {
+    const timer = setTimeout(() => setMusic("podium"), PODIUM_MUSIC_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   const standings = computeStandings(state);
   const groups = podiumGroups(standings);
   return (
@@ -62,7 +89,14 @@ export function PodiumPhase({ state, onHome }: { state: GameState; onHome: () =>
       tone="dark"
       curtain
       bottom={
-        <button type="button" onClick={onHome} className="ui-btn ui-btn-light w-full text-lg">
+        <button
+          type="button"
+          onClick={() => {
+            playSfx("home");
+            onHome();
+          }}
+          className="ui-btn ui-btn-light w-full text-lg"
+        >
           처음으로
         </button>
       }

@@ -9,8 +9,10 @@ import {
   THEME_DISPLAY_MS,
 } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
+import { playSfx, setMusic } from "../../../lib/sound/engine";
 import { RoundProgress } from "./round-badge";
 import { Screen } from "./screen";
+import { useMusic } from "./sound";
 import { StageCurtain } from "./stage-curtain";
 import { usePrefersReducedMotion } from "./use-count-up";
 
@@ -20,12 +22,14 @@ import { usePrefersReducedMotion } from "./use-count-up";
  * 커튼이 다 열린 뒤 주제를 5초 보여 주고, 화면이 오른쪽으로 밀려 나가며 자동으로 코디 고르기로 넘어간다(버튼 없음).
  */
 export function ThemePhase({ state, onStart }: { state: GameState; onStart: () => void }) {
+  useMusic(null);
   const theme = currentTheme(state);
   const round = roundNumber(state);
   const reducedMotion = usePrefersReducedMotion();
   // 동작 줄이기에서는 커튼이 바로 열려 있으므로 내용도 지연 없이 보여 준다.
   const curtainHoldMs = reducedMotion ? 0 : THEME_CURTAIN_HOLD_MS;
   const curtainOpenMs = reducedMotion ? 0 : curtainHoldMs + THEME_CURTAIN_RISE_MS;
+  const titleDelayMs = curtainOpenMs - 200;
   /** 커튼이 다 올라가 고정된 뒤(animationend)부터 주제 표시 5초를 잰다. */
   const [opened, setOpened] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -38,10 +42,21 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
   }
   const startFromTimer = useEffectEvent(start);
 
+  function openCurtain() {
+    setOpened(true);
+    setMusic("dressing");
+  }
+
   // 주제를 5초 보여 준 뒤 화면을 오른쪽으로 밀어낸다(동작 줄이기에서는 밀지 않고 바로 넘어간다).
   useEffect(() => {
     if (!opened) return;
-    const timer = setTimeout(() => (reducedMotion ? startFromTimer() : setLeaving(true)), THEME_DISPLAY_MS);
+    const timer = setTimeout(() => {
+      if (reducedMotion) startFromTimer();
+      else {
+        playSfx("slide");
+        setLeaving(true);
+      }
+    }, THEME_DISPLAY_MS);
     return () => clearTimeout(timer);
   }, [opened, reducedMotion]);
 
@@ -103,7 +118,7 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
           <p className="relative inline-flex rounded-full bg-gold px-3 py-1 font-display text-sm text-night">오늘의 주제</p>
           <h1
             className="relative mt-4 animate-fade-in font-display text-[2rem] leading-snug"
-            style={{ animationDelay: `${curtainOpenMs - 200}ms` }}
+            style={{ animationDelay: `${titleDelayMs}ms` }}
           >
             {theme.title}
           </h1>
@@ -113,7 +128,7 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
         mode="rise-to-valance"
         delayMs={THEME_CURTAIN_HOLD_MS}
         durationMs={THEME_CURTAIN_RISE_MS}
-        onDone={() => setOpened(true)}
+        onDone={openCurtain}
       />
     </Screen>
   );
