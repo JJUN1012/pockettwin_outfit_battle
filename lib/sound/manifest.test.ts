@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseSoundPref, scoreSoundId, SOUNDS, type MusicId } from "./manifest";
+import { dbToGain, parseSoundPref, scoreSoundId, SOUNDS, type MusicId } from "./manifest";
 import { musicLoopEnd, selectMusic } from "./music";
 
 describe("sound manifest", () => {
@@ -29,6 +29,19 @@ describe("sound manifest", () => {
       expect(sound.gain, id).toBeGreaterThan(0);
       expect(sound.durationSec, id).toBeGreaterThan(0);
     }
+  });
+
+  it("converts -10 dB to approximately 0.316 gain", () => {
+    expect(dbToGain(-10)).toBeCloseTo(0.316, 3);
+  });
+
+  it.each([
+    ["seatTap", 1],
+    ["equip", 1],
+    ["unavailable", 0.8],
+    ["shuffle", 1],
+  ] as const)("reduces %s gain by 10 dB", (id, originalGain) => {
+    expect(SOUNDS[id].gain).toBe(originalGain * dbToGain(-10));
   });
 
   it.each([

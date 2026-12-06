@@ -42,16 +42,6 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
   }
   const startFromTimer = useEffectEvent(start);
 
-  useEffect(() => {
-    const timer = setTimeout(() => playSfx("roundStart"), 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => playSfx("themeReveal"), Math.max(0, titleDelayMs));
-    return () => clearTimeout(timer);
-  }, [titleDelayMs]);
-
   function openCurtain() {
     setOpened(true);
     setMusic("dressing");
@@ -136,7 +126,6 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
       </section>
       <StageCurtain
         mode="rise-to-valance"
-        sound="curtainTheme"
         delayMs={THEME_CURTAIN_HOLD_MS}
         durationMs={THEME_CURTAIN_RISE_MS}
         onDone={openCurtain}

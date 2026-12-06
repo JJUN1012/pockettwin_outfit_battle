@@ -3,7 +3,7 @@ import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import type { Tone } from "./screen";
 
 const MAX_PER_ROUND = 500;
-export const STANDINGS_ROW_DELAY_MS = 50;
+const STANDINGS_ROW_DELAY_MS = 50;
 
 /** 1~3위 순위 숫자 색(금·은·동). 밝은·어두운 바탕 모두에서 읽히는 진한 금속색. */
 const MEDAL: Record<number, string> = {

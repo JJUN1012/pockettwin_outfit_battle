@@ -49,7 +49,6 @@ export function ParticipantReveal({
   const [juryCurtainPhase, setJuryCurtainPhase] = useState(0);
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
-  const talliedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
   const runwayVisible = stage === "runway" || stage === "return";
 
@@ -62,19 +61,12 @@ export function ParticipantReveal({
   const lastJudge = revealed[revealed.length - 1];
   const lastReview = ranking.reviews.find(({ judgeId }) => judgeId === lastJudge);
 
-  function enterPan() {
-    if (!reducedMotion) playSfx("cameraPan");
-    setStage("pan");
-  }
-
-  const panAfterRunway = useEffectEvent(enterPan);
   const revealJudge = useEffectEvent((judgeId: JudgeId, timers: ReturnType<typeof setTimeout>[]) => {
     if (revealed.includes(judgeId)) return;
     setRevealed((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
 
     const review = ranking.reviews.find((item) => item.judgeId === judgeId);
     if (!review) return;
-    playSfx("signLift");
     if (!reducedMotion) playSfx("counter");
     timers.push(setTimeout(() => playSfx(scoreSoundId(review.score)), SCORE_DING_OFFSET_MS));
   });
@@ -88,10 +80,8 @@ export function ParticipantReveal({
 
   const finishAfterReturn = useEffectEvent(finish);
   const advanceAfterHold = useEffectEvent(() => {
-    if (returnToRunway) {
-      if (!reducedMotion) playSfx("cameraPan");
-      setStage("return");
-    } else finish();
+    if (returnToRunway) setStage("return");
+    else finish();
   });
   const checkFinalTotal = useEffectEvent(() => {
     if (process.env.NODE_ENV !== "production" && display !== startTotal + ranking.total) {
@@ -123,7 +113,7 @@ export function ParticipantReveal({
   // 1) 런웨이(워킹 → 정지)가 끝나면 심사석으로 화면을 옮긴다.
   useEffect(() => {
     if (stage !== "runway") return;
-    const timer = setTimeout(panAfterRunway, introDelayMs + RUNWAY_SCENE_MS);
+    const timer = setTimeout(() => setStage("pan"), introDelayMs + RUNWAY_SCENE_MS);
     return () => clearTimeout(timer);
   }, [stage, introDelayMs]);
 
@@ -145,16 +135,8 @@ export function ParticipantReveal({
   useEffect(() => {
     if (stage !== "jury" || !done) return;
     checkFinalTotal();
-    const tally = setTimeout(() => {
-      if (talliedRef.current) return;
-      talliedRef.current = true;
-      playSfx("finalTally");
-    }, 0);
     const timer = setTimeout(advanceAfterHold, AUTO_ADVANCE_MS);
-    return () => {
-      clearTimeout(tally);
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [stage, done]);
 
   // 4) 빈 런웨이로 이동을 마치면 다음 참가자를 시작한다.
@@ -203,7 +185,7 @@ export function ParticipantReveal({
             type="button"
             onClick={() => {
               playSfx("seatTap");
-              enterPan();
+              setStage("pan");
             }}
             className="ui-chip ui-chip-dark absolute bottom-3 right-3 z-10 text-xs backdrop-blur"
           >

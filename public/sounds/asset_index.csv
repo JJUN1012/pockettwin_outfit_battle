@@ -7,8 +7,8 @@
 01_BGM/06_judges.mp3,심사석,38.709688,124,loop,쿠튀르 콰이어트 런웨이 · 워킹과 심사에서 같은 트랙 연속 반복
 01_BGM/07_standings.mp3,현재 순위,12.000000,120,one-shot,
 01_BGM/08_podium.mp3,시상대,49.655167,116,loop,
-02_Stage/01_curtain_close.mp3,벨벳 커튼 내려옴,1.000000,,one-shot,
-02_Stage/02_curtain_theme.mp3,커튼 올라감 · 주제 공개,1.150000,,one-shot,
+02_Stage/01_curtain_close.mp3,벨벳 커튼 내려옴,1.000000,,one-shot,기존 닫힘 소리 · 끝의 저음 충돌 제거
+02_Stage/02_curtain_theme.mp3,커튼 올라감 · 주제 공개,1.150000,,one-shot,기존 주제 공개 커튼 · 피아노 음 제거
 02_Stage/03_curtain_judging.mp3,커튼 올라감 · 심사 시작,1.400000,,one-shot,
 02_Stage/04_theme_reveal.mp3,주제 공개 임팩트,1.500000,,one-shot,
 02_Stage/05_round_start.mp3,라운드 표시,0.800000,,one-shot,
@@ -24,10 +24,10 @@
 03_Scores/05_counter.mp3,누적 총점 카운터 상승,0.600000,,one-shot,
 03_Scores/06_final_tally.mp3,5명 공개 완료,1.000000,,one-shot,
 04_UI/01_game_start.mp3,게임 시작,0.600000,,one-shot,
-04_UI/02_seat_tap.mp3,참가자 자리 선택,0.150000,,one-shot,
-04_UI/03_equip.mp3,코디를 자리에 넣기,0.350000,,one-shot,
-04_UI/04_unavailable.mp3,이미 쓴 코디,0.200000,,one-shot,
-04_UI/05_shuffle.mp3,빈자리 무작위 채우기,1.000000,,one-shot,
+04_UI/02_seat_tap.mp3,참가자 자리 선택,0.150000,,one-shot,부드러운 탭
+04_UI/03_equip.mp3,코디를 자리에 넣기,0.350000,,one-shot,천이 짧게 스치고 맞물리는 소리
+04_UI/04_unavailable.mp3,이미 쓴 코디,0.200000,,one-shot,먹먹한 탭
+04_UI/05_shuffle.mp3,빈자리 무작위 채우기,1.000000,,one-shot,천을 가볍게 넘기고 멈추는 소리
 04_UI/06_judge_confirm.mp3,심사 시작,0.700000,,one-shot,
 04_UI/07_player_join.mp3,매칭 빈자리 채워짐,0.300000,,one-shot,개별 입장음 생략 (무음)
 04_UI/08_match_ready.mp3,매칭 완료,1.200000,,one-shot,글로켄슈필 상승 두 음 · 매칭 완료 시 한 번

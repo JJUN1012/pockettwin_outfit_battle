@@ -17,6 +17,13 @@ function sfx(file: string, durationSec: number, gain = 1): SoundDef {
   return { src: `/sounds/${file}.mp3`, kind: "sfx", loop: false, gain, durationSec };
 }
 
+export function dbToGain(db: number): number {
+  return 10 ** (db / 20);
+}
+
+const PICK_SFX_DB = -10;
+const PICK_SFX_GAIN = dbToGain(PICK_SFX_DB);
+
 export const SOUNDS: Record<SoundId, SoundDef> = {
   lobby: music("01_lobby", 68.571438),
   dressing: music("03_dressing_room", 100),
@@ -38,10 +45,10 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
   counter: sfx("03_Scores/05_counter", 0.6, 1.2),
   finalTally: sfx("03_Scores/06_final_tally", 1, 1.5),
   gameStart: sfx("04_UI/01_game_start", 0.6),
-  seatTap: sfx("04_UI/02_seat_tap", 0.15),
-  equip: sfx("04_UI/03_equip", 0.35),
-  unavailable: sfx("04_UI/04_unavailable", 0.2, 0.8),
-  shuffle: sfx("04_UI/05_shuffle", 1),
+  seatTap: sfx("04_UI/02_seat_tap", 0.15, PICK_SFX_GAIN),
+  equip: sfx("04_UI/03_equip", 0.35, PICK_SFX_GAIN),
+  unavailable: sfx("04_UI/04_unavailable", 0.2, 0.8 * PICK_SFX_GAIN),
+  shuffle: sfx("04_UI/05_shuffle", 1, PICK_SFX_GAIN),
   judgeConfirm: sfx("04_UI/06_judge_confirm", 0.7),
   matchReady: sfx("04_UI/08_match_ready", 1.2),
   countdown: sfx("04_UI/09_countdown", 0.1, 0.8),

@@ -9,7 +9,7 @@ import { RoundProgress } from "./round-badge";
 import { Screen } from "./screen";
 import { useMusic, usePreloadSounds } from "./sound";
 import { StageCurtain } from "./stage-curtain";
-import { STANDINGS_ROW_DELAY_MS, StandingsList } from "./standings-list";
+import { StandingsList } from "./standings-list";
 
 const TOTAL_SECONDS = STANDINGS_COUNTDOWN_MS / 1000;
 const NEXT_MUSIC = ["dressing"] as const;
@@ -22,7 +22,6 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
   useMusic("standings");
   usePreloadSounds(NEXT_MUSIC);
   const standings = computeStandings(state);
-  const rowCount = standings.length;
   const round = state.rounds.length;
   const [seconds, setSeconds] = useState(TOTAL_SECONDS);
   const [closing, setClosing] = useState(false);
@@ -54,13 +53,6 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
       setSeconds(TOTAL_SECONDS);
     };
   }, []);
-
-  useEffect(() => {
-    const timers = Array.from({ length: rowCount }, (_, index) =>
-      setTimeout(() => playSfx("rankRow"), index * STANDINGS_ROW_DELAY_MS),
-    );
-    return () => timers.forEach(clearTimeout);
-  }, [rowCount]);
 
   return (
     <Screen
