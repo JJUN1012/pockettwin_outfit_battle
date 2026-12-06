@@ -1,6 +1,7 @@
 import type { Participant } from "../../../lib/game/types";
 
 const SIZES = {
+  xs: "h-3 w-3 text-[0.45rem]",
   sm: "h-8 w-8 text-base",
   md: "h-11 w-11 text-xl",
   lg: "h-16 w-16 text-3xl",

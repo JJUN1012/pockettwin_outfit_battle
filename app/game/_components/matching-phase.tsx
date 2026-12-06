@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MATCH_COMPLETE_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import type { Participant } from "../../../lib/game/types";
+import { playSfx } from "../../../lib/sound/engine";
 import { useMusic, usePreloadSounds } from "./sound";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { Screen } from "./screen";
@@ -49,8 +50,10 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
   // 다 채워지면 "매칭 완료!"를 잠깐 보여 준 뒤 커튼을 내린다(완료 표시가 실제로 나타난 시점부터 잰다).
   useEffect(() => {
     if (!done) return;
+    const ready = setTimeout(() => playSfx("matchReady"), 0);
     const timer = setTimeout(() => setClosing(true), MATCH_COMPLETE_MS);
     return () => {
+      clearTimeout(ready);
       clearTimeout(timer);
       setClosing(false);
     };
