@@ -11,8 +11,8 @@ import { CurtainBackdrop } from "./show-drapes";
  *
  * - 카메라는 기울이지 않고 정면(-z)을 본다. 그래서 세로선은 세로로 남고, 비스듬히 놓인 책상의 가로선만
  *   지평선 위의 소실점으로 모인다(2점 투시).
- * - 책상은 왼쪽 앞에서 오른쪽 뒤로 놓이고 앞면이 오른쪽 아래(화면 밖 참가자 자리)를 향한다.
- * - 심사위원도 오른쪽 아래를 바라보며 그쪽으로 팻말을 들어 보인다.
+ * - 화면에서 책상은 오른쪽 앞에서 왼쪽 뒤로 놓이고, 앞면과 심사위원·팻말은 왼쪽 아래(화면 밖 참가자 자리)를 향한다.
+ * - 3D 투영은 오른쪽 아래를 향하는 좌표로 계산하고 그릴 때 좌우를 반전한다.
  *
  * 좌표 단위는 미터, y가 위, z가 카메라 쪽이다. 화면 좌표는 런웨이와 같은 400×540.
  */
@@ -22,6 +22,8 @@ type Vec2 = readonly [number, number];
 const CAMERA_Y = 2.5;
 const FOCAL = 700;
 const HORIZON = 200;
+/** 심사석은 3D 좌표에서 오른쪽 아래를 보도록 계산하고, 그릴 때 좌우를 뒤집어 왼쪽 아래를 보게 한다. */
+const MIRROR = `translate(${VIEW_W} 0) scale(-1 1)`;
 
 function project([x, y, z]: Vec3): Vec2 {
   const depth = -z;
@@ -38,9 +40,9 @@ function points(list: Vec3[]): string {
 
 const DESK_ANGLE = (46 * Math.PI) / 180;
 const DESK = { x: 0.8, z: -8.2, length: 4.8, depth: 0.85, height: 0.82 };
-/** 책상 길이 방향(오른쪽으로 갈수록 멀어진다) */
+/** 책상 길이 방향(반전 전에는 오른쪽으로 갈수록 멀어진다) */
 const ALONG: Vec3 = [Math.cos(DESK_ANGLE), 0, -Math.sin(DESK_ANGLE)];
-/** 책상 앞면이 향하는 방향(오른쪽 아래, 카메라 쪽) */
+/** 책상 앞면이 향하는 방향(반전 전 오른쪽 아래, 카메라 쪽) */
 const FRONT: Vec3 = [Math.sin(DESK_ANGLE), 0, Math.cos(DESK_ANGLE)];
 
 /** 책상 기준 좌표(u: 길이, w: 앞(+)/뒤(−), y: 높이)를 세계 좌표로 */
@@ -63,7 +65,7 @@ const DESK_TRIM = points([
   deskPoint(-HALF, 0.04, DESK.height),
 ]);
 const DESK_BASE = points([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, 0.07), deskPoint(-HALF, 0, 0.07)]);
-/** 가까운 쪽(왼쪽) 끝면. 카메라가 책상 왼쪽 앞에 있어서 보인다. */
+/** 반전 전 카메라가 책상 왼쪽 앞에 있어 보이는 가까운 끝면. */
 const DESK_END = points([
   deskPoint(-HALF, 0.04, 0),
   deskPoint(-HALF, -DESK.depth, 0),
@@ -91,7 +93,7 @@ const SEAT_BASE = 0.6;
 const SEAT_BEHIND = DESK.depth + 0.3;
 /** 캐릭터(100×100 그림)를 74단위로 줄여 칸 아래쪽에 앉힌다. */
 const FIGURE_TRANSFORM = "translate(-6 96) scale(0.74)";
-/** 팻말이 향하는 방향: 책상과 같은 오른쪽 아래(참가자 쪽). 더 돌리면 먼 자리 팻말이 좁아져 점수가 읽기 어렵다. */
+/** 반전 전 팻말은 책상과 같은 오른쪽 아래를 향한다. 더 돌리면 먼 자리 팻말이 좁아져 점수가 읽기 어렵다. */
 const SIGN_ANGLE = (46 * Math.PI) / 180;
 const SIGN_AXIS: Vec3 = [Math.cos(SIGN_ANGLE), 0, -Math.sin(SIGN_ANGLE)];
 /** 손(팻말 손잡이 아래) 위치. 팻말은 이 점을 축으로 기울이고 돌린다. */
@@ -102,7 +104,7 @@ export const SEATS = JUDGE_IDS.map((judgeId, index) => {
   const [x, y] = project(base);
   const depth = -base[2];
   const scale = (FOCAL * CELL_UNIT) / depth;
-  // 팻말 면을 오른쪽 아래로 돌려 보이게 하는 기울기(세로 1 기준). 카메라가 기울지 않아 세로 성분은 그대로다.
+  // 반전 전 팻말 면이 오른쪽 아래를 향하는 기울기(세로 1 기준). 카메라가 기울지 않아 세로 성분은 그대로다.
   const signCenter: Vec3 = [base[0], SEAT_BASE + (CELL_H - 69) * CELL_UNIT, base[2]];
   const o = project(signCenter);
   const ex = project([signCenter[0] + SIGN_AXIS[0] * 0.1, signCenter[1], signCenter[2] + SIGN_AXIS[2] * 0.1]);
@@ -138,7 +140,7 @@ const JUDGE_INK: Record<JudgeId, string> = {
 };
 
 function Chair() {
-  // 의자도 심사위원과 함께 오른쪽으로 돌아 있어 폭이 조금 좁아 보인다.
+  // 의자도 심사위원과 함께 왼쪽으로 돌아 보이도록 폭을 조금 좁힌다.
   return (
     <g transform="translate(33 0) scale(0.88 1) translate(-33 0)">
       <path d="M6 172 V96 Q6 64 33 64 Q60 64 60 96 V172 Z" fill="url(#juryChairVelvet)" stroke="#c9a35c" strokeWidth="1.6" />
@@ -164,15 +166,17 @@ function SignArm({ judgeId, review, revealed, facing }: { judgeId: JudgeId; revi
       {/* 팔: 손에서 어깨 쪽으로 내려온다 */}
       <path d="M53 110 Q61 130 48 152" fill="none" stroke={JUDGE_SKIN} strokeWidth="6.5" strokeLinecap="round" />
       <rect x="50.5" y="88" width="3.4" height="20" rx="1.4" fill="#c9a35c" />
-      {/* 팻말: 오른쪽 아래(참가자 쪽)를 향해 돌린 크림색 카드, 점수 하나만 크게 */}
+      {/* 팻말: 장면을 반전하면 왼쪽 아래(참가자 쪽)를 향하는 크림색 카드 */}
       <g transform={`translate(${handX} ${handY}) matrix(${facing[0]} ${facing[1]} 0 1 0 0) translate(${-handX} ${-handY})`}>
         <rect {...SIGN_CARD} fill="#000" opacity="0.3" transform={`translate(0 ${SIGN_CARD_SHADOW_OFFSET})`} />
         <rect {...SIGN_CARD} fill="#fffdfa" stroke="#c9a35c" strokeWidth={SIGN_CARD_STROKE} />
         <rect x="14" y="50" width="48" height="38" rx="5" fill="none" stroke={JUDGE_COLORS[judgeId]} strokeWidth="1" strokeOpacity="0.55" />
+        {/* 카드 가운데(x=38)를 기준으로 점수 글자를 다시 뒤집어 바르게 읽히게 한다. */}
         <text
           x="38"
           y="79"
           textAnchor="middle"
+          transform="translate(76 0) scale(-1 1)"
           fontSize="26"
           fontWeight="900"
           fill={JUDGE_INK[judgeId]}
@@ -195,7 +199,7 @@ const FLOOR_LINES = Array.from({ length: 11 }, (_, index) => -500 + index * 140)
 const FLOOR_LINE_SPREAD = (WALL_BOTTOM - HORIZON) / (VIEW_H - HORIZON);
 /** 천장 조명: 심사위원 머리 위로 떨어지는 빛기둥 */
 const BEAMS = SEATS.map(({ judgeId, x, y, scale }) => ({ judgeId, x, head: y - 70 * scale }));
-/** 화면 밖 오른쪽 아래, 심사위원들이 바라보는 참가자 자리의 조명이 바닥에 번진다. */
+/** 참가자 자리의 조명은 오른쪽 아래로 투영한 뒤 반전해 왼쪽 아래 바닥에 비춘다. */
 const STAGE_POOL = project([2.4, 0, -7]);
 
 export function JuryScene({ reviews, revealed, curtainPhase }: {
@@ -246,44 +250,47 @@ export function JuryScene({ reviews, revealed, curtainPhase }: {
         {FLOOR_LINES.map((x) => (
           <line key={x} x1={round(VIEW_W / 2 + (x - VIEW_W / 2) * FLOOR_LINE_SPREAD)} y1={WALL_BOTTOM} x2={x} y2={VIEW_H} stroke="#fff" strokeOpacity="0.04" />
         ))}
-        <ellipse cx={STAGE_POOL[0]} cy={STAGE_POOL[1]} rx="150" ry="46" fill="url(#juryPool)" />
 
-        {/* 천장 조명 */}
-        {BEAMS.map(({ judgeId, x, head }) => (
-          <polygon key={judgeId} points={`${x - 5},0 ${x + 5},0 ${x + 30},${head + 30} ${x - 30},${head + 30}`} fill="url(#juryBeam)" style={{ mixBlendMode: "screen" }} />
-        ))}
+        <g transform={MIRROR}>
+          <ellipse cx={STAGE_POOL[0]} cy={STAGE_POOL[1]} rx="150" ry="46" fill="url(#juryPool)" />
 
-        <polygon points={DESK_SHADOW} fill="#000" opacity="0.55" filter="url(#juryBlur)" />
+          {/* 천장 조명 */}
+          {BEAMS.map(({ judgeId, x, head }) => (
+            <polygon key={judgeId} points={`${x - 5},0 ${x + 5},0 ${x + 30},${head + 30} ${x - 30},${head + 30}`} fill="url(#juryBeam)" style={{ mixBlendMode: "screen" }} />
+          ))}
 
-        {/* 심사위원: 의자 → 팻말 → 캐릭터. 먼 자리부터 */}
-        {SEATS_BACK_TO_FRONT.map(({ judgeId, x, y, scale, signFacing }) => {
-          const review = byJudge.get(judgeId);
-          if (!review) return null;
-          return (
-            <svg
-              key={judgeId}
-              x={x - (CELL_W / 2) * scale}
-              y={y - CELL_H * scale}
-              width={CELL_W * scale}
-              height={CELL_H * scale}
-              viewBox={`0 0 ${CELL_W} ${CELL_H}`}
-              overflow="visible"
-            >
-              <Chair />
-              <SignArm judgeId={judgeId} review={review} revealed={revealed.has(judgeId)} facing={signFacing} />
-              <g transform={FIGURE_TRANSFORM}>
-                <JudgeFigure judgeId={judgeId} facing="right" />
-              </g>
-            </svg>
-          );
-        })}
+          <polygon points={DESK_SHADOW} fill="#000" opacity="0.55" filter="url(#juryBlur)" />
 
-        {/* 책상 */}
-        <polygon points={DESK_TOP} fill="url(#juryDeskTop)" />
-        <polygon points={DESK_END} fill="#3e0b18" />
-        <polygon points={DESK_FRONT} fill="url(#juryDeskFront)" />
-        <polygon points={DESK_BASE} fill="#000" opacity="0.3" />
-        <polygon points={DESK_TRIM} fill="#c9a35c" />
+          {/* 심사위원: 의자 → 팻말 → 캐릭터. 먼 자리부터 */}
+          {SEATS_BACK_TO_FRONT.map(({ judgeId, x, y, scale, signFacing }) => {
+            const review = byJudge.get(judgeId);
+            if (!review) return null;
+            return (
+              <svg
+                key={judgeId}
+                x={x - (CELL_W / 2) * scale}
+                y={y - CELL_H * scale}
+                width={CELL_W * scale}
+                height={CELL_H * scale}
+                viewBox={`0 0 ${CELL_W} ${CELL_H}`}
+                overflow="visible"
+              >
+                <Chair />
+                <SignArm judgeId={judgeId} review={review} revealed={revealed.has(judgeId)} facing={signFacing} />
+                <g transform={FIGURE_TRANSFORM}>
+                  <JudgeFigure judgeId={judgeId} facing="right" />
+                </g>
+              </svg>
+            );
+          })}
+
+          {/* 책상 */}
+          <polygon points={DESK_TOP} fill="url(#juryDeskTop)" />
+          <polygon points={DESK_END} fill="#3e0b18" />
+          <polygon points={DESK_FRONT} fill="url(#juryDeskFront)" />
+          <polygon points={DESK_BASE} fill="#000" opacity="0.3" />
+          <polygon points={DESK_TRIM} fill="#c9a35c" />
+        </g>
       </svg>
 
       <p className="ui-label absolute left-0 right-0 top-[12%] text-center text-gold">The Jury</p>

@@ -272,7 +272,7 @@ const LOOKS: Record<JudgeId, Look> = {
 /**
  * 100×100 좌표의 캐릭터 그림. 다른 SVG 안에 넣을 때 쓴다(심사석).
  * facing="right"는 오른쪽 아래(화면 밖 참가자)를 바라보는 3/4 각도다. 층마다 다르게 옮겨(뒷머리는 왼쪽, 얼굴·앞머리·소품은 오른쪽)
- * 고개와 몸을 돌린 느낌을 낸다.
+ * 고개와 몸을 돌린 느낌을 낸다. 심사석에서는 장면 전체를 좌우 반전해 왼쪽 아래를 보게 그린다.
  */
 export function JudgeFigure({ judgeId, facing = "front" }: { judgeId: JudgeId; facing?: "front" | "right" }) {
   const look = LOOKS[judgeId];

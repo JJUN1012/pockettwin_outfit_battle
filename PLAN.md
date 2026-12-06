@@ -1,32 +1,34 @@
-# PLAN: 코디 고르기 화면의 코디 버튼 크기 절반으로
+# PLAN: 심사석을 좌우 반전해 왼쪽 아래를 바라보게 하기
 
 ## 배경
 
-사용자 요청: 코디 고르기(`pick`) 화면 아래쪽 코디 풀 그리드의 코디 버튼을 **가로·세로 모두 절반**으로 줄인다. 한 화면에 더 많은 코디가 보이게 하려는 것이다.
+사용자 요청: 심사 연출의 심사석 장면에서 책상과 심사위원이 지금은 오른쪽 아래를 바라보는데, **좌우 반전한 느낌으로 왼쪽 아래를 바라보게** 한다. 책상은 오른쪽 앞에서 왼쪽 뒤로 놓이고, 심사위원과 팻말도 왼쪽 아래(화면 밖 참가자 자리)를 향한다.
 
-## 바꿀 파일
+## 방식: 그릴 때 좌우 반전 (기하 계산은 그대로)
 
-`app/game/_components/pick-phase.tsx`의 코디 목록(`<ul aria-label="코디 목록">` 안)만 바꾼다. 참가자 자리, 주제, 버튼 동작(`choose`, 비활성 처리, 접근성 속성)은 그대로 둔다. 다른 파일은 바꾸지 않는다.
+`app/game/_components/jury-scene.tsx`의 3D 투영 계산(`project`, `deskPoint`, `SEATS` 등)은 바꾸지 않는다. 대신 SVG에서 반전할 요소들을 하나의 그룹으로 감싸 화면 가운데를 기준으로 좌우를 뒤집는다. 투영 결과를 그대로 거울에 비춘 것이라 원근이 그대로 맞는다.
 
-## 현재 (화면 최대 너비 440px 기준)
+1. `MIRROR` 상수를 둔다: `const MIRROR = \`translate(${VIEW_W} 0) scale(-1 1)\`;` (주석: 심사석은 3D 좌표에서 오른쪽 아래를 보도록 계산하고, 그릴 때 좌우를 뒤집어 왼쪽 아래를 보게 한다.)
+2. `JuryScene`의 SVG 안에서 아래 요소들을 `<g transform={MIRROR}>`로 감싼다.
+   - 참가자 자리 조명 `<ellipse ... fill="url(#juryPool)">` (반전되어 왼쪽 아래로 간다)
+   - 천장 조명 `BEAMS`
+   - 책상 그림자 `DESK_SHADOW`
+   - 심사위원 자리들(`SEATS_BACK_TO_FRONT.map(...)`)
+   - 책상 폴리곤 다섯 개(TOP, END, FRONT, BASE, TRIM)
+   그리는 순서는 지금과 같게 유지한다.
+3. 반전하지 않는 것: `<defs>`, `CurtainBackdrop`(런웨이 커튼과 이어지는 무늬·위상이라 그대로 둔다), 바닥 `rect`와 바닥 판자 줄 `FLOOR_LINES`(가운데 기준 대칭), SVG 바깥의 "The Jury" 글자와 `sr-only` 목록.
+4. 점수 글자가 거울 글자로 보이지 않게 `SignArm`의 점수 `<text>`에 `transform="translate(76 0) scale(-1 1)"`을 준다(카드 가운데 x=38 기준으로 다시 뒤집기). `x="38"`, `textAnchor="middle"`은 그대로 둔다. 팻말 면의 기울기 행렬(`matrix(facing...)`) 안에 있으므로 글자는 반전된 카드 면 위에 바르게 읽히는 방향으로 놓인다. 주석으로 이유를 남긴다.
+5. 방향을 설명하는 주석을 고친다: 파일 위 설명(책상이 오른쪽 앞에서 왼쪽 뒤로, 앞면과 심사위원·팻말이 왼쪽 아래를 향함, 계산은 오른쪽 기준이고 그릴 때 반전함), `FRONT`, `SIGN_ANGLE`, `signFacing` 계산 줄, 팻말 주석, `STAGE_POOL` 주석, `Chair` 주석. `judge-avatar.tsx` 274행 주석 끝에 "심사석에서는 장면 전체를 좌우 반전해 왼쪽 아래를 보게 그린다."를 덧붙인다(코드는 바꾸지 않는다).
 
-- 그리드 `grid-cols-2 gap-2.5` → 버튼 하나 너비 약 196px.
-- 버튼: `rounded-[1.4rem] p-1.5`, 이미지 `aspect-[4/3]` + `rounded-[0.95rem]`, `sizes="200px"`.
-- 이름 줄: `px-1 pb-0.5 pt-1.5`, 이름 `text-sm`, "Pick" 배지 `px-2 py-0.5 text-[0.55rem]`, 다른 참가자 표시 `text-[0.65rem]` + 아바타 `h-5 w-5`.
+## 문서
 
-## 바꿀 내용 (모든 치수를 대략 절반으로)
+- `CLAUDE.md` 122행 "심사석 장면": "긴 책상이 왼쪽 앞에서 오른쪽 뒤로" → "긴 책상이 오른쪽 앞에서 왼쪽 뒤로", "책상과 심사위원은 오른쪽 아래(화면 밖, ...)를 바라보고" → "왼쪽 아래(화면 밖, ...)를 바라보고".
+- `docs/decisions.md` 81행: "오른쪽 아래(화면 밖 참가자 자리)를 바라보며" → "왼쪽 아래(...)를 바라보며", 그리고 끝에 "(2026-12-07 사용자 요청으로 좌우 반전. 3D 계산은 그대로 두고 그릴 때 반전한다.)"를 덧붙인다.
 
-1. 그리드: `grid-cols-2 gap-2.5` → `grid-cols-4 gap-1.5`. (열을 두 배로 늘려 너비가 절반이 되고, 이미지 비율이 4:3이라 이미지 높이도 절반이 된다.)
-2. 버튼: `rounded-[1.4rem] p-1.5` → `rounded-[0.7rem] p-[3px]`. 그림자도 절반 크기로: 선택 `shadow-[0_7px_13px_-7px_rgba(183,54,81,0.6)]`, 기본 `shadow-[0_5px_12px_-9px_rgba(42,36,64,0.5)]`.
-3. 이미지: `rounded-[0.95rem]` → `rounded-[0.5rem]`, `sizes="200px"` → `sizes="100px"`. `aspect-[4/3] w-full`과 배경은 그대로.
-4. 이름 줄을 절반 높이로: `gap-1 px-1 pb-0.5 pt-1.5` → `gap-0.5 px-0.5 pb-0 pt-0.5`. 이름 `text-sm` → `text-[0.6rem] leading-tight`.
-5. "Pick" 배지: `px-2 py-0.5 text-[0.55rem]` → `px-1 py-0 text-[0.45rem] leading-tight`.
-6. 다른 참가자가 고른 코디 표시: 래퍼 `gap-1 text-[0.65rem]` → `gap-0.5 text-[0.5rem] leading-tight`, 아바타 className `h-5 w-5 text-[0.65rem]` → `h-3 w-3 text-[0.45rem]`. 좁은 칸에서는 이름이 잘리므로 기존 `truncate`를 유지한다.
+## 테스트
 
-나머지 클래스(상태별 색, `cursor-not-allowed`, `opacity-40`, `enabled:active:scale-[0.98]`, `relative w-full overflow-hidden text-left transition`)는 그대로 둔다.
+`jury-scene.test.ts`의 범위 검사는 반전 전 좌표로 계산한다. 반전은 화면 가운데 기준 대칭이라 0~VIEW_W 안에 있는지 여부가 바뀌지 않으므로 테스트는 그대로 통과해야 한다. 테스트 파일은 바꾸지 않는다.
 
 ## 확인
 
-- `npm run lint`와 `npx tsc --noEmit`이 통과해야 한다.
-- `npm test`가 있으면 실행해 기존 테스트가 깨지지 않는지 본다.
-- 커밋하지 않는다.
+`npm run lint`, `npx tsc --noEmit`, `npm test`를 실행한다. 커밋하지 않는다.
