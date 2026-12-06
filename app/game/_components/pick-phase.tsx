@@ -93,7 +93,6 @@ export function PickPhase({
 
   function submit() {
     if (!allFilled || submittedRef.current) return;
-    playSfx("judgeConfirm");
     submittedRef.current = true;
     setSubmitting(true);
   }
