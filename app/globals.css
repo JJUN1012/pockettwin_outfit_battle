@@ -78,6 +78,12 @@
 html {
   /* 주아·고운돋움은 굵기가 하나뿐이라 가짜 굵게·기울임을 만들지 않는다. */
   font-synthesis: none;
+  /* 페이지 스크롤 여부에 따라 휴대폰 액자의 폭과 위치가 바뀌지 않게 한다. */
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 body {

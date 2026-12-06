@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { findOutfit } from "../../../data/outfits";
 import { currentRound, currentTheme, roundNumber } from "../../../lib/game/flow";
-import { participantRoundScore, startTotal } from "../../../lib/game/reveal";
+import { participantRoundScore, returnsToRunway, startTotal } from "../../../lib/game/reveal";
 import { STAGE_CURTAIN_OPEN_HOLD_MS, STAGE_CURTAIN_OPEN_MS, STAGE_CURTAIN_OPEN_RISE_MS } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
 import { ParticipantAvatar } from "./participant-avatar";
@@ -60,6 +60,7 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
         ranking={ranking}
         startTotal={startTotal(state, participant.participantId)}
         introDelayMs={index === 0 && !reducedMotion ? STAGE_CURTAIN_OPEN_MS : 0}
+        returnToRunway={returnsToRunway(index, state.participants.length, reducedMotion)}
         onDone={() => (isLast ? onDone() : setIndex(index + 1))}
       />
       {/* 무대 세팅 중 닫혀 있던 커튼이 위로 올라가 위쪽 장식 천 자리에 딸깍 고정된다

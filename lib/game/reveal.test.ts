@@ -14,6 +14,7 @@ import {
   drawRevealDelays,
   easeOutCubic,
   participantRoundScore,
+  returnsToRunway,
   REVEAL_MAX_DELAY_MS,
   REVEAL_MIN_DELAY_MS,
   startTotal,
@@ -64,6 +65,24 @@ it("ends the runway with the model standing on the stage for about two seconds (
   const standMs = RUNWAY_SCENE_MS - walkEnd;
   expect(standMs).toBeGreaterThanOrEqual(1800);
   expect(standMs).toBeLessThanOrEqual(2200);
+});
+
+it("returns to the runway between participants and skips the return after p8", () => {
+  expect(PARTICIPANT_IDS.map((_, index) => returnsToRunway(index, PARTICIPANT_IDS.length, false)))
+    .toEqual([true, true, true, true, true, true, true, false]);
+});
+
+it("skips every return with reduced motion", () => {
+  for (const index of PARTICIPANT_IDS.keys()) {
+    expect(returnsToRunway(index, PARTICIPANT_IDS.length, true)).toBe(false);
+  }
+});
+
+it.each([
+  [-1, 8], [0.5, 8], [8, 8], [NaN, 8], [Infinity, 8],
+  [0, 0], [0, -1], [0, 8.5], [0, NaN], [0, Infinity],
+])("rejects look index %s with participant count %s", (lookIndex, participantCount) => {
+  expect(() => returnsToRunway(lookIndex, participantCount, false)).toThrow(RangeError);
 });
 
 it("eases out and clamps progress", () => {

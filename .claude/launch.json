@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev-mock",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set JUDGE_PROVIDER=mock&& set MOCK_JUDGE_DELAY_MS=2000&& npm run dev -- -p 3100"],
+      "port": 3100
+    }
+  ]
+}
