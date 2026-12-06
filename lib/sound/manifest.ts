@@ -66,7 +66,8 @@ export const SOUNDS: Record<SoundId, SoundDef> = {
   combo: sfx("06_Reactions/07_combo", 0.6),
 };
 
-export const MUSIC_BUS_GAIN = 0.35;
+/** BGM 버스 음량. 0.35에서 1.5배로 올렸다(2026-12-07, 약 +3.5dB). */
+export const MUSIC_BUS_GAIN = 0.35 * 1.5;
 export const SFX_BUS_GAIN = 1;
 export const SFX_LATE_LIMIT_MS = 400;
 export const HIGH_SCORE_MIN = 85;
