@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type AnimationEvent } from "react";
 import { currentTheme, roundNumber } from "../../../lib/game/flow";
 import {
   SCREEN_SLIDE_OUT_MS,
@@ -12,6 +12,7 @@ import type { GameState } from "../../../lib/game/types";
 import { RoundProgress } from "./round-badge";
 import { Screen } from "./screen";
 import { StageCurtain } from "./stage-curtain";
+import { usePrefersReducedMotion } from "./use-count-up";
 
 /**
  * 주제 공개: 닫힌 커튼이 위로 올라가 위쪽 장식 천 자리에 고정되며 주제가 드러난다.
@@ -21,28 +22,48 @@ import { StageCurtain } from "./stage-curtain";
 export function ThemePhase({ state, onStart }: { state: GameState; onStart: () => void }) {
   const theme = currentTheme(state);
   const round = roundNumber(state);
-  const curtainHoldMs = THEME_CURTAIN_HOLD_MS;
-  const curtainOpenMs = curtainHoldMs + THEME_CURTAIN_RISE_MS;
+  const reducedMotion = usePrefersReducedMotion();
+  // 동작 줄이기에서는 커튼이 바로 열려 있으므로 내용도 지연 없이 보여 준다.
+  const curtainHoldMs = reducedMotion ? 0 : THEME_CURTAIN_HOLD_MS;
+  const curtainOpenMs = reducedMotion ? 0 : curtainHoldMs + THEME_CURTAIN_RISE_MS;
+  /** 커튼이 다 올라가 고정된 뒤(animationend)부터 주제 표시 5초를 잰다. */
+  const [opened, setOpened] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const startedRef = useRef(false);
 
-  const start = useEffectEvent(() => {
+  function start() {
     if (startedRef.current) return;
     startedRef.current = true;
     onStart();
-  });
+  }
+  const startFromTimer = useEffectEvent(start);
 
+  // 주제를 5초 보여 준 뒤 화면을 오른쪽으로 밀어낸다(동작 줄이기에서는 밀지 않고 바로 넘어간다).
   useEffect(() => {
-    const timers = [
-      setTimeout(() => setLeaving(true), curtainOpenMs + THEME_DISPLAY_MS),
-      setTimeout(start, curtainOpenMs + THEME_DISPLAY_MS + SCREEN_SLIDE_OUT_MS),
-    ];
-    return () => {
-      timers.forEach(clearTimeout);
-      // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) 커튼부터 다시 시작하므로 밀려 나가던 상태도 되돌린다.
+    if (!opened) return;
+    const timer = setTimeout(() => (reducedMotion ? startFromTimer() : setLeaving(true)), THEME_DISPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [opened, reducedMotion]);
+
+  // 밀려 나가는 애니메이션이 끝나면(animationend) 넘어간다. 이벤트가 오지 않을 때를 위한 여유 타이머.
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(startFromTimer, SCREEN_SLIDE_OUT_MS + 500);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
+  // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) 커튼부터 다시 시작하므로 상태도 되돌린다.
+  useEffect(
+    () => () => {
+      setOpened(false);
       setLeaving(false);
-    };
-  }, [curtainOpenMs]);
+    },
+    [],
+  );
+
+  function handleFrameAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget && event.animationName === "screen-slide-out-right") start();
+  }
 
   return (
     <Screen
@@ -53,6 +74,7 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
           ? { animation: `screen-slide-out-right ${SCREEN_SLIDE_OUT_MS}ms cubic-bezier(0.55, 0, 0.8, 0.4) both` }
           : undefined
       }
+      onFrameAnimationEnd={handleFrameAnimationEnd}
       // 올라간 커튼의 아랫단이 위쪽 장식 천(curtain)과 같은 자리·같은 모양으로 겹쳐 고정된다.
       curtain
       top={<div className="flex justify-center"><RoundProgress round={round} tone="dark" /></div>}
@@ -60,10 +82,10 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
         <div className="flex w-full items-center gap-3 px-2 py-1.5" role="timer" aria-label="잠시 후 코디 고르기로 넘어가요">
           <span className="shrink-0 text-sm text-cream/70">잠시 후 코디 고르기</span>
           <div className="ui-track flex-1 bg-white/10">
-            {/* 커튼이 다 열린 뒤 5초 동안 줄어든다. */}
+            {/* 커튼이 다 열린 뒤 5초 동안 줄어든다(동작 줄이기에서는 줄어들지 않고 가득 찬 채로 둔다). */}
             <span
-              className="block bg-gold"
-              style={{ animation: `theme-countdown ${THEME_DISPLAY_MS}ms linear ${curtainOpenMs}ms both` }}
+              className="block w-full bg-gold"
+              style={opened && !reducedMotion ? { animation: `theme-countdown ${THEME_DISPLAY_MS}ms linear both` } : undefined}
             />
           </div>
         </div>
@@ -87,7 +109,12 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
           </h1>
         </div>
       </section>
-      <StageCurtain mode="rise-to-valance" delayMs={curtainHoldMs} durationMs={THEME_CURTAIN_RISE_MS} />
+      <StageCurtain
+        mode="rise-to-valance"
+        delayMs={THEME_CURTAIN_HOLD_MS}
+        durationMs={THEME_CURTAIN_RISE_MS}
+        onDone={() => setOpened(true)}
+      />
     </Screen>
   );
 }

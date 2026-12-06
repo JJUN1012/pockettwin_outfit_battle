@@ -36,6 +36,8 @@ export function ParticipantReveal({
   onDone: () => void;
 }) {
   const [stage, setStage] = useState<Stage>("runway");
+  /** 첫 참가자 앞에서 화면 전체 커튼이 다 걷혔는지. 걷히기 전에는 가려진 건너뛰기 버튼을 두지 않는다. */
+  const [curtainOpen, setCurtainOpen] = useState(introDelayMs === 0);
   // 공개된 순서대로 쌓는다(화면 낭독기 안내에도 쓴다).
   const [revealed, setRevealed] = useState<readonly JudgeId[]>([]);
   const advancedRef = useRef(false);
@@ -62,7 +64,17 @@ export function ParticipantReveal({
     }
   });
 
-  // 1) 런웨이(커튼 열림 → 워킹 → 정지)가 끝나면 심사석으로 화면을 옮긴다.
+  // 0) 화면 전체 커튼이 걷힌 뒤에 워킹 건너뛰기 버튼을 보여 준다.
+  useEffect(() => {
+    if (introDelayMs === 0) return;
+    const timer = setTimeout(() => setCurtainOpen(true), introDelayMs);
+    return () => {
+      clearTimeout(timer);
+      setCurtainOpen(false);
+    };
+  }, [introDelayMs]);
+
+  // 1) 런웨이(워킹 → 정지)가 끝나면 심사석으로 화면을 옮긴다.
   useEffect(() => {
     if (stage !== "runway") return;
     const timer = setTimeout(() => setStage("pan"), introDelayMs + RUNWAY_SCENE_MS);
@@ -109,7 +121,7 @@ export function ParticipantReveal({
             <JuryScene reviews={ranking.reviews} revealed={revealedSet} />
           </div>
         </div>
-        {stage === "runway" && (
+        {stage === "runway" && curtainOpen && (
           <button
             type="button"
             onClick={() => setStage("pan")}

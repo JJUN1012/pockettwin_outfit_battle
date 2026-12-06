@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MATCH_COMPLETE_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import type { Participant } from "../../../lib/game/types";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
@@ -18,7 +18,13 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
   // p1(나)은 처음부터 자리에 있다.
   const [filled, setFilled] = useState(1);
   const [closing, setClosing] = useState(false);
-  const finish = useEffectEvent(onDone);
+  const finishedRef = useRef(false);
+  // 커튼이 다 내려온 뒤(animationend) 한 번만 주제 공개로 넘어간다.
+  function finish() {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onDone();
+  }
 
   useEffect(() => {
     const opponents = participants.length - 1;
@@ -30,17 +36,21 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
       const jitter = index === opponents ? 0 : (Math.random() - 0.5) * step * 0.6;
       timers.push(setTimeout(() => setFilled((count) => Math.max(count, index + 1)), step * index + jitter));
     }
-    // 다 채워지면 "매칭 완료!"를 잠깐 보여 주고, 커튼이 내려와 다 덮이면 주제 공개로 넘어간다.
-    timers.push(setTimeout(() => setClosing(true), fillMs + MATCH_COMPLETE_MS));
-    timers.push(setTimeout(finish, fillMs + MATCH_COMPLETE_MS + STAGE_CURTAIN_DROP_MS));
-    return () => {
-      timers.forEach(clearTimeout);
-      setClosing(false);
-    };
+    return () => timers.forEach(clearTimeout);
   }, [participants.length]);
 
   const count = Math.min(filled, participants.length);
   const done = count >= participants.length;
+
+  // 다 채워지면 "매칭 완료!"를 잠깐 보여 준 뒤 커튼을 내린다(완료 표시가 실제로 나타난 시점부터 잰다).
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setClosing(true), MATCH_COMPLETE_MS);
+    return () => {
+      clearTimeout(timer);
+      setClosing(false);
+    };
+  }, [done]);
 
   return (
     <Screen center>
@@ -96,7 +106,7 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
           );
         })}
       </ul>
-      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} />}
+      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} onDone={finish} />}
     </Screen>
   );
 }

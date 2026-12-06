@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { computeStandings } from "../../../lib/game/standings";
 import { remainingSeconds, STAGE_CURTAIN_DROP_MS, STANDINGS_COUNTDOWN_MS } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
@@ -22,24 +22,23 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
   const [closing, setClosing] = useState(false);
   const advancedRef = useRef(false);
 
-  const next = useEffectEvent(() => {
+  // 커튼이 다 내려온 뒤 한 번만 다음 라운드로 넘어간다.
+  function next() {
     if (advancedRef.current) return;
     advancedRef.current = true;
     onNext();
-  });
+  }
 
   useEffect(() => {
     const startedAt = performance.now();
     const tick = setInterval(() => {
       setSeconds(remainingSeconds(performance.now() - startedAt, STANDINGS_COUNTDOWN_MS));
     }, 200);
-    const timers = [
-      setTimeout(() => setClosing(true), STANDINGS_COUNTDOWN_MS),
-      setTimeout(next, STANDINGS_COUNTDOWN_MS + STAGE_CURTAIN_DROP_MS),
-    ];
+    // 10초가 지나면 커튼을 내리고, 커튼이 다 내려온 뒤(animationend) 다음 라운드로 넘어간다.
+    const timer = setTimeout(() => setClosing(true), STANDINGS_COUNTDOWN_MS);
     return () => {
       clearInterval(tick);
-      timers.forEach(clearTimeout);
+      clearTimeout(timer);
       setClosing(false);
       // 화면이 숨겨졌다 돌아오면(뒤로·앞으로 가기) 타이머를 처음부터 다시 센다.
       setSeconds(TOTAL_SECONDS);
@@ -85,7 +84,7 @@ export function StandingsPhase({ state, onNext }: { state: GameState; onNext: ()
       <div className="mt-5">
         <StandingsList standings={standings} roundCount={round} />
       </div>
-      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} />}
+      {closing && <StageCurtain mode="drop" durationMs={STAGE_CURTAIN_DROP_MS} onDone={next} />}
     </Screen>
   );
 }
