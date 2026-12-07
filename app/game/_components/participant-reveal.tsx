@@ -22,6 +22,7 @@ type Stage = "runway" | "pan" | "jury" | "return";
 
 export function ParticipantReveal({
   hud,
+  lineup,
   participant,
   lookNumber,
   outfit,
@@ -32,6 +33,7 @@ export function ParticipantReveal({
   onDone,
 }: {
   hud: ReactNode;
+  lineup: ReactNode;
   participant: Participant;
   lookNumber: number;
   outfit: Outfit;
@@ -170,7 +172,7 @@ export function ParticipantReveal({
 
   return (
     // 위쪽 장식 천(curtain): 첫 참가자 앞에서 올라간 커튼의 아랫단이 이 자리에 고정된다.
-    <Screen tone="dark" curtain top={hud}>
+    <Screen tone="dark" curtain top={hud} topWide={lineup}>
       {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다.
           높이 하한은 폭에 비례시켜, 짧은 창에서도 런웨이 그림(세로로 긴 비율)의 원형 단이 잘리지 않게 한다(대신 화면이 스크롤된다). */}
       <div ref={showFrameRef} className="relative h-[min(132vw,calc(100dvh-15.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">

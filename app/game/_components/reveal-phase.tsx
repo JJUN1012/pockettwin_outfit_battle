@@ -33,35 +33,33 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
   if (!outfit) throw new Error(`Unknown outfit ${ranking.outfitId}.`);
   const isLast = index === state.participants.length - 1;
 
-  const hud = (
-    <>
-      <ThemeHud round={roundNumber(state)} title={currentTheme(state).title} tone="dark" />
-      {/* 런웨이 순서: 지나간 참가자는 흐리게, 현재 참가자는 크게 + 아래 금색 점 */}
-      <ol
-        className="mt-2.5 flex items-center justify-between px-1"
-        aria-label={`${index + 1} / ${state.participants.length}번째 참가자`}
-      >
-        {state.participants.map((item, itemIndex) => (
-          <li key={item.participantId} aria-hidden className="flex flex-col items-center gap-1">
-            <ParticipantAvatar
-              participant={item}
-              size="sm"
-              className={`h-7 w-7 text-sm transition ${
-                itemIndex === index ? "scale-115" : itemIndex < index ? "opacity-30" : "opacity-70"
-              }`}
-            />
-            <span className={`h-1 w-1 rounded-full ${itemIndex === index ? "bg-gold" : "bg-transparent"}`} />
-          </li>
-        ))}
-      </ol>
-    </>
+  // 런웨이 순서: 지나간 참가자는 흐리게, 현재 참가자는 크게 + 아래 금색 점
+  const lineup = (
+    <ol
+      className="mt-2.5 flex items-center justify-between px-1"
+      aria-label={`${index + 1} / ${state.participants.length}번째 참가자`}
+    >
+      {state.participants.map((item, itemIndex) => (
+        <li key={item.participantId} aria-hidden className="flex flex-col items-center gap-1">
+          <ParticipantAvatar
+            participant={item}
+            size="sm"
+            className={`h-7 w-7 text-sm transition ${
+              itemIndex === index ? "scale-115" : itemIndex < index ? "opacity-30" : "opacity-70"
+            }`}
+          />
+          <span className={`h-1 w-1 rounded-full ${itemIndex === index ? "bg-gold" : "bg-transparent"}`} />
+        </li>
+      ))}
+    </ol>
   );
 
   return (
     <>
       <ParticipantReveal
         key={participant.participantId}
-        hud={hud}
+        hud={<ThemeHud round={roundNumber(state)} title={currentTheme(state).title} tone="dark" />}
+        lineup={lineup}
         participant={participant}
         lookNumber={index + 1}
         outfit={outfit}
