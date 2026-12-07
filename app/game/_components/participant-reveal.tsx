@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 import type { Outfit } from "../../../data/outfits";
-import { valanceSeamPhase } from "../../../lib/game/drapes";
+import { AUDIENCE_PERIOD, seamPhase, valanceSeamPhase } from "../../../lib/game/drapes";
 import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_MARGIN_MS, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
@@ -11,6 +11,7 @@ import { playSfx } from "../../../lib/sound/engine";
 import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
+import { RoundScoreBadge } from "./round-score-badge";
 import { RunwayForeground, RunwayScene } from "./runway-scene";
 import { Screen } from "./screen";
 import { ShowValance } from "./show-drapes";
@@ -47,17 +48,20 @@ export function ParticipantReveal({
   // 공개된 순서대로 쌓는다(화면 낭독기 안내에도 쓴다).
   const [revealed, setRevealed] = useState<readonly JudgeId[]>([]);
   const [juryCurtainPhase, setJuryCurtainPhase] = useState(0);
+  const [audiencePhase, setAudiencePhase] = useState(0);
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
   const runwayVisible = stage === "runway" || stage === "return";
 
   const revealedSet = new Set(revealed);
-  const target = startTotal + ranking.reviews
+  const roundTarget = ranking.reviews
     .filter(({ judgeId }) => revealedSet.has(judgeId))
     .reduce((sum, { score }) => sum + score, 0);
+  const target = startTotal + roundTarget;
   const display = useCountUp(target);
-  const done = revealed.length === JUDGE_IDS.length && display === target;
+  const roundDisplay = useCountUp(roundTarget);
+  const done = revealed.length === JUDGE_IDS.length && display === target && roundDisplay === roundTarget;
   const lastJudge = revealed[revealed.length - 1];
   const lastReview = ranking.reviews.find(({ judgeId }) => judgeId === lastJudge);
 
@@ -84,8 +88,12 @@ export function ParticipantReveal({
     else finish();
   });
   const checkFinalTotal = useEffectEvent(() => {
-    if (process.env.NODE_ENV !== "production" && display !== startTotal + ranking.total) {
+    if (process.env.NODE_ENV === "production") return;
+    if (display !== startTotal + ranking.total) {
       console.error(`Reveal total mismatch for ${participant.participantId}: ${display} !== ${startTotal + ranking.total}`);
+    }
+    if (roundDisplay !== ranking.total) {
+      console.error(`Reveal round score mismatch for ${participant.participantId}: ${roundDisplay} !== ${ranking.total}`);
     }
   });
 
@@ -94,7 +102,10 @@ export function ParticipantReveal({
     if (!frame) return;
 
     const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
-      if (width > 0 && height > 0) setJuryCurtainPhase(valanceSeamPhase(width, height));
+      if (width > 0 && height > 0) {
+        setJuryCurtainPhase(valanceSeamPhase(width, height));
+        setAudiencePhase(seamPhase(width, height, AUDIENCE_PERIOD));
+      }
     });
     observer.observe(frame);
     return () => observer.disconnect();
@@ -176,8 +187,9 @@ export function ParticipantReveal({
             </div>
           </div>
           <div className="relative" aria-hidden={runwayVisible}>
-            <JuryScene reviews={ranking.reviews} revealed={revealedSet} curtainPhase={juryCurtainPhase} />
+            <JuryScene reviews={ranking.reviews} revealed={revealedSet} curtainPhase={juryCurtainPhase} audiencePhase={audiencePhase} />
             <ShowValance phase={juryCurtainPhase} />
+            <RoundScoreBadge value={roundDisplay} />
           </div>
         </div>
         {stage === "runway" && curtainOpen && (
@@ -209,10 +221,10 @@ export function ParticipantReveal({
         </div>
       </div>
 
-      {/* 화면 낭독기: 팻말이 오를 때마다 점수를, 끝나면 누적 총점을 알린다. */}
+      {/* 화면 낭독기: 팻말이 오를 때마다 점수를, 끝나면 이번 코디 점수와 누적 총점을 알린다. */}
       <p className="sr-only" aria-live="polite">
         {done
-          ? `${participant.name} 누적 총점 ${display}점`
+          ? `${participant.name} 이번 코디 ${ranking.total}점, 누적 총점 ${display}점`
           : lastJudge && lastReview
             ? `${JUDGE_LABELS[lastJudge]} ${lastReview.score}점`
             : stage === "runway"

@@ -1,53 +1,51 @@
-# PLAN: 코디 이미지 자동 등록 — 폴더에 있는 만큼 전부 코디로 인식
+# PLAN: 런웨이 장면과 심사석 장면의 바닥을 끊김 없이 잇기
 
 ## 배경
 
-지금은 `public/outfits/`에 이미지를 넣을 때마다 `data/outfits.ts`의 `OUTFITS`에 손으로 한 줄씩 추가해야 한다. 이미지를 넣기만 하면 그 수만큼 코디로 인식되게 한다.
+심사 연출에서 쇼 화면(`show-track`)은 런웨이 패널과 심사석 패널을 나란히 두고 왼쪽으로 밀어 심사석을 비춘다. 화면이 이동하는 동안 두 패널이 맞닿는 자리(이음매)에서 바닥이 끊겨 보인다. 브라우저에서 이동 중간(`translateX(-25%)`)을 고정해 확인한 원인:
 
-`data/outfits.ts`는 화면(클라이언트)과 `lib/game`에서도 import하므로 `node:fs`로 폴더를 읽을 수 없다. 그래서 **스크립트가 폴더를 읽어 목록 파일을 생성**하고, `data/outfits.ts`는 그 생성 파일을 import한다. 개발 서버·빌드·테스트 전에 스크립트가 자동으로 돈다.
+1. **심사석의 분홍 빛 웅덩이(`STAGE_POOL`)**: 반전 후 x≈−40에 반지름 150으로 그려져 심사석 왼쪽 끝에서 잘린다. 이음매에 밝기가 확 바뀌는 세로 경계가 생긴다.
+2. **심사석의 방사형 바닥 줄(`FLOOR_LINES`)**: 심사석 가운데 소실점으로 모이는 줄이라 런웨이 쪽에서 이어질 수 없다. 이음매에서 줄이 갑자기 끊긴다.
+3. **관객석(`Audience`)**: 런웨이 아래쪽에만 있어 이음매에서 관객 머리 줄이 뚝 끊기고, 심사석 아래는 비어 있다.
+4. 바닥 그라디언트는 두 장면이 같은 색(`#0f0d1d → #07060f`)이지만 따로 정의되어 있다.
 
-## 규칙
+## 핵심 원리
 
-- 인식 대상: `public/outfits/` 바로 아래의 `.png`, `.jpg`, `.jpeg` 파일(대소문자 무시). 하위 폴더와 그 밖의 파일은 무시한다.
-- 파일 이름 형식은 `outfit-NN.<확장자>`(NN은 숫자, 최소 두 자리)이고 outfitId는 확장자를 뺀 이름(`outfit-07`)이다.
-- **형식에 안 맞는 이미지 파일**(예: `ChatGPT 이미지 ….png`, `asd.png`)은 스크립트가 자동으로 이름을 바꾼다: 수정 시각이 오래된 것부터(같으면 파일 이름 순), 지금 쓰인 가장 큰 번호 다음 번호부터 `outfit-NN`으로 붙인다. 확장자는 소문자로 바꾸되 png/jpg/jpeg 종류는 유지한다(`.JPEG` → `.jpeg`). 바꾼 내역을 콘솔에 `renamed: <이전> -> <새 이름>`으로 출력한다. 번호 자리 수는 2자리, 99를 넘으면 그 숫자 그대로(`outfit-100`).
-- 같은 번호가 확장자만 달라 겹치면(`outfit-03.png`와 `outfit-03.jpg`) 오류로 종료한다(코드 1, 겹친 파일 이름 출력).
-- 목록 순서는 번호 오름차순(숫자 비교. `outfit-9` < `outfit-10`).
-- 등록 코디가 8개 미만이면 경고만 출력한다(오류 아님. 시작 버튼 비활성화는 기존 `lib/game/create.ts`가 처리한다).
+두 패널은 같은 viewBox(400×540)와 `preserveAspectRatio="xMidYMid slice"`, 같은 패널 크기를 쓰므로 **세로 좌표는 두 장면에서 화면상 같은 높이**다. 가로는 `viewBoxCropX(w, h)` = c만큼 양쪽이 잘려, 이음매에서 런웨이의 viewBox x = 400 − c와 심사석의 x = c가 맞닿는다.
+
+- **x에 따라 변하지 않는 요소**(세로 그라디언트, 수평선)는 자동으로 이어진다.
+- **x 방향으로 주기 P가 있는 무늬**는 P가 400의 약수일 때 심사석 쪽 무늬를 `(2c) mod P`만큼 오른쪽으로 옮기면 이어진다. 커튼 주름·장식 천에 이미 쓰는 `valanceSeamPhase`가 바로 이 방식이다.
+- 그 밖의 요소(빛 웅덩이처럼 x에 따라 변하는 것)는 이음매 근처(각 패널의 가로 양 끝)에 두지 않는다.
 
 ## 바꿀 파일
 
-1. **`scripts/outfit-files.mjs`** (새 파일, 순수 함수만)
-   - `planOutfitFiles(entries)` : `entries`는 `{ name, mtimeMs }[]`. 반환 `{ renames: [{ from, to }], outfits: [{ outfitId, imageRef }], errors: string[] }`. 파일 시스템을 건드리지 않는다. 위 규칙을 모두 여기서 계산한다(`imageRef`는 `outfits/<최종 파일 이름>`).
-   - `renderOutfitsModule(outfits)` : 생성 파일 내용 문자열을 반환한다.
-2. **`scripts/generate-outfits.mjs`** (새 파일, 실행 스크립트)
-   - `public/outfits/`를 읽어 `planOutfitFiles`에 넘기고, errors가 있으면 출력 후 `process.exit(1)`. renames를 실제로 적용(`fs.renameSync`, 대상 파일이 이미 있으면 덮어쓰지 말고 오류로 종료)한 뒤 `data/outfits.generated.ts`를 쓴다. 내용이 같으면 파일을 다시 쓰지 않는다(개발 서버가 불필요하게 다시 빌드하지 않도록).
-   - 마지막에 `outfits: N registered`를 출력한다.
-3. **`data/outfits.generated.ts`** (생성 파일, 저장소에 커밋한다)
-   - 맨 위 주석: `// 자동 생성 파일. 직접 고치지 말고 npm run outfits 로 다시 만든다.`
-   - `export const OUTFIT_FILES = [ { outfitId: "outfit-01", imageRef: "outfits/outfit-01.png" }, ... ] as const;`
-   - eslint가 이 파일을 문제 삼으면 내용이 아니라 eslint 설정의 ignore에 이 파일을 추가하지 말고, 생성 형식을 lint를 통과하는 형태로 맞춘다.
-4. **`data/outfits.ts`**
-   - 손으로 쓴 `OUTFITS` 배열을 없애고 `OUTFIT_FILES`로 만든다.
-   - 제목·아이템·임시 표시는 선택적으로 덧붙일 수 있게 `OUTFIT_DETAILS: Partial<Record<string, Pick<Outfit, "title" | "items" | "placeholder">>>`(빈 객체)를 두고 `OUTFITS = OUTFIT_FILES.map((f) => ({ ...f, ...OUTFIT_DETAILS[f.outfitId] }))`로 합친다. 주석으로 "이미지는 public/outfits/에 넣기만 하면 등록된다. 제목·아이템을 붙이려면 여기에 outfitId로 적는다."를 단다.
-   - `Outfit` 타입, `findOutfit`, `outfitLabel`의 동작은 그대로다.
-5. **`package.json` scripts**
-   - `"outfits": "node scripts/generate-outfits.mjs"`
-   - `"predev"`, `"prebuild"`, `"pretest"`를 모두 `"npm run outfits"`로 추가한다.
+1. **`lib/game/drapes.ts`**
+   - `export function seamPhase(frameW: number, frameH: number, period: number): number` 추가: `(2 * viewBoxCropX(frameW, frameH)) % period`. `period`가 양의 유한수가 아니거나 `DRAPES_VIEW_W % period !== 0`이면 `RangeError`.
+   - `valanceSeamPhase(w, h)`는 `seamPhase(w, h, VALANCE_PERIOD)`를 돌려주게 바꾼다(동작 동일).
+   - `export const AUDIENCE_PERIOD = 100;` 추가.
+2. **`app/game/_components/stage-floor.tsx`** (새 파일, 두 장면이 함께 쓰는 바닥)
+   - `StageFloor({ top }: { top: number })`: `<g aria-hidden>` 안에 (a) `useId`로 만든 id의 세로 그라디언트(`#0f0d1d` → `#07060f`, 지금과 같은 색)로 `x=-VIEW_W`, `width=3*VIEW_W`, `y=top`부터 `VIEW_H`까지 채운 사각형, (b) 수평 바닥 판자 줄. 줄의 y는 `export const FLOOR_LINE_YS = [60, 30, 18, 12, 8, 6].map((d) => 200 + 1750 / d)` (심사석 카메라와 같은 지평선 200, 카메라 높이 × 초점 = 2.5 × 700 = 1750. 깊이 d 미터의 바닥 위치. 주석으로 이 관계를 적는다). 각 줄은 `x1=-VIEW_W`, `x2=2*VIEW_W`, `stroke="#fff" strokeOpacity="0.05"`, `strokeWidth="1"`. 위치가 x와 무관하므로 이음매에서 그대로 이어진다.
+   - `AudienceRow({ phase = 0 }: { phase?: number })`: 관객 머리 줄. 지금 `runway-scene.tsx`의 `Audience` 모양(어깨 타원 rx19 ry14 `#0a0815`, 머리 원 r11 `#0a0815`, 금색 테두리 opacity 0.16)을 그대로 쓰되 **주기 `AUDIENCE_PERIOD`(100)마다 같은 무늬**가 되게 한다: 한 주기 안 머리 3개, x 오프셋 `[0, 33, 67]`, y `[528, 532, 536]`(지금처럼 높이가 번갈아 다르다). x = `phase + k * 100 + offset`으로 k를 −2 ~ 5 정도 돌려 viewBox −100 ~ 500을 덮는다. key는 k와 오프셋 인덱스로 만든다.
+3. **`app/game/_components/runway-scene.tsx`**
+   - 지금의 `floor` 그라디언트 정의와 바닥 `rect`를 `<StageFloor top={RUNWAY_FAR.y} />`로 바꾼다(커튼 바로 다음, 문·런웨이보다 먼저 그려 런웨이 띠와 원형 단이 판자 줄을 덮게 한다).
+   - `Audience`를 지우고 그 자리에 `<AudienceRow />`(phase 0)를 둔다. 그리는 순서(모델 뒤, 카메라 앞)는 그대로.
+4. **`app/game/_components/jury-scene.tsx`**
+   - props에 `audiencePhase: number` 추가.
+   - `juryFloor` 그라디언트, 바닥 `rect`, `FLOOR_LINES`·`FLOOR_LINE_SPREAD`와 방사형 줄을 지우고 `CurtainBackdrop` 다음에 `<StageFloor top={WALL_BOTTOM} />`.
+   - `STAGE_POOL`과 그 `ellipse`, 쓰지 않게 되는 `juryPool` 그라디언트를 지운다(이음매에서 잘리는 빛).
+   - 책상까지 다 그린 뒤, **`MIRROR` 그룹 바깥**(반전되지 않게)에 `<AudienceRow phase={audiencePhase} />`를 그린다. 관객 머리는 y≈517 아래라 책상(아래 끝 y < 500 수준)을 가리지 않아야 한다. 테스트로 확인한다(아래).
+5. **`app/game/_components/participant-reveal.tsx`**
+   - 이미 있는 `ResizeObserver`에서 `juryCurtainPhase`와 함께 `audiencePhase = seamPhase(width, height, AUDIENCE_PERIOD)`도 상태로 저장하고 `JuryScene`에 넘긴다.
 6. **테스트**
-   - `scripts/outfit-files.test.ts`(새 파일): `planOutfitFiles` 단위 테스트 — 형식 맞는 파일만 있을 때 번호순 정렬(9 < 10), 형식 안 맞는 파일을 수정 시각 순으로 다음 번호에 붙이기, 확장자 소문자화(`.JPEG`→`.jpeg`), png/jpg/jpeg 외 파일과 숨김 파일 무시, 같은 번호 확장자 충돌 시 errors, 99 초과 번호. vitest 설정의 include가 `scripts/`를 포함하지 않으면 포함되게 한다.
-   - `app/api/judge/route.integration.test.ts`: 지금은 01–08, 09–16 두 묶음을 고정으로 쓴다. 등록 코디를 앞에서부터 8개씩 묶어 모두 심사하도록 바꾼다(마지막 묶음이 8개보다 적으면 마지막 8개를 쓴다. 등록이 8개 미만이면 이 테스트는 건너뛴다). 개수를 하드코딩하지 않는다.
-   - `data/outfits.test.ts`의 `outfitLabel(OUTFITS[15])` 같은 16개 전제 단정은 마지막 항목(`OUTFITS.at(-1)`)이 `코디 ${OUTFITS.length}`인지로 바꾼다.
-   - `data/outfits.test.ts`: 개수를 16으로 고정한 테스트가 있으면 "`OUTFITS`가 `public/outfits/`에 있는 `outfit-NN` 이미지 파일과 정확히 같은 목록(같은 순서)이고 각 파일이 실제로 있다"로 바꾼다. outfitId 중복 없음도 확인한다.
-7. **문서**
-   - `README.md`: 코디 추가 방법을 한 문단으로 적는다("`public/outfits/`에 PNG/JPEG를 넣고 `npm run dev`(또는 `npm run outfits`)를 실행하면 이름이 `outfit-NN`으로 바뀌고 자동 등록된다. 생성된 `data/outfits.generated.ts`도 함께 커밋한다."). 진행 상황 표의 코디 등록 칸은 "폴더 이미지 자동 등록, 현재 N개"로 고친다(N은 실제 개수). 테스트 수는 이번 `npm test` 결과로 맞춘다.
-   - `docs/decisions.md`: 결정 한 줄 추가 — "코디 목록은 `public/outfits/` 이미지에서 스크립트로 생성한다. 화면 코드가 `node:fs`를 쓸 수 없어서 실행 시점 폴더 읽기 대신 생성 파일을 쓴다."
+   - `lib/game/drapes.test.ts`: `seamPhase`가 (a) `valanceSeamPhase`와 같은 값을 주는지, (b) 잘못된 period(0, 음수, NaN, 400의 약수가 아닌 값 예: 33)에서 `RangeError`인지, (c) 관객 무늬가 이어지는지: crop c(0, 3.25, 20, 27.5, 65, 91.75, 139.125)마다 `width = 400 − 2c`로 phase를 구하고, 런웨이 무늬 위 점 x_r = 400 − c + t(t = 0, 12.5, 50, 99)와 심사석 무늬 위 점 x_j = c + t − phase에 대해 `(x_r mod 100)`과 `(x_j mod 100)`이 같은지(부동소수 근사).
+   - `app/game/_components/jury-scene.test.ts`: 책상 앞면·끝면 polygon의 가장 아래 y가 관객 머리 원의 가장 위 y(528 − 11 − 1 = 516)보다 작은지 확인한다(필요하면 jury-scene에서 책상 아래 끝 y를 `export const DESK_BOTTOM_Y`로 내보낸다). 기존 테스트가 `FLOOR_LINES` 등 지운 상수를 쓰면 함께 정리한다.
 
 ## 하지 않을 것
 
-- 화면 컴포넌트, 심사 로직(`lib/judge`), 점수 규칙, `battle-contract.json`은 바꾸지 않는다. `lib/judge/image.ts`가 PNG·JPEG를 이미 받는지 확인만 하고, 받지 않으면 보고만 한다.
-- 커밋하지 않는다.
+- 커튼·장식 천, 심사위원·팻말·책상 모양, 런웨이 띠·원형 단·조명·카메라, 화면 이동 타이밍은 바꾸지 않는다.
+- 이번 코디 점수 카드(`round-score-badge.tsx`)는 그대로 둔다.
+- `CLAUDE.md` 화면 설명은 바꾸지 않는다. `docs/decisions.md` 심사 연출 항목 근처에 한 줄 추가: "**바닥 이음매 (2026-12-07):** 런웨이와 심사석은 한 무대를 옆으로 비추는 것이므로 바닥 그라디언트·수평 판자 줄·관객석을 두 장면이 공유하고, 관객석은 커튼과 같은 방식으로 이음매 위상을 맞춘다. 이음매에서 잘리던 심사석 빛 웅덩이와 방사형 바닥 줄은 뺐다."
 
 ## 확인
 
-`npm run outfits`(지금 폴더에서 이름 바꿀 파일 없이 16개 등록이 나와야 한다), `npm run lint`, `npx tsc --noEmit`, `npm test`를 실행하고 결과를 보고한다.
+- `npm run lint`, `npx tsc --noEmit`, `npm test`가 통과해야 한다.
