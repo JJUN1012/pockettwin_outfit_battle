@@ -1,5 +1,5 @@
 import { JUDGE_IDS } from "../lib/judge/judges";
-import { JudgeAvatar } from "./game/_components/judge-avatar";
+import { JudgeCanvas } from "./game/_components/judge-rig/judge-canvas";
 import { Screen } from "./game/_components/screen";
 import { LobbyMusic } from "./game/_components/sound";
 import { StartButton } from "./start-button";
@@ -40,18 +40,25 @@ export default function Home() {
         <p className="relative mt-2 text-center text-sm text-cream/70">옷장 속 코디로 오늘의 주제를 완성하세요</p>
 
         <div className="relative mt-7" aria-hidden>
-          <div className="flex items-end justify-center gap-1 px-1">
+          {/* 심사위원: 시선은 자유롭고, 머리 위부터 허리 바로 아래까지 보여 상반신 전체가 책상 위에 올라온다.
+              그림을 칸보다 조금 넓게(124%) 그려 서로 살짝 겹치게 앉힌다. */}
+          <div className="flex items-end justify-center px-0.5">
             {JUDGE_IDS.map((judgeId, index) => (
               <div key={judgeId} className="flex w-1/5 justify-center">
-                <div className="animate-float" style={{ animationDelay: `${index * 0.3}s` }}>
-                  <JudgeAvatar judgeId={judgeId} className="h-[4.2rem] w-[4.2rem]" />
+                <div className="flex w-full justify-center animate-float" style={{ animationDelay: `${index * 0.3}s` }}>
+                  <JudgeCanvas
+                    judgeId={judgeId}
+                    set="free"
+                    options={{ crop: [0.03, 0.02, 0.97, 0.93], pad: 0.02, light: 0.8, mode: "idle", phase: index * 1.3 }}
+                    className="block aspect-[0.98/0.95] w-[124%] max-w-none flex-none"
+                  />
                 </div>
               </div>
             ))}
           </div>
-          {/* 심사석: 이름 칸 없는 단순한 책상 */}
-          <div className="-mt-3 h-2 rounded-t-sm bg-gold-soft" />
-          <div className="h-8 rounded-b-xl bg-gradient-to-b from-[#7a1a31] to-[#5a1123]" />
+          {/* 심사석: 이름 칸 없는 단순한 책상. 잘린 그림 아래 끝을 책상 윗면이 가린다. */}
+          <div className="relative -mt-[5px] h-2 rounded-t-sm bg-gold-soft" />
+          <div className="relative h-8 rounded-b-xl bg-gradient-to-b from-[#7a1a31] to-[#5a1123]" />
         </div>
       </section>
 

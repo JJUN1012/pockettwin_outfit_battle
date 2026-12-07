@@ -73,6 +73,7 @@ Do not commit or push without user approval.
 | `data/opponents.ts` | `drawOpponents(count)` (가상 상대 프로필 중 서로 다른 `count`명) |
 | `lib/judge/judges.ts` | `JUDGE_IDS`(표시 순서), `JUDGE_LABELS`(judgeId → 정석형 등 한국어 이름) |
 | `lib/judge/api-types.ts` | `/api/judge` 요청·응답 타입. 화면에서 따로 정의하지 않는다 |
+| `lib/judge-rig/data.ts` | 심사위원 그림 프레임·팻말 들기 타이밍(연출 전용). 화면에는 `app/game/_components/judge-rig/judge-canvas.tsx`의 `JudgeCanvas`로 그린다 |
 | `lib/game/` | 게임 상태 타입, `ROUND_COUNT`(3), `PARTICIPANT_COUNT`(8), 누적 순위 함수 `computeStandings`, 시상대 함수 `podiumGroups`, 상태 저장·복원 함수 |
 
 **참가자.** 참가자는 8명이고 `participantId`는 `p1`~`p8`이다. `p1`은 플레이어("나"), `p2`~`p8`은 매칭에서 정해지는 가상 상대다. 참가자 순서(p1→p8)는 게임 내내 고정이며 심사 연출 순서, 동점 표시 순서, 코디 고르기 자리 순서에 쓴다. 점수는 **코디가 아니라 참가자에게** 쌓인다.
