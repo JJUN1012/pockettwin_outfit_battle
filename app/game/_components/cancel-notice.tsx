@@ -3,13 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
 import { playSfx } from "../../../lib/sound/engine";
-import { JudgeAvatar } from "./judge-avatar";
+import { JudgeCanvas } from "./judge-rig/judge-canvas";
 import { Screen } from "./screen";
 import { useMusic } from "./sound";
 
 export type CancelKind = "cancelled" | "rate_limited";
 
 const AUTO_HOME_MS = 3000;
+/** 갸웃 위상: 두 심사위원이 서로 반대로 기운다(2.2초 주기에서 1.1초 어긋남). */
+const CANCEL_JUDGES = [
+  { judgeId: "theme", ponderOffset: 0 },
+  { judgeId: "story", ponderOffset: -Math.PI },
+] as const;
 
 const MESSAGES: Record<CancelKind, string> = {
   cancelled: "심사위원들이 결론을 내리지 못했어요. 이번 게임은 취소되었습니다.",
@@ -49,9 +54,18 @@ export function CancelNotice({ kind }: { kind: CancelKind }) {
       }
     >
       <div role="alert" className="ui-card animate-rise-in px-6 pb-8 pt-7 text-center">
-        <div className="mx-auto mb-4 flex justify-center gap-1" aria-hidden>
-          <JudgeAvatar judgeId="theme" className="h-16 w-16 origin-bottom animate-ponder" />
-          <JudgeAvatar judgeId="story" className="h-16 w-16 origin-bottom animate-ponder [animation-delay:-1.1s]" />
+        {/* 두 심사위원이 고개를 갸웃한다(캐릭터 전체가 아래 가운데를 축으로 기운다). 기울어도 잘린 아래 끝이
+            비뚤게 보이지 않도록 아래쪽을 부드럽게 흐린다. */}
+        <div className="mx-auto mb-3 flex justify-center" aria-hidden>
+          {CANCEL_JUDGES.map(({ judgeId, ponderOffset }) => (
+            <JudgeCanvas
+              key={judgeId}
+              judgeId={judgeId}
+              set="free"
+              options={{ crop: [0.05, 0.02, 0.95, 0.8], pad: 0.03, light: 0.5, mode: "ponder", ponderOffset }}
+              className="aspect-[0.96/0.84] w-[7.4rem] [mask-image:linear-gradient(#000_78%,transparent_99%)]"
+            />
+          ))}
         </div>
         <p className="ui-label text-rose">Show cancelled</p>
         <p className="mt-3 font-display text-lg leading-relaxed">{MESSAGES[kind]}</p>
