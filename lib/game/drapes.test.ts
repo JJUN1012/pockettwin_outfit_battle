@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CURTAIN_PLEAT_PERIOD, DRAPES_VIEW_H, DRAPES_VIEW_W, valanceSeamPhase, viewBoxCropX } from "./drapes";
+import {
+  AUDIENCE_PERIOD,
+  CURTAIN_PLEAT_PERIOD,
+  DRAPES_VIEW_H,
+  DRAPES_VIEW_W,
+  VALANCE_PERIOD,
+  seamPhase,
+  valanceSeamPhase,
+  viewBoxCropX,
+} from "./drapes";
 
 describe("curtain frame cropping", () => {
   it.each([
@@ -10,12 +19,31 @@ describe("curtain frame cropping", () => {
   ])("for a %i × %i frame gives crop %i and phase %i", (width, height, crop, phase) => {
     expect(viewBoxCropX(width, height)).toBeCloseTo(crop, 10);
     expect(valanceSeamPhase(width, height)).toBeCloseTo(phase, 10);
+    expect(seamPhase(width, height, VALANCE_PERIOD)).toBe(valanceSeamPhase(width, height));
   });
 
   it.each([0, -1, Number.NaN, Infinity, -Infinity])("rejects dimension %s", (dimension) => {
     for (const measure of [viewBoxCropX, valanceSeamPhase]) {
       expect(() => measure(dimension, 540)).toThrow(RangeError);
       expect(() => measure(400, dimension)).toThrow(RangeError);
+    }
+  });
+});
+
+describe("audience seam", () => {
+  it.each([0, -1, Number.NaN, Infinity, -Infinity, 33])("rejects period %s", (period) => {
+    expect(() => seamPhase(DRAPES_VIEW_W, DRAPES_VIEW_H, period)).toThrow(RangeError);
+  });
+
+  it.each([0, 3.25, 20, 27.5, 65, 91.75, 139.125])("aligns the audience pattern at crop %s", (crop) => {
+    const width = DRAPES_VIEW_W - 2 * crop;
+    const phase = seamPhase(width, DRAPES_VIEW_H, AUDIENCE_PERIOD);
+    const withinPeriod = (x: number) => ((x % AUDIENCE_PERIOD) + AUDIENCE_PERIOD) % AUDIENCE_PERIOD;
+
+    for (const distanceFromSeam of [0, 12.5, 50, 99]) {
+      const runwayX = DRAPES_VIEW_W - crop + distanceFromSeam;
+      const juryX = crop + distanceFromSeam - phase;
+      expect(withinPeriod(juryX)).toBeCloseTo(withinPeriod(runwayX), 10);
     }
   });
 });

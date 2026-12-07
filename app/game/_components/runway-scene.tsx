@@ -5,6 +5,7 @@ import type { Outfit } from "../../../data/outfits";
 import { CURTAIN_BOTTOM, DRAPES_VIEW_H as VIEW_H, DRAPES_VIEW_W as VIEW_W } from "../../../lib/game/drapes";
 import { RUNWAY_ARRIVE_MS, RUNWAY_STAND_MS, RUNWAY_STEP_WINDOWS, RUNWAY_WALK_MS } from "../../../lib/game/reveal";
 import { CurtainBackdrop } from "./show-drapes";
+import { AudienceRow, StageFloor } from "./stage-floor";
 
 /*
  * 패션쇼 런웨이(직접 그린 무대). 좌표는 viewBox 400×540.
@@ -64,20 +65,6 @@ function Camera({ flip = false, flashDelays }: { flip?: boolean; flashDelays: nu
   );
 }
 
-function Audience() {
-  const heads = Array.from({ length: 13 }, (_, index) => ({ x: index * 33 + (index % 2) * 6 - 4, y: 528 + (index % 3) * 4 }));
-  return (
-    <g>
-      {heads.map(({ x, y }) => (
-        <g key={x}>
-          <ellipse cx={x} cy={y + 22} rx="19" ry="14" fill="#0a0815" />
-          <circle cx={x} cy={y} r="11" fill="#0a0815" stroke="#c9a35c" strokeOpacity="0.16" strokeWidth="1" />
-        </g>
-      ))}
-    </g>
-  );
-}
-
 /**
  * delayMs: 장면 시작을 늦춘다(첫 참가자 앞에서 화면 전체 커튼이 걷히는 동안). 그동안 모델은 문 앞에 서 있다.
  */
@@ -118,10 +105,6 @@ export function RunwayScene({ outfit, lookNumber, delayMs = 0, showModel = true 
       aria-label={showModel ? `LOOK ${look} 런웨이 워킹` : "빈 런웨이"}
     >
       <defs>
-        <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0f0d1d" />
-          <stop offset="1" stopColor="#07060f" />
-        </linearGradient>
         <linearGradient id="runway" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#221c3c" />
           <stop offset="1" stopColor="#3c3366" />
@@ -164,7 +147,7 @@ export function RunwayScene({ outfit, lookNumber, delayMs = 0, showModel = true 
 
       {/* 커튼과 바닥 */}
       <CurtainBackdrop bottom={RUNWAY_FAR.y} />
-      <rect y={RUNWAY_FAR.y} width={VIEW_W} height={VIEW_H - RUNWAY_FAR.y} fill="url(#floor)" />
+      <StageFloor top={RUNWAY_FAR.y} />
 
       {/* 문: 안쪽에서 따뜻한 빛이 새어 나온다 */}
       <ellipse cx="200" cy="170" rx="120" ry="90" fill="url(#doorGlow)" />
@@ -213,7 +196,7 @@ export function RunwayScene({ outfit, lookNumber, delayMs = 0, showModel = true 
       )}
 
       {/* 관객석과 사진기자: 포즈 순간 플래시가 터진다 */}
-      <Audience />
+      <AudienceRow />
       <Camera flashDelays={showModel ? FLASH_OFFSETS.left.map((offset) => arrive + offset) : []} />
       <Camera flip flashDelays={showModel ? FLASH_OFFSETS.right.map((offset) => arrive + offset) : []} />
     </svg>

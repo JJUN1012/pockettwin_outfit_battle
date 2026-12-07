@@ -4,6 +4,7 @@ import type { Review } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
 import { JUDGE_COLORS, JUDGE_SKIN, JudgeFigure } from "./judge-avatar";
 import { CurtainBackdrop } from "./show-drapes";
+import { AudienceRow, StageFloor } from "./stage-floor";
 
 /*
  * 심사석 장면. 하나의 카메라로 3D 좌표를 투영해 책상·심사위원·팻말을 모두 같은 원근으로 그린다.
@@ -51,7 +52,7 @@ function deskPoint(u: number, w: number, y: number): Vec3 {
 }
 
 const HALF = DESK.length / 2;
-const DESK_FRONT = points([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, DESK.height), deskPoint(-HALF, 0, DESK.height)]);
+export const DESK_FRONT = points([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, DESK.height), deskPoint(-HALF, 0, DESK.height)]);
 const DESK_TOP = points([
   deskPoint(-HALF, 0.04, DESK.height),
   deskPoint(HALF, 0.04, DESK.height),
@@ -66,7 +67,7 @@ const DESK_TRIM = points([
 ]);
 const DESK_BASE = points([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, 0.07), deskPoint(-HALF, 0, 0.07)]);
 /** 반전 전 카메라가 책상 왼쪽 앞에 있어 보이는 가까운 끝면. */
-const DESK_END = points([
+export const DESK_END = points([
   deskPoint(-HALF, 0.04, 0),
   deskPoint(-HALF, -DESK.depth, 0),
   deskPoint(-HALF, -DESK.depth, DESK.height),
@@ -193,19 +194,14 @@ function SignArm({ judgeId, review, revealed, facing }: { judgeId: JudgeId; revi
 /** 런웨이와 같은 높이에서 커튼이 바닥에 닿도록 뒷벽 깊이를 정한다. */
 const WALL_DEPTH = (FOCAL * CAMERA_Y) / (CURTAIN_BOTTOM - HORIZON);
 export const WALL_BOTTOM = project([0, 0, -WALL_DEPTH])[1];
-/** 바닥의 판자 줄: 방이 화면과 나란해 가운데 소실점으로 모인다. */
-const FLOOR_LINES = Array.from({ length: 11 }, (_, index) => -500 + index * 140);
-/** 바닥 줄의 벽 쪽 끝: 화면 아래 끝(x)과 카메라 소실점(VIEW_W/2, HORIZON)을 잇는 직선 위에 둔다. */
-const FLOOR_LINE_SPREAD = (WALL_BOTTOM - HORIZON) / (VIEW_H - HORIZON);
 /** 천장 조명: 심사위원 머리 위로 떨어지는 빛기둥 */
 const BEAMS = SEATS.map(({ judgeId, x, y, scale }) => ({ judgeId, x, head: y - 70 * scale }));
-/** 참가자 자리의 조명은 오른쪽 아래로 투영한 뒤 반전해 왼쪽 아래 바닥에 비춘다. */
-const STAGE_POOL = project([2.4, 0, -7]);
 
-export function JuryScene({ reviews, revealed, curtainPhase }: {
+export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase }: {
   reviews: Review[];
   revealed: ReadonlySet<JudgeId>;
   curtainPhase: number;
+  audiencePhase: number;
 }) {
   const byJudge = new Map(reviews.map((review) => [review.judgeId, review]));
   return (
@@ -217,15 +213,6 @@ export function JuryScene({ reviews, revealed, curtainPhase }: {
             <stop offset="0.5" stopColor="#962140" />
             <stop offset="1" stopColor="#5e0f22" />
           </linearGradient>
-          <linearGradient id="juryFloor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0f0d1d" />
-            <stop offset="1" stopColor="#07060f" />
-          </linearGradient>
-          <radialGradient id="juryPool">
-            <stop offset="0" stopColor="#fff1d6" stopOpacity="0.32" />
-            <stop offset="0.6" stopColor="#ff9fb3" stopOpacity="0.08" />
-            <stop offset="1" stopColor="#ff9fb3" stopOpacity="0" />
-          </radialGradient>
           <linearGradient id="juryBeam" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff0d7" stopOpacity="0.2" />
             <stop offset="1" stopColor="#fff0d7" stopOpacity="0.02" />
@@ -244,16 +231,9 @@ export function JuryScene({ reviews, revealed, curtainPhase }: {
         </defs>
 
         <CurtainBackdrop bottom={WALL_BOTTOM} phase={curtainPhase} />
-
-        {/* 바닥 */}
-        <rect y={WALL_BOTTOM} width={VIEW_W} height={VIEW_H - WALL_BOTTOM} fill="url(#juryFloor)" />
-        {FLOOR_LINES.map((x) => (
-          <line key={x} x1={round(VIEW_W / 2 + (x - VIEW_W / 2) * FLOOR_LINE_SPREAD)} y1={WALL_BOTTOM} x2={x} y2={VIEW_H} stroke="#fff" strokeOpacity="0.04" />
-        ))}
+        <StageFloor top={WALL_BOTTOM} />
 
         <g transform={MIRROR}>
-          <ellipse cx={STAGE_POOL[0]} cy={STAGE_POOL[1]} rx="150" ry="46" fill="url(#juryPool)" />
-
           {/* 천장 조명 */}
           {BEAMS.map(({ judgeId, x, head }) => (
             <polygon key={judgeId} points={`${x - 5},0 ${x + 5},0 ${x + 30},${head + 30} ${x - 30},${head + 30}`} fill="url(#juryBeam)" style={{ mixBlendMode: "screen" }} />
@@ -291,6 +271,7 @@ export function JuryScene({ reviews, revealed, curtainPhase }: {
           <polygon points={DESK_BASE} fill="#000" opacity="0.3" />
           <polygon points={DESK_TRIM} fill="#c9a35c" />
         </g>
+        <AudienceRow phase={audiencePhase} />
       </svg>
 
       <p className="ui-label absolute left-0 right-0 top-[12%] text-center text-gold">The Jury</p>

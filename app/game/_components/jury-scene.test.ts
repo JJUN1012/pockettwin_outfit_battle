@@ -3,6 +3,8 @@ import { CURTAIN_BOTTOM, DRAPES_VIEW_W, VALANCE_BOTTOM } from "../../../lib/game
 import {
   CELL_H,
   CELL_W,
+  DESK_END,
+  DESK_FRONT,
   HAND,
   LOWERED_OFFSET,
   RAISED_POSE,
@@ -12,6 +14,14 @@ import {
   SIGN_CARD_STROKE,
   WALL_BOTTOM,
 } from "./jury-scene";
+
+describe("jury scene audience", () => {
+  it.each([["front", DESK_FRONT], ["end", DESK_END]])("keeps the desk %s above the audience", (_, polygon) => {
+    const bottom = Math.max(...polygon.split(" ").map((point) => Number(point.split(",")[1])));
+    // Highest head center (528) minus its radius (11) and one stroke width (1).
+    expect(bottom).toBeLessThan(516);
+  });
+});
 
 describe("jury scene curtain", () => {
   it("meets the floor at the same height as the runway curtain", () => {
