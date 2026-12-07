@@ -110,14 +110,12 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
         className="relative mx-auto w-full max-w-[22rem] animate-rise-in text-center"
         style={{ animationDelay: `${curtainHoldMs + THEME_CURTAIN_RISE_MS * 0.4}ms` }}
       >
-        <p className="ui-numeral text-[5.5rem] leading-none text-gold/90">{round}</p>
-        <p className="ui-label mt-1 text-gold">Round {round} · Theme</p>
-        <div className="relative mt-6 overflow-hidden rounded-[1.75rem] bg-white/[0.07] px-6 pb-9 pt-7 shadow-[0_24px_50px_-26px_rgba(0,0,0,0.8)]">
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-white/[0.07] px-6 py-8 shadow-[0_24px_50px_-26px_rgba(0,0,0,0.8)]">
           {/* 대각선 밝은 면 */}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_55%,rgba(255,255,255,0.05)_55%)]" aria-hidden />
-          <p className="relative inline-flex rounded-full bg-gold px-3 py-1 font-display text-sm text-night">오늘의 주제</p>
+          <p className="relative ui-label text-gold">Round {round} · Theme</p>
           <h1
-            className="relative mt-4 animate-fade-in font-display text-[2rem] leading-snug"
+            className="relative mt-3 animate-fade-in font-display text-[2rem] leading-snug"
             style={{ animationDelay: `${titleDelayMs}ms` }}
           >
             {theme.title}

@@ -10,6 +10,7 @@ export type Tone = "light" | "dark";
  */
 export function Screen({
   top,
+  topWide,
   bottom,
   children,
   className = "",
@@ -21,6 +22,8 @@ export function Screen({
   onFrameAnimationEnd,
 }: {
   top?: ReactNode;
+  /** 상태 바 아래 전체 폭 줄(소리 버튼과 나란히 두지 않는다). */
+  topWide?: ReactNode;
   bottom?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -47,6 +50,7 @@ export function Screen({
             <div className="min-w-0 flex-1">{top}</div>
             <SoundToggle tone={tone} />
           </div>
+          {topWide}
         </header>
       ) : (
         <SoundToggle tone={tone} className="absolute right-4 top-[max(0.85rem,env(safe-area-inset-top))] z-[45]" />
