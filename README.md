@@ -41,6 +41,9 @@ API 키 없이 개발하려면 `JUDGE_PROVIDER=mock`으로 둔다. `battle-contr
 app/page.tsx, app/start-button.tsx   시작 화면: 게임 소개, "게임 시작"(새 게임 생성 후 /game)
 app/game/page.tsx          게임 화면 진입점
 app/game/_components/      단계별 화면(매칭·주제·고르기·심사·심사 연출·순위·시상대·취소), 런웨이(runway-scene)·3D 심사석(jury-scene), 카운터 훅
+app/game/_components/judge-rig/  움직이는 심사위원(WebGL 메시 리그 engine.ts, React 컴포넌트 judge-canvas.tsx)
+lib/judge-rig/data.ts      심사위원 그림 프레임 순서, 팻말·눈 영역, 팻말 들기 타이밍
+public/judges/             심사위원 그림(WebP 80장). 만든 과정은 scripts/judges/README.md
 app/api/judge/route.ts     POST /api/judge: 요청 검증 → 호출 제한 → runBattle → HTTP 응답
 lib/judge/battle.ts        코디 8개 동시 심사(최대 4), 실패 판정, 평균 보정, 순위
 lib/judge/client.ts        코디 1장 심사: 이미지 읽기, 프롬프트, 재시도, 응답 검증
@@ -89,4 +92,5 @@ scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 | [docs/decisions.md](docs/decisions.md) | 모델·비용 결정과 이유, 상태별 화면 문구 |
 | [docs/llm-judge-test-plan.md](docs/llm-judge-test-plan.md) | 심사 연동 설계와 검증 기준 |
 | [docs/llm-judge-test-result.md](docs/llm-judge-test-result.md) | 실제 모델 측정 결과 |
+| [scripts/judges/README.md](scripts/judges/README.md) | 심사위원 캐릭터 그림 생성·분석 과정, 모션 시안 보는 법 |
 | PLAN.md, REVIEW.md | 마지막 작업 지시서와 리뷰 (작업마다 덮어씀, 이력 아님) |
