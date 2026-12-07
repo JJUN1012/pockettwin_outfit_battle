@@ -7,7 +7,9 @@ import {
   framesFor,
   judgeImageSources,
   PADDLE_BOXES,
+  RAISE_ANTICIPATION_MS,
   RAISE_DURATION_MS,
+  RAISE_SCORE_VISIBLE_MS,
   RAISE_SEQUENCE,
   raiseTimeline,
 } from "./data";
@@ -71,5 +73,17 @@ describe("raise timeline", () => {
     const fps = (steps.length / last) * 1000;
     expect(fps).toBeGreaterThan(28);
     expect(fps).toBeLessThan(33);
+  });
+});
+
+describe("score visibility timing", () => {
+  it("waits until every judge's numbered raise frame is mostly visible", () => {
+    for (const id of JUDGE_IDS) {
+      const last = raiseTimeline(id).at(-1)!;
+      expect(last.pose).toBe("raise");
+      expect(RAISE_SCORE_VISIBLE_MS).toBeGreaterThanOrEqual(RAISE_ANTICIPATION_MS + last.at + last.fade / 2);
+    }
+    // Not so late that the counter lags the paddle noticeably.
+    expect(RAISE_SCORE_VISIBLE_MS).toBeLessThanOrEqual(RAISE_ANTICIPATION_MS + RAISE_DURATION_MS + 40);
   });
 });

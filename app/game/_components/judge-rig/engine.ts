@@ -4,7 +4,8 @@
  * - 눈 깜빡임: 눈 영역만 눈 감은 그림으로 위에서부터 덮었다가 걷는다(2.5~6.5초마다)
  * - 팻말 들기: 같은 구도로 그린 12장을 평균 초당 약 30장으로 바꿔 가며 섞는다(lib/judge-rig/data.ts의 raiseTimeline)
  * - 팻말 원근: 심사석 자리마다 팻말 면을 카메라 원근에 맞게 줄이고 기울인다(skew)
- * WebGL을 쓸 수 없으면 휘지 않는 2D 캔버스로 같은 그림을 바꿔 가며 그린다.
+ * WebGL을 쓸 수 없으면 휘지 않는 2D 캔버스로 같은 그림을 바꿔 가며 그린다. 그리던 중 컨텍스트를 잃으면 멈추고 onFailure로 알린다
+ * (복구를 기다리는 동안 심사위원과 점수가 사라지지 않도록 화면이 움직이지 않는 그림으로 바꾼다).
  * 연출 전용이라 점수와 저장 상태에는 영향이 없다.
  */
 import type { JudgeId } from "../../../../lib/judge/judges";
@@ -41,6 +42,8 @@ export type JudgeRigOptions = {
   phase?: number;
   /** 갸웃 위상(라디안). */
   ponderOffset?: number;
+  /** 그리던 중 WebGL 컨텍스트를 잃었을 때. 리그는 스스로 멈추고, 화면은 움직이지 않는 그림으로 바꾼다. */
+  onFailure?: () => void;
 };
 
 type Images = Readonly<Record<string, HTMLImageElement>>;
@@ -296,8 +299,8 @@ export class JudgeRig {
   private readonly sources: Record<string, Source> = {};
   private readonly scoreCanvas: HTMLCanvasElement;
   private texSize = 512;
-  private lost = false;
   private destroyed = false;
+  private readonly onFailure?: () => void;
 
   private gl: WebGLRenderingContext | null = null;
   private ctx2d: CanvasRenderingContext2D | null = null;
@@ -306,13 +309,10 @@ export class JudgeRig {
   private cache2d: Record<string, HTMLCanvasElement> = {};
   private count = 0;
 
-  private readonly onLost = (event: Event) => {
-    event.preventDefault();
-    this.lost = true;
-  };
-  private readonly onRestored = () => {
-    this.initGL();
-    this.lost = false;
+  private readonly onLost = () => {
+    if (this.destroyed) return;
+    this.destroy();
+    this.onFailure?.();
   };
 
   constructor(canvas: HTMLCanvasElement, id: JudgeId, images: Images, opts: JudgeRigOptions) {
@@ -329,15 +329,22 @@ export class JudgeRig {
     this.phase = opts.phase ?? JUDGE_INDEX[id] * 1.7;
     this.ponderOffset = opts.ponderOffset ?? 0;
     this.skew = opts.skew ?? [1, 0];
+    this.onFailure = opts.onFailure;
     this.nextBlinkAt = performance.now() + 1200 + Math.random() * 4000;
     this.timeline = this.set === "jury" ? raiseTimeline(id) : [];
     for (const [pose, file] of Object.entries(framesFor(this.set, id))) this.sources[pose] = images[file];
     this.scoreCanvas = document.createElement("canvas");
     this.scoreCanvas.width = this.scoreCanvas.height = 512;
 
-    this.initGL();
+    try {
+      this.initGL();
+    } catch (error) {
+      // 셰이더·프로그램을 만들지 못했으면 만든 컨텍스트를 바로 돌려준다(브라우저당 컨텍스트 수 제한).
+      this.gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      this.gl = null;
+      throw error;
+    }
     canvas.addEventListener("webglcontextlost", this.onLost);
-    canvas.addEventListener("webglcontextrestored", this.onRestored);
     register(this);
   }
 
@@ -351,7 +358,6 @@ export class JudgeRig {
     this.destroyed = true;
     unregister(this);
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
-    this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
     this.gl?.getExtension("WEBGL_lose_context")?.loseContext();
     this.gl = null;
   }
@@ -620,7 +626,7 @@ export class JudgeRig {
   }
 
   draw(now: number) {
-    if (this.lost || this.destroyed) return;
+    if (this.destroyed) return;
     if (!this.gl) {
       this.draw2d(now);
       return;

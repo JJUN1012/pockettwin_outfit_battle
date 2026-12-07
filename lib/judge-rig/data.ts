@@ -170,3 +170,16 @@ export function raiseTimeline(id: JudgeId): TimelineStep[] {
     return { pose, at: Math.round(at), fade };
   });
 }
+
+/**
+ * 팻말 들기를 시작한 뒤 점수가 적힌 마지막 그림(raise)이 화면에 절반 이상 보이기까지 걸리는 시간(심사위원 중 가장 긴 값).
+ * 점수는 마지막 그림에만 그려지므로, 화면은 이 시간이 지난 뒤 카운터에 점수를 더한다(동작 줄이기에서는 바로 든다).
+ */
+export const RAISE_SCORE_VISIBLE_MS =
+  RAISE_ANTICIPATION_MS +
+  Math.max(
+    ...JUDGE_IDS.map((id) => {
+      const last = raiseTimeline(id).at(-1)!;
+      return last.at + Math.ceil(last.fade / 2);
+    }),
+  );

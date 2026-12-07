@@ -12,7 +12,12 @@ const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".webp
 http.createServer(async (req, res) => {
   const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
   let file = path.join(root, rel);
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+  // 저장소 밖(root와 이름만 겹치는 형제 폴더 포함)과 점으로 시작하는 파일·폴더(.env.local, .git 등)는 보여 주지 않는다.
+  const inside = path.relative(root, file);
+  if (inside.startsWith("..") || path.isAbsolute(inside) || inside.split(path.sep).some((part) => part.startsWith("."))) {
+    res.writeHead(403).end();
+    return;
+  }
   if (rel === "" || rel.endsWith("/")) file = path.join(file, "index.html");
   try {
     const body = await readFile(file);

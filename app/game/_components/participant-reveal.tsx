@@ -7,6 +7,7 @@ import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_M
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
+import { RAISE_SCORE_VISIBLE_MS } from "../../../lib/judge-rig/data";
 import { playSfx } from "../../../lib/sound/engine";
 import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
 import { JuryScene } from "./jury-scene";
@@ -45,7 +46,9 @@ export function ParticipantReveal({
   const [stage, setStage] = useState<Stage>("runway");
   /** 첫 참가자 앞에서 화면 전체 커튼이 다 걷혔는지. 걷히기 전에는 가려진 건너뛰기 버튼을 두지 않는다. */
   const [curtainOpen, setCurtainOpen] = useState(introDelayMs === 0);
-  // 공개된 순서대로 쌓는다(화면 낭독기 안내에도 쓴다).
+  // 팻말을 들기 시작한 심사위원(심사석 그림에 전달한다).
+  const [raised, setRaised] = useState<readonly JudgeId[]>([]);
+  // 팻말의 점수가 보이게 된 순서대로 쌓는다. 카운터와 화면 낭독기 안내는 이 목록만 따른다.
   const [revealed, setRevealed] = useState<readonly JudgeId[]>([]);
   const [juryCurtainPhase, setJuryCurtainPhase] = useState(0);
   const [audiencePhase, setAudiencePhase] = useState(0);
@@ -54,6 +57,7 @@ export function ParticipantReveal({
   const reducedMotion = usePrefersReducedMotion();
   const runwayVisible = stage === "runway" || stage === "return";
 
+  const raisedSet = new Set(raised);
   const revealedSet = new Set(revealed);
   const roundTarget = ranking.reviews
     .filter(({ judgeId }) => revealedSet.has(judgeId))
@@ -64,6 +68,12 @@ export function ParticipantReveal({
   const done = revealed.length === JUDGE_IDS.length && display === target && roundDisplay === roundTarget;
   const lastJudge = revealed[revealed.length - 1];
   const lastReview = ranking.reviews.find(({ judgeId }) => judgeId === lastJudge);
+
+  const raiseJudge = useEffectEvent((judgeId: JudgeId) => {
+    setRaised((previous) => (previous.includes(judgeId) ? previous : [...previous, judgeId]));
+  });
+  // 점수가 적힌 마지막 그림이 보일 때까지 걸리는 시간(동작 줄이기에서는 팻말을 바로 드므로 0).
+  const scoreVisibleDelay = useEffectEvent(() => (reducedMotion ? 0 : RAISE_SCORE_VISIBLE_MS));
 
   const revealJudge = useEffectEvent((judgeId: JudgeId, timers: ReturnType<typeof setTimeout>[]) => {
     if (revealed.includes(judgeId)) return;
@@ -135,11 +145,17 @@ export function ParticipantReveal({
     return () => clearTimeout(timer);
   }, [stage, reducedMotion]);
 
-  // 3) 심사석이 화면에 들어온 시점부터 심사위원마다 0.5~3초 사이 무작위 시점에 팻말을 든다.
+  // 3) 심사석이 화면에 들어온 시점부터 심사위원마다 0.5~3초 사이 무작위 시점에 팻말을 들고,
+  //    점수가 적힌 마지막 그림이 보이면 카운터에 더한다.
   useEffect(() => {
     if (stage !== "jury") return;
     const delays = drawRevealDelays();
-    const timers = JUDGE_IDS.map((judgeId) => setTimeout(() => revealJudge(judgeId, timers), delays[judgeId]));
+    const scoreDelay = scoreVisibleDelay();
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (const judgeId of JUDGE_IDS) {
+      timers.push(setTimeout(() => raiseJudge(judgeId), delays[judgeId]));
+      timers.push(setTimeout(() => revealJudge(judgeId, timers), delays[judgeId] + scoreDelay));
+    }
     return () => timers.forEach(clearTimeout);
   }, [stage]);
 
@@ -187,7 +203,7 @@ export function ParticipantReveal({
             </div>
           </div>
           <div className="relative" aria-hidden={runwayVisible}>
-            <JuryScene reviews={ranking.reviews} revealed={revealedSet} curtainPhase={juryCurtainPhase} audiencePhase={audiencePhase} />
+            <JuryScene reviews={ranking.reviews} revealed={raisedSet} curtainPhase={juryCurtainPhase} audiencePhase={audiencePhase} />
             <ShowValance phase={juryCurtainPhase} />
             <RoundScoreBadge value={roundDisplay} />
           </div>
