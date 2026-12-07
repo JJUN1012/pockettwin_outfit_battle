@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>심사위원 3차 시안 · 모션</title>
+<style>
+  :root { --night:#15112a; --cream:#fbf3ec; --gold:#e0c07e; --gold-soft:#e8cf98; --rose:#e0566f; --ink:#3a2a35; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0c0a18; color:var(--cream); font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:28px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .lead { color:#cbbfd6; font-size:14px; margin:0 0 24px; line-height:1.65; }
+  .grid { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+  .panel { flex:1 1 420px; min-width:0; }
+  .panel h2 { font-size:15px; color:var(--gold); margin:0 0 10px; }
+  .note { font-size:12.5px; color:#a99fb8; margin:8px 0 0; line-height:1.55; }
+
+  /* 심사석: 400×540 장면 좌표를 그대로 쓰고 통째로 확대한다. */
+  .jury-frame { position:relative; width:100%; max-width:440px; aspect-ratio:400/540; overflow:hidden; border-radius:18px; background:var(--night); }
+  .stage { position:absolute; left:0; top:0; width:400px; height:540px; transform-origin:0 0; }
+  .stage > * { position:absolute; }
+  .stage canvas { filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+  .jury-label { position:absolute; left:0; right:0; top:12%; margin:0; text-align:center; color:var(--gold); font-size:11px; letter-spacing:.28em; text-transform:uppercase; font-weight:700; z-index:5; }
+  .hud { width:100%; max-width:440px; display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .hud .total { flex:1; background:#211a38; border-radius:14px; padding:8px 14px; display:flex; justify-content:space-between; align-items:center; }
+  .hud .total b { font-size:26px; font-variant-numeric:tabular-nums; color:#fff; }
+  button { font:inherit; border:0; border-radius:999px; padding:10px 16px; background:var(--rose); color:#fff; font-weight:700; cursor:pointer; }
+  button.ghost { background:#2b2347; }
+
+  /* 시작 화면 */
+  .lobby { position:relative; overflow:hidden; border-radius:22px; padding:56px 16px 24px; background:linear-gradient(180deg,#2a1d3f,#15112a); max-width:440px; }
+  .lobby::before { content:""; position:absolute; inset:0; background:radial-gradient(50% 70% at 50% 0%,rgba(255,236,205,.22),transparent 70%); pointer-events:none; }
+  .valance { position:absolute; left:0; right:0; top:0; height:40px; }
+  .lobby .label { position:relative; text-align:center; color:var(--gold); font-size:11px; letter-spacing:.28em; text-transform:uppercase; font-weight:700; margin:0; }
+  .lobby .title { position:relative; text-align:center; font-size:38px; font-weight:800; margin:6px 0 0; }
+  .lobby .sub { position:relative; text-align:center; font-size:13px; color:rgba(251,243,236,.7); margin:8px 0 0; }
+  .row { position:relative; margin-top:22px; display:flex; align-items:flex-end; justify-content:center; padding:0 2px; }
+  .row > div { width:20%; display:flex; justify-content:center; }
+  /* 허리 바로 아래까지 잘라 상반신 전체가 책상 위로 올라온다(그림 영역 0.98 × 0.95). */
+  .row canvas { width:124%; flex:none; aspect-ratio:0.98/0.95; display:block; }
+  .desk-top { position:relative; margin-top:-5px; height:8px; border-radius:3px 3px 0 0; background:var(--gold-soft); }
+  .desk { position:relative; height:32px; border-radius:0 0 12px 12px; background:linear-gradient(180deg,#7a1a31,#5a1123); }
+  .float { animation: float 3.4s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+
+  /* 취소 안내 */
+  .cancel { background:var(--cream); color:var(--ink); border-radius:22px; padding:24px 24px 30px; text-align:center; max-width:440px; }
+  .cancel .pair { display:flex; justify-content:center; gap:0; margin-bottom:12px; }
+  /* 전체가 기울어도 잘린 아래 끝이 비뚤게 보이지 않도록 아래쪽을 부드럽게 흐린다. */
+  .cancel canvas { width:118px; aspect-ratio:1/0.86; -webkit-mask-image:linear-gradient(#000 78%, transparent 99%); mask-image:linear-gradient(#000 78%, transparent 99%); }
+  .cancel .k { color:var(--rose); font-size:11px; letter-spacing:.28em; text-transform:uppercase; font-weight:700; margin:0; }
+  .cancel .m { font-size:17px; font-weight:700; margin:10px 0 0; line-height:1.6; }
+  .cancel .s { font-size:13px; color:#7a6a75; margin:6px 0 0; }
+  @media (prefers-reduced-motion: reduce) { .float { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>심사위원 3차 시안 · 모션</h1>
+  <p class="lead">심사석에서는 다섯 명 모두 책상이 향하는 왼쪽 아래를 같은 각도로 보고, 팻말도 같은 카메라 원근으로 참가자 쪽을 향합니다. 시작 화면·취소 안내에서는 2차 시안처럼 시선이 자유롭습니다. 팻말은 캐릭터가 <b>자기 팔로</b> 들어 올립니다(팔 내림부터 머리 위까지 같은 구도로 그린 12장을 초당 약 30장으로).<br>
+  그림 자체가 움직입니다: WebGL 메시로 숨쉬기, 고개 돌림·갸웃(얼굴 가운데가 더 움직이는 입체 변형), 머리카락 흔들림, 눈 깜빡임(2.5~6.5초마다, 눈꺼풀이 위에서 내려와 덮었다가 천천히 걷힘), 팻말을 들 때 움찔했다가 튀어 오르는 찌그러짐·늘어남, 위에서 비추는 조명의 윤곽광과 그늘을 넣었습니다.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>1. 심사석 · 팻말 공개</h2>
+      <div class="jury-frame" id="juryFrame">
+        <div class="stage" id="stage"></div>
+        <p class="jury-label">The Jury</p>
+      </div>
+      <div class="hud">
+        <div class="total"><span>누적 총점</span><b id="total">0</b></div>
+        <button id="replay">다시 공개</button>
+        <button id="lower" class="ghost">팻말 내리기</button>
+      </div>
+      <p class="note">점수는 시안용 무작위 값입니다. 화면이 열리면 심사위원마다 0.5~3초 무작위로 팻말을 듭니다(현재 게임과 같은 규칙).</p>
+    </section>
+
+    <section class="panel">
+      <h2>2. 시작 화면 · 둥실 떠다니기 + 숨쉬기</h2>
+      <div class="lobby">
+        <svg class="valance" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="vel" x1="0" x2="1"><stop offset="0" stop-color="#5e0f22"/><stop offset=".5" stop-color="#9b2340"/><stop offset="1" stop-color="#6a1328"/></linearGradient></defs>
+          <path id="valancePath" fill="url(#vel)"/>
+          <path d="M0 17 H400" stroke="#c9a35c" stroke-width="1.6" stroke-opacity=".85"/>
+        </svg>
+        <p class="label">Petit Runway Battle</p>
+        <p class="title">AI 코디 배틀</p>
+        <p class="sub">옷장 속 코디로 오늘의 주제를 완성하세요</p>
+        <div class="row" id="lobbyRow"></div>
+        <div class="desk-top"></div>
+        <div class="desk"></div>
+      </div>
+
+      <h2 style="margin-top:28px">3. 게임 취소 안내 · 고개 갸웃</h2>
+      <div class="cancel">
+        <div class="pair" id="cancelPair"></div>
+        <p class="k">Show cancelled</p>
+        <p class="m">심사 중 문제가 생겨 이번 게임은 취소됐어요.</p>
+        <p class="s">잠시 후 처음 화면으로 이동해요.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const JUDGE_IDS = ["theme", "artist", "design", "story", "impact"];
+const JUDGE_COLORS = { theme:"#4b5bd0", artist:"#d0507f", design:"#2a9478", story:"#7b58c2", impact:"#d9922a" };
+const JUDGE_INK = { theme:"#3f4fb8", artist:"#b8326f", design:"#1a7558", story:"#6443b0", impact:"#9a5a06" };
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/*
+ * 캐릭터별 리그 값(그림 좌표 0~1, y는 아래로).
+ * head: 얼굴 가운데, headR: 얼굴 반지름, neck: 목 높이, hair: 머리카락 흔들림 세기,
+ * paddle: 팻말을 든 그림에서 빈 크림색 면(자동 검출), low·mid·high: 팔을 올리는 사이 프레임의 팻말 면.
+ */
+/**
+ * 팻말을 드는 동안 지나는 그림 12장(순서대로). 공통 9장에, 심사위원마다 팻말이 가장 많이 움직이는 칸 3곳의
+ * 사이 그림("앞-뒤" 이름)을 더했다.
+ */
+const RAISE_SEQ = {
+  theme: ["rest", "p1", "low", "p3", "p3-mid", "mid", "mid-p5", "p5", "p5-high", "high", "p7", "raise"],
+  artist: ["rest", "p1", "low", "p3", "p3-mid", "mid", "mid-p5", "p5", "p5-high", "high", "p7", "raise"],
+  design: ["rest", "p1", "low", "low-p3", "p3", "mid", "p5", "p5-high", "high", "high-p7", "p7", "raise"],
+  story: ["rest", "p1", "low", "p3", "p3-mid", "mid", "mid-p5", "p5", "p5-high", "high", "p7", "raise"],
+  impact: ["rest", "p1", "low", "low-p3", "p3", "p3-mid", "mid", "p5", "high", "high-p7", "p7", "raise"],
+};
+/** 사이 그림의 팻말 면(크림색, 자동 검출). */
+const BETWEEN_BOXES = {
+  theme: { "p3-mid":[.0586,.4844,.2539,.6719], "mid-p5":[.0547,.3398,.2578,.5430], "p5-high":[.0781,.2031,.3008,.4219] },
+  artist: { "p3-mid":[.0742,.4219,.2461,.5859], "mid-p5":[.0586,.3281,.2578,.5352], "p5-high":[.1055,.1914,.3164,.3945] },
+  design: { "low-p3":[.1211,.5859,.2734,.7344], "p5-high":[.1523,.2461,.3359,.4141], "high-p7":[.1719,.0977,.4219,.3047] },
+  story: { "p3-mid":[.0703,.4180,.2695,.6094], "mid-p5":[.0742,.3281,.2813,.5313], "p5-high":[.1055,.1797,.3281,.3867] },
+  impact: { "low-p3":[.0586,.5313,.2305,.6914], "p3-mid":[.0469,.3516,.2578,.5469], "high-p7":[.0938,.1250,.3945,.3477] },
+};
+
+const RIG = {
+  theme:  { head:[.52,.52], headR:[.30,.26], neck:.75, hair:.25, period:3.4, paddle:[.1211,.0742,.3789,.3047], mid:[.0586,.4297,.2656,.6367], low:[.0977,.6172,.2813,.7930], high:[.0977,.1445,.3438,.3633], p1:[.1016,.6914,.2773,.8594], p3:[.1055,.5781,.2773,.7422], p5:[.0938,.2773,.2969,.4727], p7:[.1211,.0664,.3750,.2930] },
+  artist: { head:[.50,.50], headR:[.33,.27], neck:.74, hair:1.0, period:3.7, paddle:[.1172,.1133,.3633,.3594], mid:[.0664,.3633,.2617,.5703], low:[.0898,.6055,.2617,.7695], high:[.1133,.1523,.3516,.3672], p1:[.1172,.7031,.2695,.8594], p3:[.0938,.5195,.2578,.6758], p5:[.0938,.2305,.2969,.4453], p7:[.1133,.0977,.3555,.3242] },
+  design: { head:[.52,.50], headR:[.31,.27], neck:.74, hair:.45, period:3.2, paddle:[.2070,.0625,.4531,.2773], mid:[.1055,.4023,.3008,.5938], low:[.1289,.6406,.2852,.7891], high:[.1953,.1523,.4219,.3359], p1:[.1367,.7148,.2852,.8555], p3:[.1367,.5508,.2891,.7031], p5:[.1172,.3438,.2969,.5195], p7:[.1953,.0703,.4375,.2695] },
+  story:  { head:[.50,.51], headR:[.33,.27], neck:.74, hair:1.0, period:3.9, paddle:[.1484,.0977,.3906,.3164], mid:[.0781,.3711,.2852,.5625], low:[.0898,.5938,.2852,.7695], high:[.1367,.1523,.3672,.3477], p1:[.1250,.6953,.3047,.8555], p3:[.0859,.5117,.2734,.6914], p5:[.1172,.2578,.3242,.4414], p7:[.1367,.0938,.3828,.3008] },
+  impact: { head:[.53,.50], headR:[.32,.27], neck:.74, hair:.8,  period:3.0, paddle:[.1016,.0977,.4258,.3438], mid:[.0508,.2969,.3047,.5313], low:[.0859,.6250,.2578,.7734], high:[.0898,.2148,.3594,.4102], p1:[.0859,.7148,.2617,.8672], p3:[.0625,.5039,.2383,.6641], p5:[.0820,.2344,.3398,.4375], p7:[.1016,.0938,.4141,.3203] },
+};
+/** 눈 영역: 눈 감은 그림과 원본의 차이가 몰린 곳(자동 검출). 이 영역만 눈 감은 그림으로 바꿔 깜빡인다. */
+const EYES = {
+  theme:  { rest:[.344,.578,.609,.703], raise:[.344,.578,.609,.703] },
+  artist: { rest:[.328,.563,.578,.703], raise:[.313,.563,.594,.703] },
+  design: { rest:[.344,.547,.641,.734], raise:[.359,.547,.641,.688] },
+  story:  { rest:[.359,.531,.641,.719], raise:[.359,.531,.656,.703] },
+  impact: { rest:[.297,.547,.578,.703], raise:[.297,.578,.594,.719] },
+};
+/** 심사석 밖(시작 화면·취소 안내)에서 쓰는 자유 시선 그림(2차 시안 전신 그림의 위쪽 정사각형)의 눈 영역. */
+const EYES_FREE = {
+  theme:  [.391,.375,.734,.516],
+  artist: [.313,.453,.594,.563],
+  design: [.328,.453,.656,.547],
+  story:  [.450,.410,.720,.540],
+  impact: [.250,.406,.609,.578],
+};
+/** 자유 시선 그림의 리그 값: 눈 영역에서 얼굴 가운데·크기·목 높이를 어림한다. */
+function freeRig(id) {
+  const [x0, y0, x1, y1] = EYES_FREE[id], w = x1 - x0;
+  return { ...RIG[id], head: [(x0 + x1) / 2, (y0 + y1) / 2 - 0.02], headR: [w * 1.3, w * 1.0], neck: y1 + 0.09, paddle: null, mid: null };
+}
+const EYE_MARGIN = 0.025;
+const NO_RECT = [-1, -1, -1, -1];
+
+// ───────────────────────── 그림 불러오기 ─────────────────────────
+const images = {};
+function loadImage(src) {
+  return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
+}
+async function loadAll() {
+  await Promise.all(JUDGE_IDS.flatMap((id) => [...RAISE_SEQ[id], "rest-blink", "raise-blink", "free", "free-blink"].map(async (pose) => {
+    images[`${id}-${pose}`] = await loadImage(`/public/judges/${id}-${pose}.webp`);
+  })));
+}
+
+// ───────────────────────── WebGL 메시 리그 ─────────────────────────
+const VERT = `
+attribute vec2 aUV;
+uniform vec4 uCrop; uniform vec4 uView;
+uniform mediump vec2 uHead; uniform mediump vec2 uHeadR; uniform float uNeck;
+uniform mediump float uYaw; uniform mediump float uMix;
+uniform float uBreath, uTilt, uNod, uLean, uSquash, uSway, uHairAmp;
+uniform vec4 uProtA; uniform vec4 uProtB;
+uniform vec4 uPadA; uniform vec4 uPadB; uniform vec2 uSkew;
+varying vec2 vTex; varying float vHead;
+float inRect(vec2 p, vec4 r) {
+  vec2 a = smoothstep(r.xy - 0.05, r.xy, p) * (1.0 - smoothstep(r.zw, r.zw + 0.05, p));
+  return a.x * a.y;
+}
+float inRectTight(vec2 p, vec4 r) {
+  vec2 a = smoothstep(r.xy - 0.035, r.xy, p) * (1.0 - smoothstep(r.zw, r.zw + 0.035, p));
+  return a.x * a.y;
+}
+/*
+ * 팻말 원근: 팻말 면이 왼쪽 아래(참가자 쪽)를 향하도록 손잡이 위 가운데를 축으로 가로를 줄이고(uSkew.x),
+ * 살짝 기울이며(uSkew.y), 가까운 오른쪽 모서리를 조금 더 길게(사다리꼴) 만든다. 현재 게임 팻말과 같은 카메라 값.
+ */
+vec2 paddleOffset(vec2 p, vec4 r) {
+  if (r.x < 0.0) return vec2(0.0);
+  vec2 c = vec2((r.x + r.z) * 0.5, r.w);
+  float half_w = (r.z - r.x) * 0.5;
+  float dx = p.x - c.x;
+  vec2 n = vec2(c.x + uSkew.x * dx, c.y + (p.y - c.y) * (1.0 + 0.08 * dx / half_w) + uSkew.y * dx);
+  return (n - p) * inRectTight(p, r);
+}
+vec2 rot(vec2 v, float a) { return vec2(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a)); }
+void main() {
+  vec2 p = mix(uCrop.xy, uCrop.zw, aUV);
+  vTex = p;
+  vec2 d = (p - uHead) / uHeadR;
+  float prot = mix(inRect(p, uProtA), inRect(p, uProtB), uMix);
+  float wH = (1.0 - smoothstep(uNeck - 0.06, uNeck + 0.03, p.y)) * (1.0 - smoothstep(1.3, 2.0, abs(d.x))) * (1.0 - prot);
+  vHead = wH;
+  vec2 q = p + mix(paddleOffset(p, uPadA), paddleOffset(p, uPadB), uMix);
+  vec2 pivot = vec2(uHead.x, uNeck);
+  q = pivot + rot(q - pivot, uTilt * wH);
+  q.x += uYaw * 0.022 * wH * max(0.0, 1.0 - d.x * d.x * 0.6);
+  q.y += uNod * 0.014 * wH;
+  float hair = smoothstep(0.55, 1.05, abs(d.x)) * smoothstep(uHead.y - 0.12, 1.0, p.y) * (1.0 - prot);
+  q.x += uSway * uHairAmp * 0.013 * hair;
+  float cx = uHead.x;
+  q.x = cx + (q.x - cx) * (1.0 + 0.007 * uBreath * (1.0 - wH));
+  q.y = 1.0 - (1.0 - q.y) * (1.0 + 0.010 * uBreath);
+  q.x = cx + (q.x - cx) * (1.0 - 0.5 * uSquash);
+  q.y = 1.0 - (1.0 - q.y) * (1.0 + uSquash);
+  q = vec2(cx, 1.0) + rot(q - vec2(cx, 1.0), uLean);
+  vec2 c = (q - uView.xy) / (uView.zw - uView.xy);
+  gl_Position = vec4(c.x * 2.0 - 1.0, 1.0 - c.y * 2.0, 0.0, 1.0);
+}`;
+const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTexA; uniform sampler2D uTexB; uniform mediump float uMix;
+uniform mediump float uYaw; uniform mediump vec2 uHead; uniform mediump vec2 uHeadR; uniform float uLight;
+uniform sampler2D uBlinkA; uniform sampler2D uBlinkB; uniform vec4 uEyeA; uniform vec4 uEyeB; uniform float uBlink;
+varying vec2 vTex; varying float vHead;
+float eyeMask(vec2 p, vec4 r) {
+  vec2 a = smoothstep(r.xy - 0.03, r.xy, p) * (1.0 - smoothstep(r.zw, r.zw + 0.03, p));
+  return a.x * a.y;
+}
+/*
+ * 눈꺼풀: 눈 영역 위에서부터 감은 눈 그림이 내려오며 덮고(감기), 다시 위로 걷힌다(뜨기).
+ * 두 그림을 반투명하게 겹치지 않아 눈동자가 비쳐 보이지 않는다.
+ */
+float lidMask(vec2 p, vec4 r, float amount) {
+  float lid = mix(r.y - 0.02, r.w + 0.02, amount);
+  return eyeMask(p, r) * (1.0 - smoothstep(lid - 0.018, lid + 0.018, p.y)) * smoothstep(0.0, 0.05, amount);
+}
+void main() {
+  vec4 a = mix(texture2D(uTexA, vTex), texture2D(uBlinkA, vTex), lidMask(vTex, uEyeA, uBlink));
+  vec4 b = mix(texture2D(uTexB, vTex), texture2D(uBlinkB, vTex), lidMask(vTex, uEyeB, uBlink));
+  vec4 col = mix(a, b, uMix);
+  vec2 up = vec2(0.006, -0.011);
+  float above = mix(texture2D(uTexA, vTex + up).a, texture2D(uTexB, vTex + up).a, uMix);
+  float rim = col.a * (1.0 - above);
+  float side = (vTex.x - uHead.x) / uHeadR.x;
+  float shade = 1.0 + uYaw * 0.07 * side * vHead;
+  shade *= mix(1.0, 0.78, smoothstep(0.82, 0.99, vTex.y) * uLight);
+  shade *= 1.0 + 0.06 * (0.45 - vTex.x) * uLight;
+  col.rgb *= shade;
+  col.rgb += vec3(1.0, 0.9, 0.74) * rim * 0.38 * uLight;
+  gl_FragColor = col;
+}`;
+
+function compile(gl, type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+
+/** 감쇠 스프링: 목표값 주위로 튕기며 멈춘다. */
+class Spring {
+  constructor(k = 170, c = 13) { this.k = k; this.c = c; this.x = 0; this.v = 0; this.target = 0; }
+  step(dt) {
+    if (REDUCED) { this.x = this.target; this.v = 0; return; }
+    const a = -this.k * (this.x - this.target) - this.c * this.v;
+    this.v += a * dt; this.x += this.v * dt;
+  }
+}
+
+const GRID = 40;
+const rigs = [];
+
+class JudgeRig {
+  /**
+   * @param canvas 그릴 캔버스
+   * @param id 심사위원
+   * @param opts crop: 그림에서 쓸 영역, pad: 캔버스 여백(그림 좌표), light: 조명 세기, mode: "jury" | "idle" | "ponder"
+   */
+  constructor(canvas, id, opts = {}) {
+    this.canvas = canvas; this.id = id;
+    /** "jury": 심사석용(왼쪽 아래를 보는 3장 + 팻말). "free": 시작 화면·취소 안내용 자유 시선 그림. */
+    this.set = opts.set || "jury";
+    this.rig = this.set === "free" ? freeRig(id) : RIG[id];
+    /** 팻말 원근 [가로 배율, 기울기]. 심사석 자리마다 다르다. */
+    this.skew = opts.skew || [1, 0];
+    this.crop = opts.crop || [0, 0, 1, 1];
+    const pad = opts.pad ?? 0.06;
+    this.view = [this.crop[0] - pad, this.crop[1] - pad, this.crop[2] + pad, this.crop[3] + pad];
+    this.light = opts.light ?? 1;
+    this.mode = opts.mode || "jury";
+    this.phase = opts.phase ?? JUDGE_IDS.indexOf(id) * 1.7;
+    this.ponderOffset = opts.ponderOffset || 0;
+    this.squash = new Spring(110, 10); this.lean = new Spring(80, 9); this.nod = new Spring(90, 9);
+    /** 눈 깜빡임: 2.5~6.5초마다 한 번, 가끔 두 번 연달아. 감기 110ms → 감은 채 50ms → 뜨기 170ms. */
+    this.blinks = []; this.nextBlinkAt = performance.now() + 1200 + Math.random() * 4000;
+    this.yawBias = 0; this.yawBiasTarget = 0;
+    this.frameFrom = "rest"; this.frameTo = "rest"; this.mixStart = 0; this.mixDur = 0;
+    this.queue = []; this.score = null;
+    this.initGL();
+    this.lost = false;
+    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; });
+    canvas.addEventListener("webglcontextrestored", () => { this.initGL(); this.lost = false; });
+    rigs.push(this);
+  }
+
+  initGL() {
+    const gl = this.canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: true });
+    if (!gl) throw new Error("WebGL을 쓸 수 없습니다.");
+    this.gl = gl;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    this.prog = prog;
+    const uv = [], idx = [];
+    for (let y = 0; y <= GRID; y++) for (let x = 0; x <= GRID; x++) uv.push(x / GRID, y / GRID);
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      const i = y * (GRID + 1) + x;
+      idx.push(i, i + 1, i + GRID + 1, i + 1, i + GRID + 2, i + GRID + 1);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "aUV");
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    this.count = idx.length;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.u = {};
+    for (const name of ["uCrop","uView","uHead","uHeadR","uNeck","uBreath","uYaw","uTilt","uNod","uLean","uSquash","uSway","uHairAmp","uMix","uProtA","uProtB","uTexA","uTexB","uLight","uBlinkA","uBlinkB","uEyeA","uEyeB","uBlink","uPadA","uPadB","uSkew"]) {
+      this.u[name] = gl.getUniformLocation(prog, name);
+    }
+    this.tex = {};
+    // 처음 한 번만 원본을 정한다. 컨텍스트 복구 때는 점수를 그려 넣은 팻말까지 지금 원본 그대로 다시 올린다.
+    if (!this.sources) {
+      // 자유 시선 세트는 '팔 내림' 자리에 자유 시선 그림을 쓴다(팻말을 들지 않는다).
+      const files = this.set === "free"
+        ? { rest: "free", "rest-blink": "free-blink" }
+        : Object.fromEntries([...RAISE_SEQ[this.id], "rest-blink", "raise-blink"].map((pose) => [pose, pose]));
+      this.sources = {};
+      for (const [pose, file] of Object.entries(files)) this.sources[pose] = images[`${this.id}-${file}`];
+      this.scoreCanvas = document.createElement("canvas");
+      this.scoreCanvas.width = this.scoreCanvas.height = 512;
+      this.texSize = 512;
+    }
+    for (const pose of Object.keys(this.sources)) this.upload(pose);
+  }
+
+  /** 원본(512)을 화면에 그려지는 크기로 단계적으로 줄이고 살짝 선명하게 한 뒤 올린다. */
+  upload(pose) {
+    const source = this.sources[pose];
+    const size = this.texSize;
+    this.tex[pose] = this.makeTexture(size >= source.width ? source : downscale(source, size), this.tex[pose]);
+  }
+
+  /** 화면 크기가 바뀌면 그 크기에 맞는 텍스처로 다시 만든다. */
+  setTextureSize(size) {
+    size = Math.max(64, Math.min(512, Math.round(size)));
+    if (Math.abs(size - this.texSize) < 8) return;
+    this.texSize = size;
+    for (const pose of Object.keys(this.sources)) this.upload(pose);
+  }
+
+  makeTexture(source, tex) {
+    const gl = this.gl;
+    tex = tex || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    // 2의 거듭제곱 크기(원본 512)일 때만 밉맵을 쓰고, 화면 크기로 줄인 텍스처는 그대로 선형 보간한다.
+    const isPot = (n) => n > 0 && (n & (n - 1)) === 0;
+    const pot = isPot(source.width) && isPot(source.height);
+    if (pot) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  /** 팻말 면에 점수를 그려 넣은 '든 그림'을 만든다(점수가 팻말과 함께 휘어진다). */
+  setScore(score) {
+    if (this.set === "free") return;
+    this.score = score;
+    const c = this.scoreCanvas, ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, 512, 512);
+    ctx.drawImage(images[`${this.id}-raise`], 0, 0, 512, 512);
+    const [x0, y0, x1, y1] = this.rig.paddle.map((v) => v * 512);
+    const w = x1 - x0, h = y1 - y0;
+    ctx.strokeStyle = JUDGE_COLORS[this.id]; ctx.globalAlpha = .45; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(x0 + w * .08, y0 + h * .08, w * .84, h * .84, 10); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = JUDGE_INK[this.id];
+    ctx.font = `900 ${Math.round(h * .62)}px Arial, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(score), x0 + w / 2, y0 + h * .54);
+    this.sources.raise = c;
+    this.upload("raise");
+  }
+
+  showFrame(pose, now, dur = 70) {
+    const shown = this.mixValue(now) >= 0.5 ? this.frameTo : this.frameFrom;
+    this.frameFrom = shown; this.frameTo = pose; this.mixStart = now; this.mixDur = REDUCED ? 0 : dur;
+  }
+  mixValue(now) { return this.mixDur <= 0 ? 1 : Math.min(1, (now - this.mixStart) / this.mixDur); }
+
+  schedule(at, fn) { this.queue.push({ at, fn }); this.queue.sort((a, b) => a.at - b.at); }
+
+  /**
+   * 팻말 들기: 0.15초 동안 살짝 움츠렸다가(예비 동작), 팔이 12장의 그림(내림 → … → 머리 위)을 약 0.36초 동안 지나며
+   * 올라간다(평균 초당 약 30장, 팔이 다 올라가기까지 약 0.5초). 그림마다 팻말이 움직인 거리가 고르지 않으므로, 팻말 위치를 기준으로
+   * '조금 천천히 출발 → 일정하게 → 조금 천천히 멈춤' 곡선에 맞춰 각 그림을 보여 줄 시각을 정한다.
+   * 몸은 팔을 따라 조금씩 늘어났다가 출렁이며 멈춘다.
+   */
+  raise(now) {
+    this.queue = [];
+    if (this.set === "free") return;
+    this.dropPendingBlinks(now);
+    if (REDUCED) { this.showFrame("raise", now, 0); this.yawBiasTarget = this.yawBias = -0.6; return; }
+    const kicks = {
+      p1: () => { this.squash.target = 0; this.nod.target = 0; this.lean.target = 0; this.squash.v += 0.15; this.nod.v -= 1.0; },
+      low: () => { this.squash.v += 0.1; this.nod.v -= 0.5; },
+      p3: () => { this.squash.v += 0.12; this.lean.v -= 0.05; },
+      mid: () => { this.squash.v += 0.13; this.lean.v -= 0.06; },
+      p5: () => { this.squash.v += 0.15; this.lean.v -= 0.07; },
+      high: () => { this.squash.v += 0.15; this.lean.v -= 0.08; this.yawBiasTarget = -0.6; },
+      p7: () => { this.squash.v += 0.1; },
+      raise: () => { this.squash.v += 0.08; },
+    };
+    const seq = RAISE_SEQ[this.id], timeline = this.raiseTimeline();
+    const idx = seq.indexOf(this.shownPose(now));
+    if (idx <= 0) {
+      // 팔 내림에서 시작: 예비 동작 뒤 처음부터
+      this.squash.target = -0.025; this.nod.target = 0.5; this.lean.target = 0.01;
+      for (const { pose, at, fade } of timeline) this.schedule(now + 150 + at, (t) => { kicks[pose]?.(); this.showFrame(pose, t, fade); });
+      return;
+    }
+    // 내리던 중이나 반쯤 든 상태: 예비 동작 없이 지금 그림 다음부터 같은 간격으로 이어 든다.
+    this.squash.target = 0; this.nod.target = 0; this.lean.target = 0;
+    this.yawBiasTarget = idx >= seq.indexOf("high") ? -0.6 : this.yawBiasTarget;
+    const base = timeline[idx - 1].at;
+    const rest = timeline.slice(idx);
+    if (!rest.length) { if (this.frameTo !== "raise") this.showFrame("raise", now, 30); return; }
+    for (const { pose, at, fade } of rest) this.schedule(now + (at - base), (t) => { kicks[pose]?.(); this.showFrame(pose, t, fade); });
+  }
+
+  /** 지금 화면에 더 많이 보이는 그림. */
+  shownPose(now) { return this.mixValue(now) >= 0.5 ? this.frameTo : this.frameFrom; }
+
+  /** 동작이 바뀔 때 아직 시작하지 않은 깜빡임(두 번째 깜빡임 등)은 지운다. */
+  dropPendingBlinks(now) { this.blinks = this.blinks.filter((start) => start <= now); }
+
+  /** 들기 그림 8장(p1~raise)을 보여 줄 시각(ms, 예비 동작 뒤 기준)과 섞는 시간. 판정마다 한 번 계산해 둔다. */
+  raiseTimeline() {
+    if (this._timeline) return this._timeline;
+    const poses = RAISE_SEQ[this.id].slice(1);
+    // 팻말 중심 높이. 팔 내림 그림에는 팻말이 없으므로 첫 칸(내림 → 들기 시작)은 나머지 칸의 평균 거리로 본다.
+    const y = poses.map((p) => { const b = this.paddleBox(p); return (b[1] + b[3]) / 2; });
+    const gaps = y.slice(1).map((v, i) => Math.max(0.02, y[i] - v));
+    gaps.unshift(gaps.reduce((a, b) => a + b, 0) / gaps.length);
+    const dist = [0];
+    for (const g of gaps) dist.push(dist[dist.length - 1] + g);
+    const total = dist[dist.length - 1], DURATION = 360, MIN_GAP = 22;
+    let prev = -MIN_GAP;
+    this._timeline = poses.map((pose, i) => {
+      const d = dist[i + 1] / total;
+      // 등속과 사인 가감속(ease-in-out)의 역함수를 반씩 섞는다: 팻말이 d만큼 왔을 때의 시간 비율
+      let at = DURATION * (0.5 * d + (0.5 * Math.acos(1 - 2 * d)) / Math.PI);
+      at = Math.max(at, prev + MIN_GAP);
+      const fade = Math.round(Math.min(32, (at - prev) * 0.85));
+      prev = at;
+      return { pose, at: Math.round(at), fade };
+    });
+    return this._timeline;
+  }
+
+  lower(now) {
+    this.queue = [];
+    // 예비 동작 중에 취소돼도 움츠림·끄덕임이 남지 않게 먼저 되돌린다.
+    this.squash.target = 0; this.nod.target = 0; this.lean.target = 0; this.yawBiasTarget = 0;
+    if (this.set === "free") return;
+    this.dropPendingBlinks(now);
+    if (this.frameTo === "rest") return;
+    if (REDUCED) { this.showFrame("rest", now, 0); this.yawBias = 0; return; }
+    // 지금 보이는 그림 바로 아래 그림부터 내린다(반쯤 든 상태에서 위로 튀지 않는다).
+    const seq = RAISE_SEQ[this.id];
+    const idx = Math.max(1, seq.indexOf(this.shownPose(now)));
+    seq.slice(0, idx).reverse().forEach((pose, i) => this.schedule(now + i * 33, (t) => {
+      this.showFrame(pose, t, pose === "rest" ? 50 : 28);
+      if (pose === "rest") this.squash.v -= 0.3;
+    }));
+  }
+
+  update(now, dt) {
+    while (this.queue.length && this.queue[0].at <= now) { const job = this.queue.shift(); job.fn(job.at); }
+    this.squash.step(dt); this.lean.step(dt); this.nod.step(dt);
+    this.yawBias += (this.yawBiasTarget - this.yawBias) * Math.min(1, dt * 4);
+    if (now >= this.nextBlinkAt) {
+      // 팔을 올리고 내리는 중에는 깜빡이지 않고 조금 미룬다.
+      const busy = this.queue.length > 0 || this.mixValue(now) < 1 || (this.frameTo !== "rest" && this.frameTo !== "raise");
+      if (busy) this.nextBlinkAt = now + 300;
+      else {
+        this.blinks.push(now);
+        if (Math.random() < 0.1) this.blinks.push(now + 420);
+        this.nextBlinkAt = now + 2500 + Math.random() * 4000;
+      }
+    }
+    this.blinks = this.blinks.filter((start) => now - start < 600);
+  }
+
+  /** 지금 눈을 얼마나 감았는지(0~1). */
+  blinkAmount(now) {
+    let amount = 0;
+    for (const start of this.blinks) {
+      const t = now - start;
+      if (t < 0) continue;
+      // 빠르게 감고(110ms, 가속) 잠깐 멈췄다가(50ms) 천천히 뜬다(170ms, 감속).
+      const ease = (x) => x * x * (3 - 2 * x);
+      const v = REDUCED ? (t < 160 ? 1 : 0) : t < 110 ? ease(t / 110) : t < 160 ? 1 : t < 330 ? 1 - ease((t - 160) / 170) : 0;
+      amount = Math.max(amount, v);
+    }
+    return amount;
+  }
+
+  blinkTexture(pose) { return this.tex[pose === "raise" ? "raise-blink" : "rest-blink"]; }
+  eyeRect(pose) {
+    const box = this.set === "free" ? (pose === "rest" ? EYES_FREE[this.id] : null) : EYES[this.id][pose];
+    return box ? [box[0] - EYE_MARGIN, box[1] - EYE_MARGIN, box[2] + EYE_MARGIN, box[3] + EYE_MARGIN] : NO_RECT;
+  }
+
+  draw(now) {
+    if (this.lost) return;
+    const gl = this.gl, u = this.u, r = this.rig, t = now / 1000, ph = this.phase;
+    const idle = REDUCED ? 0 : 1;
+    const breath = idle * Math.sin((t * 2 * Math.PI) / r.period + ph);
+    let yaw = this.yawBias + idle * (0.38 * Math.sin(t * 0.6 + ph) + 0.22 * Math.sin(t * 0.27 + ph * 2));
+    let tilt = idle * 0.02 * Math.sin(t * 0.45 + ph);
+    // 갸웃: 얼굴만 휘지 않고 캐릭터 전체가 아래 가운데를 축으로 ±3도 기운다(기존 ponder와 같은 각도·2.2초 주기).
+    const ponderLean = this.mode === "ponder" ? idle * (3 * Math.PI / 180) * Math.sin((t * 2 * Math.PI) / 2.2 + this.ponderOffset) : 0;
+    if (this.mode === "ponder") tilt = 0;
+    // 머리카락은 몸이 기울 때 반대쪽으로 살짝 늦게 따라온다.
+    const sway = idle * (0.75 * Math.sin(t * 1.3 + ph) + 0.25 * Math.sin(t * 2.3 + ph)) - this.lean.v * 0.9 + tilt * 6 - ponderLean * 4;
+
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const mix = this.mixValue(now);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[this.frameFrom]);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex[this.frameTo]);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.blinkTexture(this.frameFrom));
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.blinkTexture(this.frameTo));
+    gl.uniform1i(u.uTexA, 0); gl.uniform1i(u.uTexB, 1); gl.uniform1i(u.uBlinkA, 2); gl.uniform1i(u.uBlinkB, 3);
+    gl.uniform4fv(u.uEyeA, this.eyeRect(this.frameFrom)); gl.uniform4fv(u.uEyeB, this.eyeRect(this.frameTo));
+    gl.uniform1f(u.uBlink, this.blinkAmount(now));
+    gl.uniform1f(u.uMix, mix);
+    gl.uniform4fv(u.uCrop, this.crop); gl.uniform4fv(u.uView, this.view);
+    gl.uniform2fv(u.uHead, r.head); gl.uniform2fv(u.uHeadR, r.headR); gl.uniform1f(u.uNeck, r.neck);
+    gl.uniform1f(u.uBreath, breath); gl.uniform1f(u.uYaw, yaw); gl.uniform1f(u.uTilt, tilt);
+    gl.uniform1f(u.uNod, this.nod.x); gl.uniform1f(u.uLean, this.lean.x + ponderLean); gl.uniform1f(u.uSquash, this.squash.x);
+    gl.uniform1f(u.uSway, sway); gl.uniform1f(u.uHairAmp, r.hair); gl.uniform1f(u.uLight, this.light);
+    gl.uniform4fv(u.uProtA, this.protect(this.frameFrom)); gl.uniform4fv(u.uProtB, this.protect(this.frameTo));
+    gl.uniform4fv(u.uPadA, this.paddleRect(this.frameFrom)); gl.uniform4fv(u.uPadB, this.paddleRect(this.frameTo));
+    gl.uniform2fv(u.uSkew, this.skew);
+    gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  /** 그림별 팻말 면(크림색). 팔 내림·자유 시선 그림은 없다. */
+  paddleBox(pose) {
+    return pose === "raise" ? this.rig.paddle : (pose !== "rest" && (BETWEEN_BOXES[this.id][pose] || this.rig[pose])) || null;
+  }
+
+  /** 원근을 줄 팻말 영역(크림색 면 + 금테). 팻말이 없는 그림은 빈 값. */
+  paddleRect(pose) {
+    const box = this.paddleBox(pose);
+    return box ? [box[0] - 0.03, box[1] - 0.03, box[2] + 0.03, box[3] + 0.03] : NO_RECT;
+  }
+
+  /** 팻말과 든 팔은 고개 움직임에 휘지 않도록 보호한다. */
+  protect(pose) {
+    if (pose === "rest") return [-1, -1, -1, -1];
+    const box = this.paddleBox(pose);
+    if (!box) return NO_RECT;
+    const [x0, y0, x1] = box;
+    return [x0 - 0.06, y0 - 0.04, Math.min(x1 + 0.02, 0.44), 0.8];
+  }
+
+  resize(cssW, cssH) {
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(cssW * dpr); this.canvas.height = Math.round(cssH * dpr);
+    // 그림 한 변(그림 좌표 1.0)이 캔버스에서 차지하는 픽셀 수에 맞춰 텍스처를 만든다(조금 여유를 둔다).
+    this.setTextureSize((this.canvas.width / (this.view[2] - this.view[0])) * 1.15);
+  }
+}
+
+/**
+ * 큰 그림을 절반씩 줄여 가며(브라우저 고품질 보간) 목표 크기로 만든 뒤, 불투명한 이웃끼리만 비교해 살짝 선명하게 한다.
+ * GPU 밉맵(상자 평균)으로 줄이는 것보다 작은 자리의 얼굴 선이 덜 뭉개진다.
+ */
+function downscale(source, size) {
+  let current = source, w = source.width;
+  while (w / 2 >= size * 1.0001 && w / 2 >= 64) {
+    const next = document.createElement("canvas");
+    next.width = next.height = Math.round(w / 2);
+    const ctx = next.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(current, 0, 0, next.width, next.height);
+    current = next; w = next.width;
+  }
+  const out = document.createElement("canvas");
+  out.width = out.height = size;
+  const ctx = out.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(current, 0, 0, size, size);
+  const ratio = source.width / size;
+  if (ratio > 1.4) {
+    const img = ctx.getImageData(0, 0, size, size), d = img.data, src = new Uint8ClampedArray(d);
+    const amount = Math.min(0.45, 0.15 * ratio);
+    for (let y = 1; y < size - 1; y++) for (let x = 1; x < size - 1; x++) {
+      const i = (y * size + x) * 4;
+      if (src[i + 3] < 250) continue;
+      const n = [i - 4, i + 4, i - size * 4, i + size * 4];
+      if (n.some((j) => src[j + 3] < 250)) continue;
+      for (let c = 0; c < 3; c++) {
+        const avg = (src[n[0] + c] + src[n[1] + c] + src[n[2] + c] + src[n[3] + c]) / 4;
+        d[i + c] = src[i + c] + amount * (src[i + c] - avg);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  return out;
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (const rig of rigs) { rig.update(now, dt); rig.draw(now); }
+  requestAnimationFrame(loop);
+}
+
+// ───────────────────────── 심사석 장면(현재 jury-scene.tsx와 같은 카메라) ─────────────────────────
+const NS = "http://www.w3.org/2000/svg";
+const VIEW_W = 400, VIEW_H = 540, CAMERA_Y = 2.5, FOCAL = 700, HORIZON = 200, CURTAIN_BOTTOM = 216;
+const project = ([x, y, z]) => [VIEW_W / 2 + (FOCAL * x) / -z, HORIZON + (FOCAL * (CAMERA_Y - y)) / -z];
+/** 3D 계산은 오른쪽 아래를 보도록 하고 화면에서는 좌우를 뒤집는다. */
+const mirrorX = (x) => VIEW_W - x;
+const pts = (list) => list.map((p) => project(p).map((n) => n.toFixed(2)).join(",")).join(" ");
+const DESK_ANGLE = (46 * Math.PI) / 180;
+const DESK = { x: 0.8, z: -8.2, length: 4.8, depth: 0.85, height: 0.82 };
+const ALONG = [Math.cos(DESK_ANGLE), 0, -Math.sin(DESK_ANGLE)];
+const FRONT = [Math.sin(DESK_ANGLE), 0, Math.cos(DESK_ANGLE)];
+const deskPoint = (u, w, y) => [DESK.x + u * ALONG[0] + w * FRONT[0], y, DESK.z + u * ALONG[2] + w * FRONT[2]];
+const HALF = DESK.length / 2;
+const CELL_W = 66, CELL_H = 172, CELL_UNIT = 0.014, SEAT_BASE = 0.6, SEAT_BEHIND = DESK.depth + 0.3;
+const SLOT = DESK.length / JUDGE_IDS.length;
+/** 캐릭터 그림(정사각형) 한 변 길이(칸 단위). 얼굴 폭이 기존 그림과 비슷해지는 크기. */
+const FIGURE_UNITS = 104;
+const FIGURE_PAD = 0.06;
+const SIGN_ANGLE = (46 * Math.PI) / 180;
+const SIGN_AXIS = [Math.cos(SIGN_ANGLE), 0, -Math.sin(SIGN_ANGLE)];
+
+const SEATS = JUDGE_IDS.map((judgeId, index) => {
+  const u = -HALF + SLOT * (index + 0.5);
+  const base = deskPoint(u, -SEAT_BEHIND, SEAT_BASE);
+  const [x, y] = project(base);
+  const depth = -base[2];
+  const scale = (FOCAL * CELL_UNIT) / depth;
+  // 그림 아래 끝(손)이 책상 뒤 모서리에 살짝 걸치게 둔다.
+  const backEdge = project(deskPoint(u, -DESK.depth, DESK.height));
+  // 팻말 원근: 현재 jury-scene.tsx의 signFacing과 같은 계산. 화면을 좌우로 뒤집으므로 기울기 부호를 바꾼다.
+  const c = [base[0], SEAT_BASE + (CELL_H - 69) * CELL_UNIT, base[2]];
+  const o = project(c);
+  const ex = project([c[0] + SIGN_AXIS[0] * 0.1, c[1], c[2] + SIGN_AXIS[2] * 0.1]);
+  const ey = project([c[0], c[1] - 0.1, c[2]]);
+  const v = ey[1] - o[1];
+  const skew = [(ex[0] - o[0]) / v, -(ex[1] - o[1]) / v];
+  return { judgeId, x: mirrorX(x), y, depth, scale, edgeY: backEdge[1], skew };
+});
+
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function valancePath(width, bottom, top) {
+  let d = `M0 0 H${width} V${top}`;
+  for (let x = width; x > 0; x -= 40) d += ` Q${x - 20} ${bottom} ${x - 40} ${top}`;
+  return d + " Z";
+}
+
+const juryRigs = {};
+function buildJury() {
+  const stage = document.getElementById("stage");
+  // 뒷벽·바닥·조명
+  const back = el("svg", { width: VIEW_W, height: VIEW_H, viewBox: `0 0 ${VIEW_W} ${VIEW_H}` }, stage);
+  back.innerHTML = `
+    <defs>
+      <linearGradient id="fold"><stop offset="0" stop-color="#3a0a17"/><stop offset=".18" stop-color="#4c1021"/><stop offset=".43" stop-color="#7d1a33"/><stop offset=".62" stop-color="#611227"/><stop offset=".88" stop-color="#410b1a"/><stop offset="1" stop-color="#3a0a17"/></linearGradient>
+      <pattern id="pleats" patternUnits="userSpaceOnUse" width="40" height="${CURTAIN_BOTTOM}"><rect width="40" height="${CURTAIN_BOTTOM}" fill="url(#fold)"/></pattern>
+      <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#080610" stop-opacity=".72"/><stop offset=".34" stop-color="#080610" stop-opacity=".18"/><stop offset=".65" stop-color="#080610" stop-opacity=".27"/><stop offset="1" stop-color="#080610" stop-opacity=".65"/></linearGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0d1d"/><stop offset="1" stop-color="#07060f"/></linearGradient>
+      <radialGradient id="pool"><stop offset="0" stop-color="#fff1d6" stop-opacity=".32"/><stop offset=".6" stop-color="#ff9fb3" stop-opacity=".08"/><stop offset="1" stop-color="#ff9fb3" stop-opacity="0"/></radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0d7" stop-opacity=".2"/><stop offset="1" stop-color="#fff0d7" stop-opacity=".02"/></linearGradient>
+      <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>`;
+  el("rect", { width: VIEW_W, height: CURTAIN_BOTTOM, fill: "url(#pleats)" }, back);
+  el("rect", { width: VIEW_W, height: CURTAIN_BOTTOM, fill: "url(#shade)" }, back);
+  el("rect", { y: CURTAIN_BOTTOM, width: VIEW_W, height: VIEW_H - CURTAIN_BOTTOM, fill: "url(#floor)" }, back);
+  const spread = (CURTAIN_BOTTOM - HORIZON) / (VIEW_H - HORIZON);
+  for (let i = 0; i < 11; i++) {
+    const x = -500 + i * 140;
+    el("line", { x1: VIEW_W / 2 + (x - VIEW_W / 2) * spread, y1: CURTAIN_BOTTOM, x2: x, y2: VIEW_H, stroke: "#fff", "stroke-opacity": .04 }, back);
+  }
+  const world = el("g", { transform: `translate(${VIEW_W} 0) scale(-1 1)` }, back);
+  const pool = project([2.4, 0, -7]);
+  el("ellipse", { cx: pool[0], cy: pool[1], rx: 150, ry: 46, fill: "url(#pool)" }, world);
+  el("polygon", { points: pts([deskPoint(-HALF - .15, .35, 0), deskPoint(HALF + .2, .35, 0), deskPoint(HALF + .2, -DESK.depth - .9, 0), deskPoint(-HALF - .15, -DESK.depth - .9, 0)]), fill: "#000", opacity: .55, filter: "url(#blur)" }, world);
+  for (const { x, y, scale } of SEATS) {
+    const head = y - 70 * scale, mx = mirrorX(x);
+    el("polygon", { points: `${mx - 5},0 ${mx + 5},0 ${mx + 30},${head + 30} ${mx - 30},${head + 30}`, fill: "url(#beam)", style: "mix-blend-mode:screen" }, back);
+  }
+
+  // 먼 자리부터: 의자 → 캐릭터
+  for (const seat of [...SEATS].sort((a, b) => b.depth - a.depth)) {
+    const { judgeId, x, y, scale, edgeY, skew } = seat;
+    const chair = el("svg", { viewBox: `0 0 ${CELL_W} ${CELL_H}` }, stage);
+    Object.assign(chair.style, { left: `${x - (CELL_W / 2) * scale}px`, top: `${y - CELL_H * scale}px`, width: `${CELL_W * scale}px`, height: `${CELL_H * scale}px` });
+    chair.innerHTML = `
+      <defs><linearGradient id="chair-${judgeId}" x1="0" x2="1"><stop offset="0" stop-color="#5e0f22"/><stop offset=".5" stop-color="#962140"/><stop offset="1" stop-color="#5e0f22"/></linearGradient></defs>
+      <g transform="translate(33 0) scale(0.88 1) translate(-33 0)">
+        <path d="M6 172 V96 Q6 64 33 64 Q60 64 60 96 V172 Z" fill="url(#chair-${judgeId})" stroke="#c9a35c" stroke-width="1.6"/>
+        <path d="M12 172 V98 Q12 71 33 71 Q54 71 54 98 V172" fill="none" stroke="#000" stroke-opacity=".18"/>
+        ${[[24, 84], [42, 84], [33, 94], [21, 104], [45, 104]].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="1.3" fill="#e0c07e" opacity=".8"/>`).join("")}
+      </g>`;
+    const size = FIGURE_UNITS * scale;
+    const css = size * (1 + 2 * FIGURE_PAD);
+    const canvas = document.createElement("canvas");
+    Object.assign(canvas.style, { left: `${x - size * (0.5 + FIGURE_PAD)}px`, top: `${edgeY + size * 0.03 - size * (1 + FIGURE_PAD)}px`, width: `${css}px`, height: `${css}px` });
+    stage.appendChild(canvas);
+    const rig = new JudgeRig(canvas, judgeId, { pad: FIGURE_PAD, light: 1, skew });
+    rig.cssSize = css;
+    juryRigs[judgeId] = rig;
+  }
+
+  // 책상(모든 심사위원 앞)
+  const front = el("svg", { width: VIEW_W, height: VIEW_H, viewBox: `0 0 ${VIEW_W} ${VIEW_H}` }, stage);
+  front.style.pointerEvents = "none";
+  front.innerHTML = `<defs>
+      <linearGradient id="deskFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#82203a"/><stop offset="1" stop-color="#4d0e1e"/></linearGradient>
+      <linearGradient id="deskTop" x1="0" x2="1"><stop offset="0" stop-color="#fbf4e8"/><stop offset="1" stop-color="#d6c6ad"/></linearGradient>
+      <linearGradient id="valVel" x1="0" x2="1"><stop offset="0" stop-color="#5e0f22"/><stop offset=".5" stop-color="#9b2340"/><stop offset="1" stop-color="#6a1328"/></linearGradient>
+    </defs>`;
+  const deskG = el("g", { transform: `translate(${VIEW_W} 0) scale(-1 1)` }, front);
+  el("polygon", { points: pts([deskPoint(-HALF, .04, DESK.height), deskPoint(HALF, .04, DESK.height), deskPoint(HALF, -DESK.depth, DESK.height), deskPoint(-HALF, -DESK.depth, DESK.height)]), fill: "url(#deskTop)" }, deskG);
+  el("polygon", { points: pts([deskPoint(-HALF, .04, 0), deskPoint(-HALF, -DESK.depth, 0), deskPoint(-HALF, -DESK.depth, DESK.height), deskPoint(-HALF, .04, DESK.height)]), fill: "#3e0b18" }, deskG);
+  el("polygon", { points: pts([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, DESK.height), deskPoint(-HALF, 0, DESK.height)]), fill: "url(#deskFront)" }, deskG);
+  el("polygon", { points: pts([deskPoint(-HALF, 0, 0), deskPoint(HALF, 0, 0), deskPoint(HALF, 0, .07), deskPoint(-HALF, 0, .07)]), fill: "#000", opacity: .3 }, deskG);
+  el("polygon", { points: pts([deskPoint(-HALF, .04, DESK.height - .07), deskPoint(HALF, .04, DESK.height - .07), deskPoint(HALF, .04, DESK.height), deskPoint(-HALF, .04, DESK.height)]), fill: "#c9a35c" }, deskG);
+  el("path", { d: valancePath(400, 54, 32), fill: "url(#valVel)", style: "filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))" }, front);
+  el("path", { d: "M0 22 H400", stroke: "#c9a35c", "stroke-width": 1.6, "stroke-opacity": .85 }, front);
+}
+
+function fitStage() {
+  const frame = document.getElementById("juryFrame");
+  const k = frame.clientWidth / VIEW_W;
+  document.getElementById("stage").style.transform = `scale(${k})`;
+  for (const rig of Object.values(juryRigs)) rig.resize(rig.cssSize * k, rig.cssSize * k);
+  for (const { rig, el: node } of sideRigs) rig.resize(node.clientWidth, node.clientHeight);
+}
+
+// ───────────────────────── 공개 연출(현재 게임과 같은 규칙) ─────────────────────────
+let timers = [];
+let display = 0, target = 0, raf = 0;
+const totalEl = document.getElementById("total");
+function countTo(next) {
+  target = next;
+  if (REDUCED) { display = target; totalEl.textContent = display; return; }
+  const from = display, start = performance.now();
+  cancelAnimationFrame(raf);
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 600);
+    display = Math.round(from + (target - from) * (1 - Math.pow(1 - t, 3)));
+    totalEl.textContent = display;
+    if (t < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+function lowerAll() {
+  timers.forEach(clearTimeout); timers = [];
+  cancelAnimationFrame(raf); display = target = 0; totalEl.textContent = 0;
+  const now = performance.now();
+  for (const rig of Object.values(juryRigs)) rig.lower(now);
+}
+function reveal() {
+  lowerAll();
+  const common = 20 + Math.floor(Math.random() * 25);
+  timers.push(setTimeout(() => {
+    for (const id of JUDGE_IDS) {
+      const score = Math.min(100, common + 18 + Math.floor(Math.random() * 30));
+      juryRigs[id].setScore(score);
+      timers.push(setTimeout(() => { juryRigs[id].raise(performance.now()); countTo(target + score); }, 500 + Math.random() * 2500));
+    }
+  }, 700));
+}
+
+// ───────────────────────── 시작 화면·취소 안내 ─────────────────────────
+const sideRigs = [];
+function buildSide() {
+  document.getElementById("valancePath").setAttribute("d", valancePath(400, 40, 20));
+  const row = document.getElementById("lobbyRow");
+  JUDGE_IDS.forEach((id, i) => {
+    const cell = document.createElement("div");
+    const wrap = document.createElement("div");
+    wrap.className = "float"; wrap.style.animationDelay = `${i * 0.3}s`;
+    wrap.style.display = "flex"; wrap.style.justifyContent = "center"; wrap.style.width = "100%";
+    const canvas = document.createElement("canvas");
+    wrap.appendChild(canvas); cell.appendChild(wrap); row.appendChild(cell);
+    // 머리 위 ~ 허리 바로 아래(0.93)까지 보여 상반신 전체가 책상 위에 앉은 모습이 된다. 잘린 아래 끝은 책상 윗면이 가린다.
+    sideRigs.push({ el: canvas, rig: new JudgeRig(canvas, id, { set: "free", crop: [0.03, 0.02, 0.97, 0.93], pad: 0.02, light: .8, phase: i * 1.3 }) });
+  });
+  const pair = document.getElementById("cancelPair");
+  [["theme", 0], ["story", -1.1]].forEach(([id, offset]) => {
+    const canvas = document.createElement("canvas");
+    pair.appendChild(canvas);
+    sideRigs.push({ el: canvas, rig: new JudgeRig(canvas, id, { set: "free", crop: [0.05, 0.02, 0.95, 0.80], pad: 0.03, light: .5, mode: "ponder", ponderOffset: (offset / 2.2) * 2 * Math.PI }) });
+  });
+}
+
+loadAll().then(() => {
+  buildJury();
+  buildSide();
+  fitStage();
+  addEventListener("resize", fitStage);
+  requestAnimationFrame(loop);
+  document.getElementById("replay").onclick = reveal;
+  document.getElementById("lower").onclick = lowerAll;
+  reveal();
+}).catch((error) => { document.body.insertAdjacentHTML("afterbegin", `<p style="color:#f88;padding:16px">불러오기 실패: ${error.message || error}</p>`); console.error(error); });
+</script>
+</body>
+</html>
