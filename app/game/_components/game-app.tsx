@@ -18,8 +18,10 @@ import {
 import { classifyJudgeResponse, type JudgeOutcome } from "../../../lib/game/judge-response";
 import { clearGame, loadGame, saveGame } from "../../../lib/game/storage";
 import type { GameState, ParticipantId } from "../../../lib/game/types";
+import { judgeImageSources } from "../../../lib/judge-rig/data";
 import { CancelNotice, type CancelKind } from "./cancel-notice";
 import { JudgingPhase } from "./judging-phase";
+import { preloadJudgeImages } from "./judge-rig/engine";
 import { MatchingPhase } from "./matching-phase";
 import { PickPhase } from "./pick-phase";
 import { PodiumPhase } from "./podium-phase";
@@ -107,6 +109,9 @@ function GameRoot() {
     const timer = setTimeout(resyncWithStorage, 0);
     return () => clearTimeout(timer);
   }, []);
+
+  // 심사석 심사위원 그림(약 4MB)을 게임 시작 때 미리 받아 둔다. 매칭·코디 고르기·심사 대기 동안 받아지므로 심사석이 바로 그려진다.
+  useEffect(() => preloadJudgeImages(judgeImageSources("jury")), []);
 
   // 화면을 떠나거나 Activity가 숨기면 진행 중인 심사 요청을 끊는다. 끊긴 심사는 게임 취소로 처리된다.
   useEffect(() => () => abortRef.current?.abort(), []);
