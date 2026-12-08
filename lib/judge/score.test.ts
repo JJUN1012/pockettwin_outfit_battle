@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import contract from "../../battle-contract.json";
-import { parseJudgeResponse, rankOutfits, type ValidationStage } from "./score";
+import { buildOutfitScore, curveThemeScore, parseJudgeResponse, rankOutfits, type ValidationStage } from "./score";
 
 const sample = {
   outfitId: "outfit-01",
@@ -17,21 +17,72 @@ function expectInvalid(output: unknown, stage: ValidationStage) {
   expect(random).not.toHaveBeenCalled();
 }
 
+describe("curveThemeScore", () => {
+  it.each([
+    [0, 0],
+    [1, 1],
+    [4, 2],
+    [5, 3],
+    [8, 5],
+    [10, 7],
+    [15, 12],
+    [17, 15],
+    [19, 18],
+    [20, 19],
+    [21, 21],
+    [22, 23],
+    [24, 28],
+    [25, 30],
+    [30, 37],
+    [35, 42],
+    [40, 45],
+    [45, 48],
+    [50, 50],
+  ])("maps %i to %i", (raw, curved) => {
+    expect(curveThemeScore(raw)).toBe(curved);
+  });
+
+  it("returns nondecreasing integers from 0 through 50", () => {
+    let previous = 0;
+    for (let raw = 0; raw <= 50; raw++) {
+      const curved = curveThemeScore(raw);
+      expect(Number.isInteger(curved)).toBe(true);
+      expect(curved).toBeGreaterThanOrEqual(previous);
+      expect(curved).toBeLessThanOrEqual(50);
+      previous = curved;
+    }
+  });
+});
+
+describe("buildOutfitScore", () => {
+  it("uses the supplied theme score directly", () => {
+    expect(buildOutfitScore(sample.outfitId, { ...sample.scores, theme: 25 }, 0).themeReference).toBe(25);
+  });
+});
+
 describe("parseJudgeResponse", () => {
+  it("uses the curved theme score as the base for every judge", () => {
+    const result = validate({ ...sample, scores: { ...sample.scores, theme: 20 } });
+    const [themeReview, ...otherReviews] = result.reviews;
+    expect(result.themeReference).toBe(19);
+    expect(themeReview.individualScore).toBe(19);
+    expect(otherReviews.map(({ commonScore }) => commonScore)).toEqual([19, 19, 19, 19]);
+  });
+
   it("builds reviews in judge order and draws a single adjustment for the theme judge", () => {
     const random = vi.fn(() => 0.999);
 
     expect(validate(sample, sample.outfitId, random)).toEqual({
       outfitId: sample.outfitId,
-      themeReference: 40,
+      themeReference: 45,
       reviews: [
-        { judgeId: "theme", themeAdjustment: 1, commonScore: 41, individualScore: 40, score: 81 },
-        { judgeId: "artist", themeAdjustment: 0, commonScore: 40, individualScore: 30, score: 70 },
-        { judgeId: "design", themeAdjustment: 0, commonScore: 40, individualScore: 35, score: 75 },
-        { judgeId: "story", themeAdjustment: 0, commonScore: 40, individualScore: 20, score: 60 },
-        { judgeId: "impact", themeAdjustment: 0, commonScore: 40, individualScore: 45, score: 85 },
+        { judgeId: "theme", themeAdjustment: 1, commonScore: 46, individualScore: 45, score: 91 },
+        { judgeId: "artist", themeAdjustment: 0, commonScore: 45, individualScore: 30, score: 75 },
+        { judgeId: "design", themeAdjustment: 0, commonScore: 45, individualScore: 35, score: 80 },
+        { judgeId: "story", themeAdjustment: 0, commonScore: 45, individualScore: 20, score: 65 },
+        { judgeId: "impact", themeAdjustment: 0, commonScore: 45, individualScore: 45, score: 90 },
       ],
-      total: 371,
+      total: 401,
     });
     expect(random).toHaveBeenCalledTimes(1);
   });
@@ -44,27 +95,30 @@ describe("parseJudgeResponse", () => {
     const [themeReview, ...otherReviews] = validate(sample, sample.outfitId, () => draw).reviews;
     expect(themeReview).toMatchObject({
       themeAdjustment,
-      commonScore: 40 + themeAdjustment,
-      score: 80 + themeAdjustment,
+      commonScore: 45 + themeAdjustment,
+      score: 90 + themeAdjustment,
     });
     for (const review of otherReviews) {
-      expect(review).toMatchObject({ themeAdjustment: 0, commonScore: 40 });
+      expect(review).toMatchObject({ themeAdjustment: 0, commonScore: 45 });
     }
   });
 
   it.each([
-    [50, 0.999, 0, 50, 100],
-    [50, 0, 0, 50, 100],
-    [0, 0, 0, 0, 0],
-    [0, 0.999, 0, 0, 0],
-    [49, 0.999, 1, 50, 99],
-    [1, 0, -1, 0, 1],
-  ])("applies the boundary rules for a theme score of %i with random %f", (theme, draw, themeAdjustment, commonScore, score) => {
+    [50, 0.999, 50, 0, 50, 100],
+    [50, 0, 50, 0, 50, 100],
+    [0, 0, 0, 0, 0, 0],
+    [0, 0.999, 0, 0, 0, 0],
+    [48, 0.999, 49, 1, 50, 99],
+    [49, 0.999, 50, 0, 50, 100],
+    [1, 0, 1, -1, 0, 1],
+  ])("applies the boundary rules for a theme score of %i with random %f", (theme, draw, themeReference, themeAdjustment, commonScore, score) => {
     const output = { ...sample, scores: { ...sample.scores, theme } };
-    const [themeReview, ...otherReviews] = validate(output, sample.outfitId, () => draw).reviews;
+    const result = validate(output, sample.outfitId, () => draw);
+    const [themeReview, ...otherReviews] = result.reviews;
+    expect(result.themeReference).toBe(themeReference);
     expect(themeReview).toMatchObject({ themeAdjustment, commonScore, score });
     for (const review of otherReviews) {
-      expect(review).toMatchObject({ themeAdjustment: 0, commonScore: theme });
+      expect(review).toMatchObject({ themeAdjustment: 0, commonScore: themeReference });
     }
   });
 
@@ -130,10 +184,10 @@ describe("rankOutfits", () => {
     const shuffled = [scores[6], scores[1], scores[4], scores[7]].map((outfit) => ({ ...outfit, total: 0 }));
     const before = structuredClone(shuffled);
     expect(rankOutfits(shuffled).map(({ outfitId, total, rank }) => [outfitId, total, rank])).toEqual([
-      ["outfit-08", 460, 1],
-      ["outfit-05", 386, 2],
-      ["outfit-07", 386, 2],
-      ["outfit-02", 366, 4],
+      ["outfit-08", 466, 1],
+      ["outfit-05", 416, 2],
+      ["outfit-07", 416, 2],
+      ["outfit-02", 396, 4],
     ]);
     expect(shuffled).toEqual(before);
   });

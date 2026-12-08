@@ -171,14 +171,16 @@ Do not commit or push without user approval.
 | judgeId | 심사위원 | 기준 50점 |
 |---|---|---|
 | theme | 정석형 | 주제의 세부 설정을 의상·소품으로 구체화한 정도 (주제 적합성) |
-| artist | 예술가형 | 아이템 조합의 독창성 |
-| design | 디자이너형 | 색상·실루엣·소품의 조화 |
-| story | 스토리텔러형 | 착장에서 인물의 행동이나 사건이 읽히는 정도 |
-| impact | 개성형 | 시선을 끌고 기억에 남는 시각적 특징 |
+| artist | 예술가형 | 주제를 뻔하지 않은 아이템 조합으로 풀어낸 독창성 |
+| design | 디자이너형 | 주제의 분위기에 맞춘 색상·실루엣·소품의 조화 |
+| story | 스토리텔러형 | 착장에서 주제 속 인물의 행동이나 사건이 읽히는 정도 |
+| impact | 개성형 | 주제를 표현하는 요소 가운데 시선을 끌고 기억에 남는 시각적 특징 |
+
+artist·design·story·impact도 주제 안에서 평가하며, 주제와 거의 관계없는 코디는 예뻐도 다섯 기준 모두 25점 이하다(2026-12-07).
 
 모델은 심사위원 5명의 기준 점수만 0~50 정수로 반환한다. 나머지는 서버가 계산한다. 정확한 측정보다 재미를 위한 콘텐츠다. 정석형은 주제 적합성을 두 번 반영하므로 점수가 항상 짝수가 되지 않도록 서버가 무작위 보정(±1)을 넣는다.
 
-1. `themeReference`는 정석형(theme) 점수다. 모든 심사위원의 공통점수가 이 값에서 출발한다.
+1. `themeReference`는 모델이 준 정석형(theme) 점수를 서버가 S자 곡선으로 바꾼 값이다(20점 아래는 조금 낮아지고 20점 위는 올라간다). 곡선은 (0,0) (5,3) (10,7) (15,12) (20,19) (25,30) (30,37) (35,42) (40,45) (45,48) (50,50)을 잇는 선형 보간 후 반올림이다. 모든 심사위원의 공통점수가 이 값에서 출발한다.
 2. 정석형: `themeAdjustment`는 서버가 −1, 0, +1 중 무작위로 정한다. 단 `themeReference`가 0 또는 50이면 보정하지 않는다(`themeAdjustment = 0`). 따라서 응답의 `themeAdjustment`는 항상 실제로 적용된 값이다. `commonScore = min(50, max(0, themeReference + themeAdjustment))`, `individualScore = themeReference`, `score = commonScore + individualScore`.
 3. 나머지 4명: `themeAdjustment = 0`, `commonScore = themeReference`, `individualScore`는 모델이 준 해당 심사위원 점수, `score = commonScore + individualScore`.
 4. 심사위원당 만점은 100점이다. 무작위 보정은 심사할 때 한 번 정해져 응답에 담긴다. 화면은 받은 값을 그대로 보여 주며(새로고침 시 sessionStorage에서 복원) 다시 뽑지 않는다.

@@ -16,14 +16,14 @@ it("uses the API's outfit scores for one round and displays ties in participant 
 
   expect(standings.map(({ participant, roundTotals, total, rank }) => [participant.participantId, roundTotals, total, rank]))
     .toEqual([
-      ["p8", [460], 460, 1],
-      ["p3", [448], 448, 2],
-      ["p1", [416], 416, 3],
-      ["p5", [386], 386, 4],
-      ["p7", [386], 386, 4],
-      ["p2", [366], 366, 6],
-      ["p4", [349], 349, 7],
-      ["p6", [313], 313, 8],
+      ["p8", [466], 466, 1],
+      ["p3", [460], 460, 2],
+      ["p1", [434], 434, 3],
+      ["p5", [416], 416, 4],
+      ["p7", [416], 416, 4],
+      ["p2", [396], 396, 6],
+      ["p4", [391], 391, 7],
+      ["p6", [355], 355, 8],
     ]);
 });
 
@@ -32,10 +32,10 @@ it("accumulates three rounds by participant after they swap outfits", () => {
   const state = { participants, rounds: [round, swapped, swapped] };
 
   expect(computeStandings(state)[1]).toMatchObject({
-    participant: { participantId: "p1" }, roundTotals: [416, 460, 460], total: 1336, rank: 2,
+    participant: { participantId: "p1" }, roundTotals: [434, 466, 466], total: 1366, rank: 2,
   });
   expect(computeStandings(state, 2).find(({ participant }) => participant.participantId === "p1"))
-    .toMatchObject({ roundTotals: [416, 460], total: 876 });
+    .toMatchObject({ roundTotals: [434, 466], total: 900 });
 });
 
 it("ignores incomplete rounds and gives everyone joint first before round one", () => {

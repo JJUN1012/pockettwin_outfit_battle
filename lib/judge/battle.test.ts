@@ -105,10 +105,28 @@ describe("runBattle", () => {
       themeId: "late-mage",
       outfitId: "outfit-06",
       failure: { stage: "range", attempts: 3 },
-      averagedScores: { theme: 42, artist: 37, design: 36, story: 42, impact: 36 },
+      averagedScores: { theme: 46, artist: 37, design: 36, story: 42, impact: 36 },
       sourceOutfitIds: ["outfit-01", "outfit-02", "outfit-03", "outfit-04", "outfit-05", "outfit-07", "outfit-08"],
-      total: 403,
+      total: 427,
     }));
+  });
+
+  it("averages the seven curved theme scores without applying the curve again", async () => {
+    const { provider, call } = mockProvider();
+    call.mockImplementation(async ({ outfitId }) => {
+      if (outfitId === "outfit-08") return refusal;
+      return success(outfitId, outfitId <= "outfit-04" ? 20 : 40);
+    });
+
+    const result = await runBattle(theme, outfits, { provider, random: () => 0.5 });
+    if (!result.ok) throw new Error("Expected a successful battle");
+    const successful = result.rankings.filter(({ fallback }) => !fallback);
+    expect(successful).toHaveLength(7);
+    // Averaging curved scores 19 and 45 gives 30. Curving that mean gives 37, and curving the raw-score mean (29) gives 36.
+    expect(result.rankings.find(({ fallback }) => fallback === "average")).toMatchObject({
+      outfitId: "outfit-08",
+      themeReference: 30,
+    });
   });
 
   it("cancels after two outfit failures and returns their IDs in ascending order", async () => {

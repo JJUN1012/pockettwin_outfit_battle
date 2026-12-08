@@ -28,6 +28,21 @@ function sumScores(reviews: readonly { score: number }[]): number {
   return reviews.reduce((total, review) => total + review.score, 0);
 }
 
+const THEME_CURVE_POINTS = [
+  [0, 0], [5, 3], [10, 7], [15, 12], [20, 19], [25, 30], [30, 37], [35, 42], [40, 45], [45, 48], [50, 50],
+] as const;
+
+export function curveThemeScore(raw: number): number {
+  for (let i = 1; i < THEME_CURVE_POINTS.length; i++) {
+    const [x1, y1] = THEME_CURVE_POINTS[i];
+    if (raw <= x1) {
+      const [x0, y0] = THEME_CURVE_POINTS[i - 1];
+      return Math.round(y0 + ((raw - x0) * (y1 - y0)) / (x1 - x0));
+    }
+  }
+  return 50;
+}
+
 export function parseJudgeResponse(
   response: { stop_reason: string | null; text: string },
   expectedOutfitId: string,
@@ -58,7 +73,11 @@ export function parseJudgeResponse(
     throw new JudgeValidationError("range", "Each judge score must be an integer between 0 and 50.");
   }
 
-  return buildOutfitScore(outfitId, scores, Math.floor(random() * 3) - 1);
+  return buildOutfitScore(
+    outfitId,
+    { ...scores, theme: curveThemeScore(scores.theme) },
+    Math.floor(random() * 3) - 1,
+  );
 }
 
 export function buildOutfitScore(

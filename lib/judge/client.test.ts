@@ -47,7 +47,7 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const result = await judgeOutfit(theme, { ...outfit, items }, { provider, random: () => 0.5 });
     expect(result).toMatchObject({
       ok: true,
-      score: { outfitId: outfit.outfitId, themeReference: 44, total: 415 },
+      score: { outfitId: outfit.outfitId, themeReference: 47, total: 433 },
       provider: "anthropic",
       model: "claude-opus-5-5",
     });
@@ -144,11 +144,11 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     const result = await judgeOutfit(theme, outfit, { provider, random });
     expect(result).toMatchObject({
       ok: true,
-      score: { outfitId: sample.outfitId, themeReference: 44, total: 414 },
+      score: { outfitId: sample.outfitId, themeReference: 47, total: 432 },
       attempts: [
         { valid: false, error: { stage: "stop_reason" }, usage: { inputTokens: 100, outputTokens: 50 } },
         { valid: false, error: { stage: "range" } },
-        { valid: true, total: 414 },
+        { valid: true, total: 432 },
       ],
     });
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -192,7 +192,7 @@ describe("judgeOutfit with a mocked Anthropic transport", () => {
     }));
     expect(await judgeOutfit(theme, outfit, { provider, random: () => 0.5 })).toMatchObject({
       ok: true,
-      score: { outfitId: sample.outfitId, themeReference: 44, total: 415 },
+      score: { outfitId: sample.outfitId, themeReference: 47, total: 433 },
       attempts: [{ valid: true, usage: { inputTokens: 250, outputTokens: 55 } }],
     });
     expect(fetch).toHaveBeenCalledTimes(1);

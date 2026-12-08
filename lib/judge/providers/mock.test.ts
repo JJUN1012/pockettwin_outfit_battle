@@ -56,7 +56,7 @@ describe("mock judge provider", () => {
       provider: "mock",
       score: {
         outfitId: sample.outfitId,
-        themeReference: sample.scores.theme,
+        themeReference: ranking.themeReference,
         reviews: ranking.reviews,
         total: ranking.total,
       },
