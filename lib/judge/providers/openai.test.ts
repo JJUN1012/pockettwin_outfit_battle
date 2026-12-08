@@ -56,7 +56,7 @@ describe("judgeOutfit with a mocked OpenAI transport", () => {
       ok: true,
       provider: "openai",
       model: "gpt-6-luna",
-      score: { outfitId: sample.outfitId, themeReference: 44, total: 415 },
+      score: { outfitId: sample.outfitId, themeReference: 47, total: 433 },
       attempts: [{ valid: true, usage: { inputTokens: 100, outputTokens: 50 } }],
     });
 

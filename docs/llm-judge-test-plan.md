@@ -81,29 +81,29 @@ public/outfits/outfit-02.png
 
 ## 서버 점수 계산
 
-검증에 통과하면 서버가 `OutfitScore`를 만든다. 다음은 위 응답의 정석형 점수에 보정값 +1을 적용한 예시다.
+검증에 통과하면 서버가 정석형 점수에 곡선을 한 번 적용한 뒤 `OutfitScore`를 만든다. 다음은 위 응답의 정석형 38점을 44점으로 바꾸고 보정값 +1을 적용한 예시다.
 
 ```json
 {
   "outfitId": "outfit-01",
-  "themeReference": 38,
+  "themeReference": 44,
   "reviews": [
-    { "judgeId": "theme",  "themeAdjustment": 1, "commonScore": 39, "individualScore": 38, "score": 77 },
-    { "judgeId": "artist", "themeAdjustment": 0, "commonScore": 38, "individualScore": 30, "score": 68 },
-    { "judgeId": "design", "themeAdjustment": 0, "commonScore": 38, "individualScore": 36, "score": 74 },
-    { "judgeId": "story",  "themeAdjustment": 0, "commonScore": 38, "individualScore": 44, "score": 82 },
-    { "judgeId": "impact", "themeAdjustment": 0, "commonScore": 38, "individualScore": 33, "score": 71 }
+    { "judgeId": "theme",  "themeAdjustment": 1, "commonScore": 45, "individualScore": 44, "score": 89 },
+    { "judgeId": "artist", "themeAdjustment": 0, "commonScore": 44, "individualScore": 30, "score": 74 },
+    { "judgeId": "design", "themeAdjustment": 0, "commonScore": 44, "individualScore": 36, "score": 80 },
+    { "judgeId": "story",  "themeAdjustment": 0, "commonScore": 44, "individualScore": 44, "score": 88 },
+    { "judgeId": "impact", "themeAdjustment": 0, "commonScore": 44, "individualScore": 33, "score": 77 }
   ],
-  "total": 372
+  "total": 408
 }
 ```
 
 | 필드 | 의미 | 범위 |
 |---|---|---|
-| themeReference | `scores.theme` | 0~50 정수 |
+| themeReference | `curveThemeScore(scores.theme)` 값. (0,0) (5,3) (10,7) (15,12) (20,19) (25,30) (30,37) (35,42) (40,45) (45,48) (50,50)을 잇는 선형 보간 후 반올림 | 0~50 정수 |
 | themeAdjustment | 정석형은 `themeReference`가 0 또는 50이면 0, 그 외에는 `Math.floor(random() * 3) - 1`로 뽑은 값이다. 나머지 네 심사위원은 항상 0이다. | −1, 0, +1 |
 | commonScore (공통점수) | theme은 `min(50, max(0, themeReference + themeAdjustment))`, 나머지는 `themeReference` | 0~50 |
-| individualScore (개별점수) | `scores[judgeId]` | 0~50 정수 |
+| individualScore (개별점수) | 정석형은 `themeReference`, 나머지는 `scores[judgeId]` | 0~50 정수 |
 | score (심사위원 점수) | `commonScore + individualScore` | **0~100** |
 | total (코디 총점) | 다섯 score의 합 | 0~500 |
 
@@ -137,7 +137,7 @@ public/outfits/outfit-02.png
 | 심사 결과 | 처리 |
 |---|---|
 | 8개 모두 성공 | HTTP 200으로 점수와 순위를 반환한다. |
-| 코디 1개만 복구 가능한 실패 | 성공한 7개의 심사위원별 모델 점수를 평균 내고 반올림한다. 평균으로 채운 코디에는 정석형 보정을 0으로 적용하고 `fallback: "average"`를 표시한 뒤 HTTP 200으로 반환한다. |
+| 코디 1개만 복구 가능한 실패 | 성공한 7개의 `themeReference`와 나머지 심사위원별 `individualScore`를 각각 평균 내고 반올림한다. 평균으로 채운 코디에는 정석형 보정을 0으로 적용하고 `fallback: "average"`를 표시한 뒤 HTTP 200으로 반환한다. |
 | 코디 2개 이상이 복구 가능한 실패 | HTTP 503으로 취소하고 사유를 `multiple_failures`로 반환한다. |
 | 재시도해도 해결되지 않는 오류가 하나 이상 발생 | HTTP 503으로 취소하고 사유를 `unrecoverable`로 반환한다. 이미지 파일 오류, 인증 실패, 크레딧 소진 등이 해당한다. |
 

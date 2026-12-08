@@ -57,7 +57,7 @@ describe("judgeOutfit with a mocked Gemini transport", () => {
       ok: true,
       provider: "gemini",
       model: "gemini-3.8-flash",
-      score: { outfitId: outfit.outfitId, themeReference: 44, total: 415 },
+      score: { outfitId: outfit.outfitId, themeReference: 47, total: 433 },
       attempts: [{ valid: true, usage: { inputTokens: 100, outputTokens: 62 } }],
     });
 

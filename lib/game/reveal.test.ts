@@ -109,12 +109,12 @@ it("counts up monotonically from the start value to exactly the target", () => {
 
 it("finds a participant's ranking by the outfit they picked", () => {
   expect(participantRoundScore(judged, "p8").outfitId).toBe("outfit-08");
-  expect(participantRoundScore(judged, "p8").total).toBe(460);
+  expect(participantRoundScore(judged, "p8").total).toBe(466);
   expect(() => participantRoundScore({ picks: judged.picks }, "p1")).toThrow();
 });
 
 it("starts the counter at the total before the current round", () => {
   expect(startTotal({ participants, rounds: [judged] }, "p8")).toBe(0);
-  expect(startTotal({ participants, rounds: [judged, judged] }, "p8")).toBe(460);
-  expect(startTotal({ participants, rounds: [judged, judged, { picks: judged.picks }] }, "p3")).toBe(896);
+  expect(startTotal({ participants, rounds: [judged, judged] }, "p8")).toBe(466);
+  expect(startTotal({ participants, rounds: [judged, judged, { picks: judged.picks }] }, "p3")).toBe(920);
 });
