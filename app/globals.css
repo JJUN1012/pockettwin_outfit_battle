@@ -325,20 +325,69 @@ body {
   position: absolute;
   inset: 0 0 auto 0;
   height: calc(100% + 2.1rem);
-  display: flex;
-  flex-direction: column;
+}
+.stage-curtain:has([data-motion="drop"], [data-motion="rise-to-valance"]) {
   will-change: transform;
 }
+.stage-curtain-cloth {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
 .stage-curtain-folds {
+  position: relative;
+  display: flex;
   flex: 1;
-  margin-bottom: -1px;
+  overflow: hidden;
+  margin-inline: -1.5rem;
+  background: #5a0e20;
+}
+.stage-curtain-fold {
+  flex: var(--fold-width) 1 0;
+  margin-inline: -3px;
+  transform-origin: top center;
+  background: linear-gradient(90deg,
+    transparent, #5a0e20 10%, #80192f 26%,
+    color-mix(in srgb, #b02a49 var(--fold-light), #5a0e20) 49%,
+    #8c1c34 68%, #5a0e20 90%, transparent);
+}
+/* WebGL 벨벳 천(curtain-cloth.ts)이 붙으면 CSS 주름 천과 아랫단은 숨긴다. 캔버스가 천과 레이스를 함께 그린다.
+   캔버스 크기는 stage-curtain.tsx가 정한다(주름 천 폭 × 천 + 아랫단 + 그림자 여유). */
+.stage-curtain-canvas {
+  position: absolute;
+  left: -1.5rem;
+  top: 0;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+}
+.stage-curtain-cloth[data-gl="on"] :is(.stage-curtain-fold, .stage-curtain-hem) {
+  visibility: hidden;
+  animation: none !important;
+}
+.stage-curtain-folds::before,
+.stage-curtain-folds::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.stage-curtain-folds::before {
+  opacity: 0.13;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .07' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h180v180H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+.stage-curtain-folds::after {
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.4), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.28)),
-    repeating-linear-gradient(90deg, #5a0e20 0, #84192f 0.85rem, #b02a49 1.45rem, #8c1c34 2rem, #5a0e20 2.9rem);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.46), transparent 24%, transparent 76%, rgba(0, 0, 0, 0.32)),
+    linear-gradient(0deg, rgba(35, 4, 11, 0.54), transparent 1.15rem);
 }
 .stage-curtain-hem {
   position: relative;
   flex: none;
+  transform-origin: top center;
   height: 2.1rem;
   background:
     radial-gradient(circle at 50% 0, #a32540 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
@@ -355,24 +404,66 @@ body {
   background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent);
   opacity: 0.8;
 }
-/*
- * 올라갈 때: 천천히 들리다가 점점 빨라져 위쪽 장식 천 자리(아랫단 2.1rem만 화면 위쪽에 남는 위치)에
- * 살짝 지나쳤다가 되튀며 "딸깍" 걸려 고정된다. 쇼 화면의 .velvet-valance 자리와 같다.
- */
-@keyframes curtain-rise-valance {
-  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.4); }
-  84% { transform: translateY(calc(-100% + 2.1rem - 0.5rem)); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
-  92% { transform: translateY(calc(-100% + 2.1rem + 0.22rem)); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
-  100% { transform: translateY(calc(-100% + 2.1rem)); }
+.stage-curtain-cloth[data-motion] .stage-curtain-fold,
+.stage-curtain-cloth[data-motion="drop"] .stage-curtain-hem,
+.stage-curtain-cloth[data-motion="rise-to-valance"] .stage-curtain-hem {
+  will-change: transform;
 }
-/*
- * 내려올 때: 처음엔 부드럽게 떨어지다가 바닥 가까이에서 길게 감속해 살포시 내려앉는다(튕기지 않는다).
- * 다 내려오면 주름 천이 화면을 꽉 채우고 아랫단은 화면 아래로 내려가 보이지 않는다.
- */
-@keyframes curtain-drop {
-  from { transform: translateY(calc(-100% - 1rem)); }
-  to { transform: translateY(0); }
+.stage-curtain-cloth[data-motion="drop"] .stage-curtain-fold {
+  animation: curtain-fold-drop calc(var(--curtain-duration) + 750ms - var(--fold-offset)) ease-in-out calc(var(--curtain-delay) + var(--fold-offset)) both;
 }
+.stage-curtain-cloth[data-motion="rise-to-valance"] .stage-curtain-fold {
+  animation: curtain-fold-rise max(1ms, calc(var(--curtain-duration) - var(--fold-offset))) ease-in-out calc(var(--curtain-delay) + var(--fold-offset)) both;
+}
+.stage-curtain-cloth[data-motion="closed"] .stage-curtain-fold {
+  animation: curtain-fold-breathe var(--fold-breath) ease-in-out var(--fold-phase) infinite;
+}
+.stage-curtain-cloth[data-motion="drop"] .stage-curtain-hem {
+  animation: curtain-hem-sway calc(var(--curtain-duration) + 750ms) ease-in-out var(--curtain-delay) both;
+}
+.stage-curtain-cloth[data-motion="rise-to-valance"] .stage-curtain-hem {
+  animation: curtain-hem-lift var(--curtain-duration) ease-in-out var(--curtain-delay) both;
+}
+@keyframes curtain-fold-drop {
+  0%, 100% { transform: none; }
+  29% { transform: skewX(var(--fold-sway)) scaleX(1.08); }
+  57% { transform: skewX(calc(var(--fold-sway) * -0.62)) scaleX(1.035); }
+  76% { transform: skewX(calc(var(--fold-sway) * 0.3)) scaleX(1.018); }
+  90% { transform: skewX(calc(var(--fold-sway) * -0.1)); }
+}
+@keyframes curtain-fold-rise {
+  0%, 100% { transform: none; }
+  46% { transform: skewX(calc(var(--fold-sway) * -0.8)) scaleX(1.06); }
+  80% { transform: skewX(calc(var(--fold-sway) * 0.46)) scaleX(1.025); }
+  93% { transform: skewX(calc(var(--fold-sway) * -0.13)); }
+}
+@keyframes curtain-fold-breathe {
+  0%, 100% { transform: skewX(calc(var(--fold-sway) * -0.09)) scaleX(1.005); }
+  50% { transform: skewX(calc(var(--fold-sway) * 0.09)) scaleX(1.025); }
+}
+/* 아랫단은 위 가장자리(주름 천과 맞닿는 선)를 고정한 채 흔들린다: 위에서부터 늘었다 줄고(scaleY) 옆으로만 기운다(skewX).
+   위아래로 기울이면(skewY) 한쪽 끝이 주름 천에서 떨어져 틈이 보인다. */
+@keyframes curtain-hem-sway {
+  0%, 100% { transform: none; }
+  30% { transform: skewX(-2.4deg) scaleY(0.91); }
+  58% { transform: skewX(1.5deg) scaleY(1.06); }
+  82% { transform: skewX(-0.7deg) scaleY(0.98); }
+}
+/* 올라갈 때 아랫단: 처음엔 가만히 있다가 속도가 붙으면 살짝 뒤처져 기울고, 걸릴 때 제자리로 돌아온다. */
+@keyframes curtain-hem-lift {
+  0%, 20% { transform: none; }
+  55% { transform: skewX(-1.1deg) scaleY(0.97); }
+  85% { transform: skewX(0.4deg); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-curtain-cloth[data-motion] :is(.stage-curtain-fold, .stage-curtain-hem) {
+    animation: none;
+    will-change: auto;
+  }
+}
+/* 커튼 전체가 오르내리는 위치는 CSS 키프레임이 아니라 stage-curtain.tsx가 매 프레임 화면 픽셀에 맞춰 정한다
+   (lib/game/curtain-motion.ts curtainOffsetPx: 내려올 때 점점 빨라져 80%에 바닥, 올라갈 때 장식 천 자리를 살짝 지나쳤다 걸림). */
 /* 화면 전환: 주제 화면이 오른쪽으로 밀려 나가고, 코디 고르기 화면이 왼쪽에서 들어온다.
    들어오는 쪽은 끝난 뒤 transform을 남기지 않는다(backwards). 남기면 안쪽 fixed 요소(커튼)의 기준이 바뀐다. */
 @keyframes screen-slide-out-right {
@@ -501,6 +592,50 @@ body {
 /* 심사위원 그림: 의자 위에 살짝 그림자를 드리운다. 팻말 들기 동작은 judge-rig가 그림을 바꿔 가며 그린다. */
 .jury-judge {
   filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+}
+
+/* 심사위원 표정 표시(judge-canvas.tsx MoodMark): 점수가 보일 때 머리 옆에 톡 튀어나온다. */
+.judge-mood-mark {
+  position: absolute;
+  width: 24%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: judge-mark-in 280ms cubic-bezier(0.34, 1.6, 0.64, 1) both;
+}
+.judge-mood-mark > svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.judge-mood-mark.is-happy > svg {
+  animation: judge-mark-twinkle 900ms ease-in-out 280ms infinite alternate;
+}
+.judge-mood-mark.is-angry > svg {
+  animation: judge-mark-throb 520ms ease-in-out 280ms infinite alternate;
+}
+.judge-mood-mark.is-bored > svg {
+  animation: judge-mark-drift 1800ms ease-in-out 280ms infinite alternate;
+}
+@keyframes judge-mark-in {
+  from { opacity: 0; scale: 0.3; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes judge-mark-twinkle {
+  from { scale: 0.85; rotate: -8deg; }
+  to { scale: 1.1; rotate: 8deg; }
+}
+@keyframes judge-mark-throb {
+  from { scale: 0.88; }
+  to { scale: 1.12; }
+}
+@keyframes judge-mark-drift {
+  from { translate: 0 1px; }
+  to { translate: 0 -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .judge-mood-mark,
+  .judge-mood-mark > svg {
+    animation: none !important;
+  }
 }
 
 /* 시상대 무대 조명: 위에서 비추는 빛 기둥 두 개 + 가운데 장미빛 */

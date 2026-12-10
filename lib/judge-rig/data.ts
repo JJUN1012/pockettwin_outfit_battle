@@ -183,3 +183,22 @@ export const RAISE_SCORE_VISIBLE_MS =
       return last.at + Math.ceil(last.fade / 2);
     }),
   );
+
+/**
+ * 팻말 점수(0~100)에 따른 심사위원 표정. 새 그림 없이 리그가 표정을 살짝 바꾼다(연출 전용).
+ * - happy: 볼이 발그레해지고 몇 번 들썩인다.
+ * - neutral: 그대로.
+ * - bored: 눈꺼풀이 반쯤 내려오고 고개가 처진다.
+ * - angry: 얼굴이 살짝 붉어지고 고개를 젓는다. 머리 옆에 화난 표시.
+ */
+export type JudgeMood = "happy" | "neutral" | "bored" | "angry";
+export const HAPPY_SCORE = 80;
+export const NEUTRAL_SCORE = 50;
+export const BORED_SCORE = 30;
+
+export function moodForJudgeScore(score: number): JudgeMood {
+  if (score >= HAPPY_SCORE) return "happy";
+  if (score >= NEUTRAL_SCORE) return "neutral";
+  if (score >= BORED_SCORE) return "bored";
+  return "angry";
+}

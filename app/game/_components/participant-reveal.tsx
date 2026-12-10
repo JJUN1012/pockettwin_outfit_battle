@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type TransitionEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 import type { Outfit } from "../../../data/outfits";
 import { AUDIENCE_PERIOD, seamPhase, valanceSeamPhase } from "../../../lib/game/drapes";
 import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_MARGIN_MS, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
@@ -30,7 +30,11 @@ export function ParticipantReveal({
   ranking,
   startTotal,
   introDelayMs = 0,
+  holdJuryRigs = false,
   returnToRunway,
+  onShowFrame,
+  onScoreShown,
+  onScoresDone,
   onDone,
 }: {
   hud: ReactNode;
@@ -42,7 +46,15 @@ export function ParticipantReveal({
   startTotal: number;
   /** 첫 참가자 앞에서 화면 전체 커튼이 걷히는 시간. 그동안 런웨이 장면은 시작하지 않는다. */
   introDelayMs?: number;
+  /** 무대 커튼이 아직 올라가는 중이면 true. 그동안 심사위원 리그(무거운 텍스처 올리기)를 만들지 않는다. */
+  holdJuryRigs?: boolean;
   returnToRunway: boolean;
+  /** 쇼 화면 틀(런웨이·심사석을 담는 상자)이 생기고 없어질 때. 공유 채팅 층을 이 틀 위에 맞춰 겹친다. */
+  onShowFrame?: (frame: HTMLDivElement | null) => void;
+  /** 팻말 점수가 보이게 됐을 때(카운터에 더하는 시점). 연출 전용 반응(채팅)에 쓴다. */
+  onScoreShown?: (judgeId: JudgeId, score: number) => void;
+  /** 5명이 모두 공개되고 카운터가 멈췄을 때. */
+  onScoresDone?: (total: number) => void;
   onDone: () => void;
 }) {
   const [stage, setStage] = useState<Stage>("runway");
@@ -57,6 +69,11 @@ export function ParticipantReveal({
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
+  const reportShowFrame = useEffectEvent((frame: HTMLDivElement | null) => onShowFrame?.(frame));
+  useLayoutEffect(() => {
+    reportShowFrame(showFrameRef.current);
+    return () => reportShowFrame(null);
+  }, []);
   const runwayVisible = stage === "runway" || stage === "return";
 
   const raisedSet = new Set(raised);
@@ -83,6 +100,7 @@ export function ParticipantReveal({
 
     const review = ranking.reviews.find((item) => item.judgeId === judgeId);
     if (!review) return;
+    onScoreShown?.(judgeId, review.score);
     if (!reducedMotion) playSfx("counter");
     timers.push(setTimeout(() => playSfx(scoreSoundId(review.score)), SCORE_DING_OFFSET_MS));
   });
@@ -99,6 +117,7 @@ export function ParticipantReveal({
     if (returnToRunway) setStage("return");
     else finish();
   });
+  const reportScoresDone = useEffectEvent(() => onScoresDone?.(ranking.total));
   const checkFinalTotal = useEffectEvent(() => {
     if (process.env.NODE_ENV === "production") return;
     if (display !== startTotal + ranking.total) {
@@ -164,6 +183,7 @@ export function ParticipantReveal({
   useEffect(() => {
     if (stage !== "jury" || !done) return;
     checkFinalTotal();
+    reportScoresDone();
     const timer = setTimeout(advanceAfterHold, AUTO_ADVANCE_MS);
     return () => clearTimeout(timer);
   }, [stage, done]);
@@ -205,7 +225,15 @@ export function ParticipantReveal({
             </div>
           </div>
           <div className="relative" aria-hidden={runwayVisible}>
-            <JuryScene reviews={ranking.reviews} revealed={raisedSet} curtainPhase={juryCurtainPhase} audiencePhase={audiencePhase} />
+            {/* 첫 참가자는 무대 커튼이 올라가는 동안 심사위원 리그를 만들지 않는다(텍스처 올리기가 메인 스레드를 막아 커튼 천이 끊겨 보인다).
+                심사석은 첫 워킹이 끝난 뒤에야 보이므로 늦게 만들어도 된다. */}
+            <JuryScene
+              reviews={ranking.reviews}
+              revealed={raisedSet}
+              curtainPhase={juryCurtainPhase}
+              audiencePhase={audiencePhase}
+              holdRigs={holdJuryRigs}
+            />
             <ShowValance phase={juryCurtainPhase} />
             <RoundScoreBadge value={roundDisplay} />
           </div>

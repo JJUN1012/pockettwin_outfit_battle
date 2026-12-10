@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { DAILY_REWARD_LIMIT, loadRemainingRewards, subscribeRewards } from "../../../lib/game/daily-rewards";
 import { MATCH_COMPLETE_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import type { Participant } from "../../../lib/game/types";
 import { playSfx } from "../../../lib/sound/engine";
@@ -44,6 +45,8 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
     return () => timers.forEach(clearTimeout);
   }, [participants.length]);
 
+  // 오늘 남은 일일 보상 횟수(이 게임을 끝까지 마치면 1번 쓴다).
+  const rewardsLeft = useSyncExternalStore(subscribeRewards, loadRemainingRewards, () => DAILY_REWARD_LIMIT);
   const count = Math.min(filled, participants.length);
   const done = count >= participants.length;
 
@@ -86,6 +89,18 @@ export function MatchingPhase({ participants, onDone }: { participants: Particip
             {count}/{participants.length}
           </span>
         </div>
+        <p
+          className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-soft/45 px-3 py-1 text-xs text-ink-soft"
+          aria-label={`오늘 남은 일일 보상 ${rewardsLeft}회, 하루 ${DAILY_REWARD_LIMIT}회`}
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5 text-rose" fill="currentColor" aria-hidden>
+            <path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Zm-1-4h18v3H3V7Zm8 0h2v14h-2V7Zm1-1.2C10.6 3.6 8.2 2.6 7.1 3.7c-1 1 .1 3 4.9 3.3Zm0 0c1.4-2.2 3.8-3.2 4.9-2.1 1 1-.1 3-4.9 3.3Z" />
+          </svg>
+          <span>일일 보상</span>
+          <span className="ui-numeral font-semibold text-ink">
+            {rewardsLeft}/{DAILY_REWARD_LIMIT}
+          </span>
+        </p>
       </section>
       <ul className="mt-8 grid grid-cols-4 gap-2">
         {participants.map((participant, index) => {

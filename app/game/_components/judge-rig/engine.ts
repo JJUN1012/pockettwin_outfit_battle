@@ -4,6 +4,7 @@
  * - 눈 깜빡임: 눈 영역만 눈 감은 그림으로 위에서부터 덮었다가 걷는다(2.5~6.5초마다)
  * - 팻말 들기: 같은 구도로 그린 12장을 평균 초당 약 30장으로 바꿔 가며 섞는다(lib/judge-rig/data.ts의 raiseTimeline)
  * - 팻말 원근: 심사석 자리마다 팻말 면을 카메라 원근에 맞게 줄이고 기울인다(skew)
+ * - 표정(setMood): 팻말 점수에 따라 볼 홍조·들썩임(happy), 반쯤 감은 눈·처진 고개(bored), 붉은 기·고개 젓기(angry)
  * WebGL을 쓸 수 없으면 휘지 않는 2D 캔버스로 같은 그림을 바꿔 가며 그린다. 그리던 중 컨텍스트를 잃으면 멈추고 onFailure로 알린다
  * (복구를 기다리는 동안 심사위원과 점수가 사라지지 않도록 화면이 움직이지 않는 그림으로 바꾼다).
  * 연출 전용이라 점수와 저장 상태에는 영향이 없다.
@@ -21,6 +22,7 @@ import {
   raiseTimeline,
   rigFor,
   type Box,
+  type JudgeMood,
   type JudgeSet,
   type Rig,
   type TimelineStep,
@@ -114,6 +116,7 @@ precision mediump float;
 uniform sampler2D uTexA; uniform sampler2D uTexB; uniform mediump float uMix;
 uniform mediump float uYaw; uniform mediump vec2 uHead; uniform mediump vec2 uHeadR; uniform float uLight;
 uniform sampler2D uBlinkA; uniform sampler2D uBlinkB; uniform vec4 uEyeA; uniform vec4 uEyeB; uniform float uBlink;
+uniform float uBlush; uniform float uAnger;
 varying vec2 vTex; varying float vHead;
 float eyeMask(vec2 p, vec4 r) {
   vec2 a = smoothstep(r.xy - 0.03, r.xy, p) * (1.0 - smoothstep(r.zw, r.zw + 0.03, p));
@@ -123,6 +126,16 @@ float eyeMask(vec2 p, vec4 r) {
 float lidMask(vec2 p, vec4 r, float amount) {
   float lid = mix(r.y - 0.02, r.w + 0.02, amount);
   return eyeMask(p, r) * (1.0 - smoothstep(lid - 0.018, lid + 0.018, p.y)) * smoothstep(0.0, 0.05, amount);
+}
+/* 볼 홍조: 눈 영역 아래 양쪽 볼에 부드러운 타원. 눈 영역이 없는 그림(팔을 올리는 사이 그림)에서는 0. */
+float cheeks(vec2 p, vec4 r) {
+  if (r.x < 0.0) return 0.0;
+  float w = r.z - r.x;
+  float y = r.w + 0.03;
+  vec2 rad = vec2(w * 0.17, 0.034);
+  vec2 d1 = (p - vec2(r.x + w * 0.2, y)) / rad;
+  vec2 d2 = (p - vec2(r.z - w * 0.2, y)) / rad;
+  return max(1.0 - smoothstep(0.25, 1.0, dot(d1, d1)), 1.0 - smoothstep(0.25, 1.0, dot(d2, d2)));
 }
 void main() {
   vec4 a = mix(texture2D(uTexA, vTex), texture2D(uBlinkA, vTex), lidMask(vTex, uEyeA, uBlink));
@@ -136,6 +149,9 @@ void main() {
   shade *= mix(1.0, 0.78, smoothstep(0.82, 0.99, vTex.y) * uLight);
   shade *= 1.0 + 0.06 * (0.45 - vTex.x) * uLight;
   col.rgb *= shade;
+  float blush = uBlush * mix(cheeks(vTex, uEyeA), cheeks(vTex, uEyeB), uMix) * col.a;
+  col.rgb = mix(col.rgb, vec3(1.0, 0.48, 0.55) * col.a, blush * 0.42);
+  col.rgb *= mix(vec3(1.0), vec3(1.08, 0.86, 0.86), uAnger * vHead);
   col.rgb += vec3(1.0, 0.9, 0.74) * rim * 0.38 * uLight;
   gl_FragColor = col;
 }`;
@@ -143,6 +159,7 @@ void main() {
 const UNIFORMS = [
   "uCrop", "uView", "uHead", "uHeadR", "uNeck", "uBreath", "uYaw", "uTilt", "uNod", "uLean", "uSquash", "uSway", "uHairAmp", "uMix",
   "uProtA", "uProtB", "uTexA", "uTexB", "uLight", "uBlinkA", "uBlinkB", "uEyeA", "uEyeB", "uBlink", "uPadA", "uPadB", "uSkew",
+  "uBlush", "uAnger",
 ] as const;
 type UniformName = (typeof UNIFORMS)[number];
 
@@ -288,6 +305,15 @@ export class JudgeRig {
   /** 눈 깜빡임: 2.5~6.5초마다 한 번, 가끔 두 번 연달아. 감기 110ms → 감은 채 50ms → 뜨기 170ms. */
   private blinks: number[] = [];
   private nextBlinkAt: number;
+
+  /** 표정: 바로 바꾸지 않고 정한 시각(팻말 점수가 보일 때)부터 부드럽게 바꾼다. */
+  private mood: JudgeMood = "neutral";
+  private pendingMood: { mood: JudgeMood; at: number } | null = null;
+  private lid = 0;
+  private blush = 0;
+  private anger = 0;
+  private tiltBias = 0;
+  private shakeStart = -Infinity;
 
   private frameFrom = "rest";
   private frameTo = "rest";
@@ -538,9 +564,44 @@ export class JudgeRig {
     }
   }
 
+  /**
+   * 표정을 at 시각부터 바꾼다(심사석: 팻말을 다 들어 점수가 보일 때). neutral은 바로 되돌린다.
+   * 표정은 다음 lower()에서 자연스럽게 neutral로 돌아간다.
+   */
+  setMood(mood: JudgeMood, at: number) {
+    if (mood === "neutral") {
+      this.pendingMood = null;
+      this.applyMood("neutral", at);
+      return;
+    }
+    this.pendingMood = { mood, at };
+  }
+
+  private applyMood(mood: JudgeMood, now: number) {
+    this.mood = mood;
+    this.tiltBias = mood === "bored" ? 0.07 : 0;
+    if (this.reduced) return;
+    if (mood === "happy") {
+      // 기뻐서 두세 번 들썩인다.
+      for (let i = 0; i < 3; i++) {
+        this.schedule(now + i * 320, () => { this.squash.v += 0.16; this.nod.v -= 0.6; });
+      }
+    } else if (mood === "bored") {
+      this.nod.target = 0.55;
+      this.lean.target = 0.012;
+    } else if (mood === "angry") {
+      this.nod.target = 0.3;
+      this.shakeStart = now;
+      this.squash.v -= 0.08;
+    }
+  }
+
   /** 팻말 내리기: 지금 보이는 그림 바로 아래부터 같은 그림을 거꾸로 지나 팔을 내린다. */
   lower(now: number) {
     this.queue = [];
+    this.pendingMood = null;
+    this.mood = "neutral";
+    this.tiltBias = 0;
     // 예비 동작 중에 취소돼도 움츠림·끄덕임이 남지 않게 먼저 되돌린다.
     this.squash.target = 0; this.nod.target = 0; this.lean.target = 0; this.yawBiasTarget = 0;
     if (this.set !== "jury") return;
@@ -565,6 +626,10 @@ export class JudgeRig {
   reset() {
     this.queue = [];
     this.blinks = [];
+    this.pendingMood = null;
+    this.mood = "neutral";
+    this.lid = this.blush = this.anger = this.tiltBias = 0;
+    this.shakeStart = -Infinity;
     this.frameFrom = this.frameTo = "rest";
     this.mixDur = 0;
     this.yawBias = this.yawBiasTarget = 0;
@@ -577,6 +642,15 @@ export class JudgeRig {
       const job = this.queue.shift()!;
       job.fn(job.at);
     }
+    if (this.pendingMood && now >= this.pendingMood.at) {
+      const { mood, at } = this.pendingMood;
+      this.pendingMood = null;
+      this.applyMood(mood, Math.max(at, now - 50));
+    }
+    const follow = this.reduced ? 1 : Math.min(1, dt * 5);
+    this.lid += ((this.mood === "bored" ? 0.4 : this.mood === "angry" ? 0.2 : 0) - this.lid) * follow;
+    this.blush += ((this.mood === "happy" ? 1 : 0) - this.blush) * follow;
+    this.anger += ((this.mood === "angry" ? 1 : 0) - this.anger) * follow;
     this.squash.step(dt, this.reduced);
     this.lean.step(dt, this.reduced);
     this.nod.step(dt, this.reduced);
@@ -638,10 +712,14 @@ export class JudgeRig {
     const ph = this.phase;
     const idle = this.reduced ? 0 : 1;
     const breath = idle * Math.sin((t * 2 * Math.PI) / r.period + ph);
-    const yaw = this.yawBias + idle * (0.38 * Math.sin(t * 0.6 + ph) + 0.22 * Math.sin(t * 0.27 + ph * 2));
+    const yawIdle = this.mood === "bored" ? 0.4 : 1;
+    const yaw = this.yawBias + idle * yawIdle * (0.38 * Math.sin(t * 0.6 + ph) + 0.22 * Math.sin(t * 0.27 + ph * 2));
     // 갸웃: 얼굴만 휘지 않고 캐릭터 전체가 아래 가운데를 축으로 ±3도 기운다(2.2초 주기).
     const ponderLean = this.mode === "ponder" ? idle * ((3 * Math.PI) / 180) * Math.sin((t * 2 * Math.PI) / 2.2 + this.ponderOffset) : 0;
-    const tilt = this.mode === "ponder" ? 0 : idle * 0.02 * Math.sin(t * 0.45 + ph);
+    const tilt = (this.mode === "ponder" ? 0 : idle * 0.02 * Math.sin(t * 0.45 + ph)) + this.tiltBias;
+    // 화난 표정: 0.9초 동안 고개를 빠르게 젓다가 멈춘다.
+    const shakeT = (now - this.shakeStart) / 1000;
+    const shake = idle * (shakeT >= 0 && shakeT < 0.9 ? 0.55 * Math.sin(shakeT * 28) * (1 - shakeT / 0.9) : 0);
     // 머리카락은 몸이 기울 때 반대쪽으로 살짝 늦게 따라온다.
     const sway = idle * (0.75 * Math.sin(t * 1.3 + ph) + 0.25 * Math.sin(t * 2.3 + ph)) - this.lean.v * 0.9 + tilt * 6 - ponderLean * 4;
 
@@ -655,11 +733,13 @@ export class JudgeRig {
     gl.uniform1i(u.uTexA, 0); gl.uniform1i(u.uTexB, 1); gl.uniform1i(u.uBlinkA, 2); gl.uniform1i(u.uBlinkB, 3);
     gl.uniform4fv(u.uEyeA, eyeBox(this.set, this.id, this.frameFrom) ?? NO_RECT);
     gl.uniform4fv(u.uEyeB, eyeBox(this.set, this.id, this.frameTo) ?? NO_RECT);
-    gl.uniform1f(u.uBlink, this.blinkAmount(now));
+    gl.uniform1f(u.uBlink, Math.max(this.blinkAmount(now), this.lid));
+    gl.uniform1f(u.uBlush, this.blush);
+    gl.uniform1f(u.uAnger, this.anger);
     gl.uniform1f(u.uMix, this.mixValue(now));
     gl.uniform4fv(u.uCrop, this.crop); gl.uniform4fv(u.uView, this.view);
     gl.uniform2fv(u.uHead, r.head); gl.uniform2fv(u.uHeadR, r.headR); gl.uniform1f(u.uNeck, r.neck);
-    gl.uniform1f(u.uBreath, breath); gl.uniform1f(u.uYaw, yaw); gl.uniform1f(u.uTilt, tilt);
+    gl.uniform1f(u.uBreath, breath); gl.uniform1f(u.uYaw, yaw + shake); gl.uniform1f(u.uTilt, tilt);
     gl.uniform1f(u.uNod, this.nod.x); gl.uniform1f(u.uLean, this.lean.x + ponderLean); gl.uniform1f(u.uSquash, this.squash.x);
     gl.uniform1f(u.uSway, sway); gl.uniform1f(u.uHairAmp, r.hair); gl.uniform1f(u.uLight, this.light);
     gl.uniform4fv(u.uProtA, this.protect(this.frameFrom)); gl.uniform4fv(u.uProtB, this.protect(this.frameTo));

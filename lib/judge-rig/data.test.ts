@@ -6,6 +6,7 @@ import {
   eyeBox,
   framesFor,
   judgeImageSources,
+  moodForJudgeScore,
   PADDLE_BOXES,
   RAISE_ANTICIPATION_MS,
   RAISE_DURATION_MS,
@@ -85,5 +86,18 @@ describe("score visibility timing", () => {
     }
     // Not so late that the counter lags the paddle noticeably.
     expect(RAISE_SCORE_VISIBLE_MS).toBeLessThanOrEqual(RAISE_ANTICIPATION_MS + RAISE_DURATION_MS + 40);
+  });
+});
+
+describe("judge mood", () => {
+  it("smiles at high scores and sulks at low ones", () => {
+    expect(moodForJudgeScore(100)).toBe("happy");
+    expect(moodForJudgeScore(80)).toBe("happy");
+    expect(moodForJudgeScore(79)).toBe("neutral");
+    expect(moodForJudgeScore(50)).toBe("neutral");
+    expect(moodForJudgeScore(49)).toBe("bored");
+    expect(moodForJudgeScore(30)).toBe("bored");
+    expect(moodForJudgeScore(29)).toBe("angry");
+    expect(moodForJudgeScore(0)).toBe("angry");
   });
 });

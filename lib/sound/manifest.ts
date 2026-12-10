@@ -76,6 +76,7 @@ export const SCORE_DING_OFFSET_MS = 120;
 export const MUSIC_FADE_MS = 600;
 export const PODIUM_MUSIC_DELAY_MS = 4100;
 export const SOUND_PREF_KEY = "pockettwin-sound";
+export const SOUND_VOLUME_KEY = "pockettwin-sound-volume";
 
 export function scoreSoundId(score: number): "scoreHigh" | "score" | "scoreLow" {
   if (score >= HIGH_SCORE_MIN) return "scoreHigh";
@@ -85,4 +86,16 @@ export function scoreSoundId(score: number): "scoreHigh" | "score" | "scoreLow" 
 
 export function parseSoundPref(value: string | null): boolean {
   return value === "off";
+}
+
+export function parseVolumePref(value: string | null): number {
+  const decimal = value?.trim();
+  if (!decimal || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(decimal)) return 1;
+  const volume = Number(decimal);
+  return Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+}
+
+export function clampVolume(value: number): number {
+  if (Number.isNaN(value)) return 0;
+  return Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
 }
