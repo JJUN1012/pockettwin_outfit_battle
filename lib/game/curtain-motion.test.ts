@@ -6,10 +6,13 @@ import {
   clothKicksFor,
   clothPixelRatio,
   clothSettled,
+  cubicBezier,
+  curtainOffsetPx,
   DROP_LANDING_AT,
   MAX_CLOTH_KICKS,
   mergeClothKicks,
   removeFutureClothKicks,
+  snapToDevicePixel,
 } from "./curtain-motion";
 
 describe("curtain cloth motion", () => {
@@ -90,5 +93,61 @@ describe("clothPixelRatio", () => {
     expect(clothPixelRatio(2.625)).toBeCloseTo(1.3125);
     expect(clothPixelRatio(4)).toBe(2);
     expect(clothPixelRatio(0.5)).toBe(1);
+  });
+});
+
+describe("cubicBezier", () => {
+  it("matches CSS easing curves", () => {
+    const ease = cubicBezier(0.25, 0.1, 0.25, 1);
+    expect(ease(0)).toBe(0);
+    expect(ease(1)).toBe(1);
+    expect(ease(0.5)).toBeCloseTo(0.8024, 3);
+    const linear = cubicBezier(0, 0, 1, 1);
+    expect(linear(0.3)).toBeCloseTo(0.3, 5);
+  });
+});
+
+describe("curtainOffsetPx", () => {
+  const H = 740;
+  const REM = 16;
+  const HEM = 33.6;
+
+  it("drops from above the screen, speeding up, and stays on the floor from the landing", () => {
+    expect(curtainOffsetPx("drop", 0, H, REM, HEM)).toBe(-H - REM);
+    expect(curtainOffsetPx("drop", DROP_LANDING_AT, H, REM, HEM)).toBe(0);
+    expect(curtainOffsetPx("drop", 1, H, REM, HEM)).toBe(0);
+    const steps = Array.from({ length: 9 }, (_, i) => curtainOffsetPx("drop", (i / 8) * DROP_LANDING_AT, H, REM, HEM));
+    const moves = steps.slice(1).map((y, i) => y - steps[i]);
+    moves.forEach((move) => expect(move).toBeGreaterThan(0));
+    expect(moves.at(-1)!).toBeGreaterThan(moves[0] * 2);
+  });
+
+  it("rises past the valance, settles back and ends hanging as the valance", () => {
+    expect(curtainOffsetPx("rise-to-valance", 0, H, REM, HEM)).toBe(0);
+    expect(curtainOffsetPx("rise-to-valance", 0.84, H, REM, HEM)).toBeCloseTo(-H + HEM - 0.5 * REM);
+    expect(curtainOffsetPx("rise-to-valance", 0.92, H, REM, HEM)).toBeCloseTo(-H + HEM + 0.22 * REM);
+    expect(curtainOffsetPx("rise-to-valance", 1, H, REM, HEM)).toBeCloseTo(-H + HEM);
+    // 천천히 출발한다.
+    expect(curtainOffsetPx("rise-to-valance", 0.1, H, REM, HEM)).toBeGreaterThan(-H * 0.05);
+  });
+
+  it("moves continuously (no jumps between frames)", () => {
+    for (const mode of ["drop", "rise-to-valance"] as const) {
+      let previous = curtainOffsetPx(mode, 0, H, REM, HEM);
+      for (let i = 1; i <= 1000; i++) {
+        const y = curtainOffsetPx(mode, i / 1000, H, REM, HEM);
+        expect(Math.abs(y - previous)).toBeLessThan(10);
+        previous = y;
+      }
+    }
+  });
+});
+
+describe("snapToDevicePixel", () => {
+  it("lands on whole screen pixels", () => {
+    expect(snapToDevicePixel(412.37, 2)).toBe(412.5);
+    expect(snapToDevicePixel(412.37, 1)).toBe(412);
+    expect(snapToDevicePixel(-10.3, 1.25)).toBe(-10.4);
+    expect(snapToDevicePixel(5.2, 0)).toBe(5);
   });
 });

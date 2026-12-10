@@ -1,6 +1,6 @@
 /*
  * 무대 커튼 천의 움직임 계획(연출 전용, 화면 시간 ms = performance.now()).
- * 커튼 전체가 오르내리는 위치는 CSS 애니메이션이 맡고, 여기서는 그동안 천이 어떻게 흔들리는지만 정한다.
+ * - curtainOffsetPx: 커튼 전체가 오르내리는 위치. 화면이 매 프레임 이 값을 화면 픽셀에 맞춰(snapToDevicePixel) 놓는다.
  * - kick: 천의 아래쪽이 한 번 흔들리게 하는 충격(떨어지기 시작·내려앉음·끌어올림·걸림). 위는 봉에 걸려 고정되고
  *   아래로 갈수록 늦게·크게 흔들린다(셰이더가 높이별 지연을 준다). 화면이 바뀌어 커튼이 새로 그려져도 이어지도록
  *   절대 시각으로 저장한다.
@@ -12,7 +12,7 @@ export type ClothKick = { at: number; amp: number; depth: number };
 
 export const MAX_CLOTH_KICKS = 4;
 export const CLOTH_KICK_LIFETIME_MS = 4000;
-/** 내려오는 커튼이 바닥에 닿는 시점(전체 시간 비율). globals.css curtain-drop 키프레임과 같다. */
+/** 내려오는 커튼이 바닥에 닿는 시점(전체 시간 비율). */
 export const DROP_LANDING_AT = 0.8;
 /** 올라간 뒤 천이 다 멈췄다고 보는 시간. 이후에는 천을 그리지 않는다(아랫단만 화면에 남는다). */
 export const CLOTH_SETTLE_MS = 1800;
@@ -81,4 +81,81 @@ export function clothSettled(mode: ClothMode, now: number, endAt: number): boole
 export function clothPixelRatio(devicePixelRatio: number) {
   const dpr = Math.max(1, devicePixelRatio);
   return dpr / Math.ceil(dpr / 2);
+}
+
+/** CSS cubic-bezier(x1, y1, x2, y2)와 같은 곡선. x(시간 비율)를 받아 y(진행 비율)를 돌려준다. */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const sampleY = (t: number) => ((ay * t + by) * t + cy) * t;
+  const slopeX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x: number) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const error = sampleX(t) - x;
+      if (Math.abs(error) < 1e-6) return sampleY(t);
+      const slope = slopeX(t);
+      if (Math.abs(slope) < 1e-6) break;
+      t -= error / slope;
+    }
+    // 뉴턴법이 잘 안 될 때(기울기가 0에 가까울 때)는 이분법.
+    let lo = 0;
+    let hi = 1;
+    t = x;
+    for (let i = 0; i < 40; i++) {
+      const value = sampleX(t);
+      if (Math.abs(value - x) < 1e-6) break;
+      if (value < x) lo = t;
+      else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return sampleY(t);
+  };
+}
+
+const DROP_EASE = cubicBezier(0.42, 0, 0.82, 0.6);
+const RISE_PULL = cubicBezier(0.5, 0, 0.85, 0.4);
+const RISE_CATCH = cubicBezier(0.2, 0.8, 0.4, 1);
+const RISE_SETTLE = cubicBezier(0.4, 0, 0.6, 1);
+
+function lerp(from: number, to: number, amount: number) {
+  return from + (to - from) * amount;
+}
+
+/**
+ * 커튼 전체의 세로 위치(px, translateY). progress는 움직임 시간 비율(0~1), heightPx는 커튼 요소 높이(천 + 아랫단),
+ * remPx는 1rem 크기, hemPx는 아랫단 높이.
+ * - drop: 화면 위 밖(-높이 - 1rem)에서 점점 빨라지며 떨어져 80%에 바닥(0)에 닿고 그대로 멈춘다.
+ *   위로 되튀지 않는다(되튀면 화면 아래 밖에 숨은 아랫단이 보인다). 충격은 천이 출렁이는 것으로 보여 준다.
+ * - rise-to-valance: 무거운 천을 끌어올리듯 천천히 출발해 빨라지고(84%에 장식 천 자리를 0.5rem 지나침),
+ *   92%에 0.22rem 아래로 되돌아왔다가 장식 천 자리(-높이 + 아랫단)에 딸깍 걸린다.
+ */
+export function curtainOffsetPx(mode: Exclude<ClothMode, "closed">, progress: number, heightPx: number, remPx: number, hemPx: number) {
+  const p = Math.min(1, Math.max(0, progress));
+  if (mode === "drop") {
+    const top = -heightPx - remPx;
+    return p >= DROP_LANDING_AT ? 0 : lerp(top, 0, DROP_EASE(p / DROP_LANDING_AT));
+  }
+  const valance = -heightPx + hemPx;
+  const over = valance - 0.5 * remPx;
+  const back = valance + 0.22 * remPx;
+  if (p < 0.84) return lerp(0, over, RISE_PULL(p / 0.84));
+  if (p < 0.92) return lerp(over, back, RISE_CATCH((p - 0.84) / 0.08));
+  return lerp(back, valance, RISE_SETTLE((p - 0.92) / 0.08));
+}
+
+/**
+ * 위치를 화면 픽셀 경계에 맞춘다. 커튼이 픽셀 사이(예: 412.37px)에 놓이면 브라우저가 천 그림 전체를 이웃 픽셀과
+ * 섞어 다시 그리는데, 섞는 비율이 매 프레임 바뀌어 선명했다 흐렸다 하며 천 전체가 지직거려 보인다.
+ */
+export function snapToDevicePixel(value: number, devicePixelRatio: number) {
+  const dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return Math.round(value * dpr) / dpr;
 }

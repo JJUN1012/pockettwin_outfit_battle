@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type AnimationEvent, type CSSProperties, type ReactNode } from "react";
-import { clothSettled } from "../../../lib/game/curtain-motion";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { clothSettled, curtainOffsetPx, snapToDevicePixel } from "../../../lib/game/curtain-motion";
 import { playSfx } from "../../../lib/sound/engine";
 import type { SfxId } from "../../../lib/sound/manifest";
 import { addClothKicks, cancelClothKicks, CurtainCloth } from "./curtain-cloth";
@@ -20,20 +20,26 @@ import { usePrefersReducedMotion } from "./use-count-up";
  * - closed: 닫힌 채로 있다(무대 세팅 중). children을 커튼 위에 보여 준다.
  *
  * 애니메이션 시간은 lib/game/transitions.ts 값을 받아 쓴다.
- * onDone은 커튼 움직임이 실제로 끝난 뒤(animationend) 한 번 부른다. 다음 화면 진입을 여기에 연결하면
- * 메인 스레드가 밀려도 커튼이 다 닫히기 전에 넘어가지 않는다. animationend가 오지 않을 때를 대비해,
- * 커튼이 나타난 시점(애니메이션이 시작되면 그 시점)부터 잰 여유 타이머로도 한 번 부른다.
+ * 커튼 위치는 CSS 애니메이션이 아니라 천을 그리는 같은 프레임 루프에서 정한다(curtainOffsetPx).
+ * - 매 프레임 화면 픽셀 경계에 맞춰 놓는다: 픽셀 사이에 놓이면 브라우저가 천 그림 전체를 이웃 픽셀과 섞어 다시 그려
+ *   선명했다 흐렸다 하며 천 전체가 지직거려 보인다.
+ * - 위치와 천의 흔들림이 같은 시각으로 함께 움직인다(따로 돌면 엇박자로 끊겨 보인다).
+ * onDone은 커튼이 끝 위치에 닿은 프레임에 한 번 부른다. 다음 화면 진입을 여기에 연결하면 메인 스레드가 밀려도
+ * 커튼이 다 닫히기 전에 넘어가지 않는다. 숨겨진 탭처럼 프레임이 오지 않을 때를 대비해 여유 타이머로도 한 번 부른다.
  * 동작 줄이기에서는 지연 없이 바로 끝 상태가 되고 onDone도 바로 불린다.
  */
 export type CurtainMode = "rise-to-valance" | "drop" | "closed";
 
-/** 올라갈 때의 감속·되튐과 내려올 때의 가속·되튐은 키프레임 구간마다 정한다(globals.css). */
-const ANIMATION: Record<Exclude<CurtainMode, "closed">, { name: string; easing: string }> = {
-  "rise-to-valance": { name: "curtain-rise-valance", easing: "linear" },
-  drop: { name: "curtain-drop", easing: "linear" },
-};
-/** animationend가 오지 않을 때 onDone을 부르는 여유 시간. */
+/** 프레임이 오지 않을 때 onDone을 부르는 여유 시간. */
 const DONE_FALLBACK_MARGIN_MS = 500;
+/** 아랫단 높이(rem). globals.css .stage-curtain-hem과 같다. */
+const HEM_REM = 2.1;
+/** 첫 그리기 전(서버 렌더 등)의 위치. 효과가 바로 px 값으로 바꾼다. */
+const INITIAL_TRANSFORM: Record<CurtainMode, string | undefined> = {
+  drop: "translateY(calc(-100% - 1rem))",
+  "rise-to-valance": undefined,
+  closed: undefined,
+};
 const FOLD_WIDTHS = [9, 8, 6, 9, 7, 8, 6, 9, 8, 7, 6, 8, 9, 7];
 
 export function StageCurtain({
@@ -59,112 +65,147 @@ export function StageCurtain({
   });
   const delay = reducedMotion ? 0 : delayMs;
   const duration = reducedMotion ? 0 : durationMs;
+  const soundRef = useRef(sound);
+  useEffect(() => {
+    soundRef.current = sound;
+  });
+  const curtainRef = useRef<HTMLDivElement>(null);
   const foldsRef = useRef<HTMLDivElement>(null);
-
-  // 벨벳 천 캔버스. 그리기 전에(layout effect) 첫 장을 그려서, 앞 화면의 커튼에서 넘어올 때 CSS 천이 번쩍 보이지 않게 한다.
-  useLayoutEffect(() => {
-    const folds = foldsRef.current;
-    // 동작 줄이기에서 올라가는 커튼은 처음부터 장식 천 자리에 있으므로 천을 그릴 필요가 없다.
-    if (!folds || (reducedMotion && mode === "rise-to-valance")) return;
-    const canvas = document.createElement("canvas");
-    canvas.className = "stage-curtain-canvas";
-    let cloth: CurtainCloth | null = null;
-    let frame = 0;
-    let observer: ResizeObserver | null = null;
-    const stop = () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      cloth?.destroy();
-      cloth = null;
-      canvas.remove();
-      delete folds.dataset.gl;
-    };
-    try {
-      cloth = new CurtainCloth(canvas, stop);
-    } catch (error) {
-      console.warn(error);
-      return;
-    }
-    folds.appendChild(canvas);
-    folds.dataset.gl = "on";
-    const now = performance.now();
-    const startAt = now + delay;
-    const endAt = startAt + duration;
-    const animated = !reducedMotion;
-    cloth.setMotion({ mode, startAt, endAt });
-    if (animated) addClothKicks(mode, startAt, endAt, now);
-    cloth.resize(folds.clientWidth, folds.clientHeight);
-    cloth.draw(now, !animated);
-    observer = new ResizeObserver(([entry]) => {
-      cloth?.resize(entry.contentRect.width, entry.contentRect.height);
-      cloth?.draw(performance.now(), !animated);
-    });
-    observer.observe(folds);
-    if (animated) {
-      const tick = (time: number) => {
-        if (!cloth) return;
-        // 올라가 장식 천이 된 뒤에는 천이 화면 밖이라 그리기를 멈추고 WebGL을 돌려준다(심사위원 그림이 쓴다).
-        if (clothSettled(mode, time, endAt)) {
-          stop();
-          return;
-        }
-        cloth.draw(time);
-        frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    }
-    return () => {
-      stop();
-      if (animated) cancelClothKicks(mode, startAt, endAt);
-    };
-  }, [mode, delay, duration, reducedMotion]);
 
   function finish() {
     if (doneRef.current || !onDoneRef.current) return;
     doneRef.current = true;
     onDoneRef.current();
   }
-
-  const fallbackRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const finishRef = useRef(finish);
   useEffect(() => {
-    if (mode === "closed") return;
-    fallbackRef.current = setTimeout(finish, delay + duration + DONE_FALLBACK_MARGIN_MS);
+    finishRef.current = finish;
+  });
+
+  // 커튼 위치와 벨벳 천을 한 프레임 루프에서 움직인다. 그리기 전에(layout effect) 첫 위치와 첫 장을 정해서,
+  // 앞 화면의 커튼에서 넘어올 때 CSS 천이나 엉뚱한 위치가 번쩍 보이지 않게 한다.
+  useLayoutEffect(() => {
+    const curtain = curtainRef.current;
+    const folds = foldsRef.current;
+    if (!curtain || !folds) return;
+    const moving = mode !== "closed";
+    const instant = reducedMotion || duration === 0;
+    const now = performance.now();
+    const startAt = now + delay;
+    const endAt = startAt + duration;
+    const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+    // ---- 커튼 위치 ----
+    let lastTransform = "";
+    if (mode === "closed") curtain.style.transform = "";
+    const place = (progress: number) => {
+      if (mode === "closed") return;
+      const y = curtainOffsetPx(mode, progress, curtain.offsetHeight, remPx, HEM_REM * remPx);
+      const transform = `translate3d(0, ${snapToDevicePixel(y, window.devicePixelRatio || 1)}px, 0)`;
+      if (transform !== lastTransform) {
+        curtain.style.transform = transform;
+        lastTransform = transform;
+      }
+    };
+    let arrived = !moving;
+    let soundPlayed = false;
+    let doneTimer: ReturnType<typeof setTimeout> | undefined;
+    if (moving) {
+      if (instant) {
+        place(1);
+        arrived = true;
+        doneTimer = setTimeout(() => finishRef.current(), 0);
+      } else {
+        place(0);
+        // 숨겨진 탭처럼 프레임이 오지 않을 때를 대비한 여유 타이머.
+        doneTimer = setTimeout(() => finishRef.current(), delay + duration + DONE_FALLBACK_MARGIN_MS);
+      }
+    }
+    const moveTo = (time: number) => {
+      if (arrived) return;
+      if (!soundPlayed && time >= startAt) {
+        soundPlayed = true;
+        if (soundRef.current) playSfx(soundRef.current);
+      }
+      const progress = (time - startAt) / duration;
+      place(progress);
+      if (progress >= 1) {
+        arrived = true;
+        finishRef.current();
+      }
+    };
+
+    // ---- 벨벳 천 ----
+    // 동작 줄이기에서 올라가는 커튼은 처음부터 장식 천 자리에 있으므로 천을 그릴 필요가 없다.
+    let cloth: CurtainCloth | null = null;
+    let observer: ResizeObserver | null = null;
+    const canvas = document.createElement("canvas");
+    canvas.className = "stage-curtain-canvas";
+    const stopCloth = () => {
+      observer?.disconnect();
+      observer = null;
+      cloth?.destroy();
+      cloth = null;
+      canvas.remove();
+      delete folds.dataset.gl;
+    };
+    const clothAnimated = !reducedMotion;
+    let kicksAdded = false;
+    if (!(reducedMotion && mode === "rise-to-valance")) {
+      try {
+        cloth = new CurtainCloth(canvas, stopCloth);
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+    if (cloth) {
+      folds.appendChild(canvas);
+      folds.dataset.gl = "on";
+      cloth.setMotion({ mode, startAt, endAt });
+      if (clothAnimated) {
+        addClothKicks(mode, startAt, endAt, now);
+        kicksAdded = true;
+      }
+      cloth.resize(folds.clientWidth, folds.clientHeight);
+      cloth.draw(now, !clothAnimated);
+      observer = new ResizeObserver(([entry]) => {
+        cloth?.resize(entry.contentRect.width, entry.contentRect.height);
+        cloth?.draw(performance.now(), !clothAnimated);
+      });
+      observer.observe(folds);
+    }
+
+    // ---- 한 프레임 루프 ----
+    let frame = 0;
+    const tick = (time: number) => {
+      moveTo(time);
+      if (cloth) {
+        // 올라가 장식 천이 된 뒤에는 천이 화면 밖이라 그리기를 멈추고 WebGL을 돌려준다(심사위원 그림이 쓴다).
+        if (clothSettled(mode, time, endAt)) stopCloth();
+        else cloth.draw(time);
+      }
+      if (!arrived || (cloth && clothAnimated)) frame = requestAnimationFrame(tick);
+    };
+    if (!arrived || (cloth && clothAnimated)) frame = requestAnimationFrame(tick);
+
     return () => {
-      clearTimeout(fallbackRef.current);
-      // 화면이 숨겨졌다 돌아오면 커튼 애니메이션이 처음부터 다시 돈다.
+      cancelAnimationFrame(frame);
+      clearTimeout(doneTimer);
+      stopCloth();
+      if (kicksAdded) cancelClothKicks(mode, startAt, endAt);
+      // 화면이 숨겨졌다 돌아오면(개발 모드 다시 마운트 등) 커튼이 처음부터 다시 움직인다.
       doneRef.current = false;
     };
-  }, [mode, delay, duration]);
+  }, [mode, delay, duration, reducedMotion]);
 
-  function handleAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
-    if (event.target === event.currentTarget) finish();
-  }
-
-  function handleAnimationStart(event: AnimationEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return;
-    // 메인 스레드가 밀려 애니메이션이 늦게 시작했으면 여유 타이머도 실제 시작 시점부터 다시 잰다
-    // (그러지 않으면 커튼이 다 움직이기 전에 onDone이 불릴 수 있다). animationstart는 지연이 끝난 뒤 온다.
-    if (mode !== "closed") {
-      clearTimeout(fallbackRef.current);
-      fallbackRef.current = setTimeout(finish, duration + DONE_FALLBACK_MARGIN_MS);
-    }
-    if (duration > 0 && !reducedMotion && sound) playSfx(sound);
-  }
-
-  const style: CSSProperties | undefined =
-    mode === "closed"
-      ? undefined
-      : {
-          // 동작 줄이기: 시간이 1ms라 첫 프레임에 끝 상태가 되고 animationend가 바로 온다.
-          animation: `${ANIMATION[mode].name} ${Math.max(duration, 1)}ms ${ANIMATION[mode].easing} ${delay}ms both`,
-        };
+  const style: CSSProperties | undefined = INITIAL_TRANSFORM[mode] ? { transform: INITIAL_TRANSFORM[mode] } : undefined;
   // 내려오는 동안과 닫혀 있는 동안에는 아래 화면을 누르지 못하게 막는다.
   const blocking = mode === "drop" || mode === "closed";
   return (
     <div
       className={`fixed inset-0 z-50 mx-auto max-w-[440px] overflow-hidden ${blocking ? "" : "pointer-events-none"}`}
     >
-      <div className="stage-curtain" style={style} onAnimationStart={handleAnimationStart} onAnimationEnd={handleAnimationEnd} aria-hidden>
+      <div ref={curtainRef} className="stage-curtain" style={style} aria-hidden>
         <div
           className="stage-curtain-cloth"
           data-motion={reducedMotion || (mode !== "closed" && duration === 0) ? undefined : mode}
