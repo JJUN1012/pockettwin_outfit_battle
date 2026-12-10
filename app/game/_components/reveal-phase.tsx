@@ -22,6 +22,8 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
   // 지금 참가자의 쇼 화면 틀. 참가자마다 다시 만들어지므로, 공유 채팅 층은 바깥에 두고 이 틀 위치에 맞춰 겹친다
   // (참가자가 바뀌어도 채팅 창·입력 중인 글자·포커스가 그대로 남는다).
   const [showFrame, setShowFrame] = useState<HTMLDivElement | null>(null);
+  // 무대 커튼이 실제로 다 올라갔는지(animationend). 그 전에는 심사위원 리그를 만들지 않아 커튼 천이 끊기지 않게 한다.
+  const [curtainRisen, setCurtainRisen] = useState(false);
   // 동작 줄이기에서는 커튼이 바로 열려 있으므로 첫 참가자도 기다리지 않는다.
   const reducedMotion = usePrefersReducedMotion();
   const openingMs = reducedMotion ? 0 : STAGE_CURTAIN_OPEN_MS;
@@ -84,6 +86,7 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
         introDelayMs={index === 0 ? openingMs : 0}
         returnToRunway={returnsToRunway(index, state.participants.length, reducedMotion)}
         onShowFrame={setShowFrame}
+        holdJuryRigs={!curtainRisen}
         onScoreShown={(judgeId, score) => notifyShow?.({ type: "score", key: `${subjectKey}-${judgeId}`, subjectId, score })}
         onScoresDone={(total) => notifyShow?.({ type: "done", key: subjectKey, subjectId, total })}
         onDone={() => (isLast ? onDone() : setIndex(index + 1))}
@@ -91,7 +94,13 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
       {chat && <ChatLayer frame={showFrame} />}
       {/* 무대 세팅 중 닫혀 있던 커튼이 위로 올라가 위쪽 장식 천 자리에 딸깍 고정된다
           (라운드마다 첫 참가자 앞에서 한 번, 이 화면이 살아 있는 동안 다시 내려오지 않는다). */}
-      <StageCurtain mode="rise-to-valance" sound="curtainReveal" delayMs={STAGE_CURTAIN_OPEN_HOLD_MS} durationMs={STAGE_CURTAIN_OPEN_RISE_MS} />
+      <StageCurtain
+        mode="rise-to-valance"
+        sound="curtainReveal"
+        delayMs={STAGE_CURTAIN_OPEN_HOLD_MS}
+        durationMs={STAGE_CURTAIN_OPEN_RISE_MS}
+        onDone={() => setCurtainRisen(true)}
+      />
     </>
   );
 }

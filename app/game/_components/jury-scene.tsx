@@ -179,11 +179,13 @@ function useSliceFit() {
 
 const SVG_LAYER = "absolute inset-0 h-full w-full";
 
-export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase }: {
+export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase, holdRigs = false }: {
   reviews: Review[];
   revealed: ReadonlySet<JudgeId>;
   curtainPhase: number;
   audiencePhase: number;
+  /** true인 동안 심사위원 리그를 만들지 않는다(무대 커튼이 다 올라간 뒤에 만든다). */
+  holdRigs?: boolean;
 }) {
   const byJudge = new Map(reviews.map((review) => [review.judgeId, review]));
   const [frameRef, fit] = useSliceFit();
@@ -240,6 +242,7 @@ export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase }: {
                 options={{ pad: FIGURE_PAD, light: 1, skew }}
                 raised={revealed.has(judgeId)}
                 score={review.score}
+                hold={holdRigs}
                 className="jury-judge absolute"
                 style={{ left: figure.left, top: figure.top, width: figure.size, height: figure.size }}
               />

@@ -20,6 +20,8 @@ import { JudgeRig, loadJudgeImages, type JudgeRigOptions } from "./engine";
  * 움직이는 심사위원 한 명. 그림을 불러온 뒤 상자 안에 캔버스를 만들어 WebGL 리그(./engine)를 붙이고, 캔버스 크기에 맞춰 텍스처를 만든다.
  * - raised가 true가 되면 팻말을 들고, false가 되면 내린다(심사석 세트만).
  * - score는 팻말에 그려 넣을 점수다. 들기 전에 정해 두면 팔이 다 올라갔을 때 보인다.
+ * - hold: true인 동안 그림은 미리 불러오되, 무거운 리그 만들기(텍스처 올리기)는 false가 될 때까지 미룬다.
+ *   화면 전환 커튼이 움직이는 동안 메인 스레드를 막아 커튼 천이 끊겨 보이지 않게 하려는 것이다.
  * - 팻말을 들면 점수에 따라 표정이 바뀐다(moodForJudgeScore). 점수가 보이는 시점부터 바뀌고, 머리 옆에 작은 표시가 뜬다.
  * 그림을 불러오지 못하거나 WebGL 컨텍스트를 잃으면 움직이지 않는 그림 한 장으로 대신한다(든 팻말에는 점수를 겹쳐 쓴다).
  */
@@ -29,6 +31,7 @@ export function JudgeCanvas({
   options,
   raised = false,
   score,
+  hold = false,
   className,
   style,
 }: {
@@ -37,6 +40,7 @@ export function JudgeCanvas({
   options?: Omit<JudgeRigOptions, "set">;
   raised?: boolean;
   score?: number;
+  hold?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -46,6 +50,8 @@ export function JudgeCanvas({
   const reducedMotion = usePrefersReducedMotion();
   // 리그 옵션은 처음 만들 때만 쓴다(자리·잘라 낼 영역은 화면 안에서 바뀌지 않는다).
   const optionsRef = useRef(options);
+  const holdRef = useRef(hold);
+  const releaseRef = useRef<(() => void) | null>(null);
   const mood: JudgeMood = set === "jury" && raised && score !== undefined ? moodForJudgeScore(score) : "neutral";
   // 표정은 팻말을 다 들어 점수가 보일 때부터(동작 줄이기에서는 팻말을 바로 드므로 바로).
   const moodDelayMs = reducedMotion ? 0 : RAISE_SCORE_VISIBLE_MS;
@@ -63,8 +69,12 @@ export function JudgeCanvas({
     let cancelled = false;
     let created: JudgeRig | null = null;
     let observer: ResizeObserver | null = null;
-    loadJudgeImages(set, judgeId, judgeImageSrc)
-      .then((images) => {
+    const released = new Promise<void>((resolve) => {
+      if (holdRef.current) releaseRef.current = resolve;
+      else resolve();
+    });
+    Promise.all([loadJudgeImages(set, judgeId, judgeImageSrc), released])
+      .then(([images]) => {
         if (cancelled) return;
         try {
           created = new JudgeRig(canvas, judgeId, images, {
@@ -91,12 +101,22 @@ export function JudgeCanvas({
       });
     return () => {
       cancelled = true;
+      releaseRef.current = null;
       observer?.disconnect();
       created?.destroy();
       canvas.remove();
       setRig(null);
     };
   }, [judgeId, set]);
+
+  // hold가 풀리면 기다리던 리그 만들기를 시작한다.
+  useEffect(() => {
+    holdRef.current = hold;
+    if (!hold) {
+      releaseRef.current?.();
+      releaseRef.current = null;
+    }
+  }, [hold]);
 
   useEffect(() => {
     rig?.setReducedMotion(reducedMotion);

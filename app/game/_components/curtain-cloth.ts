@@ -104,8 +104,9 @@ float folds(vec2 q) {
   float meander = 0.2 * sin(q.y * 2.6 + q.x * 1.9 + 0.9) + 0.12 * sin(q.y * 5.3 - q.x * 3.1)
     + uFlutter * 0.22 * smoothstep(0.15, 1.0, q.y) * sin(q.y * 7.0 - uTime * 7.0 + q.x * 3.0) + 0.05 * sin(uTime * 0.4 + q.x * 4.0);
   float th = TAU * ((q.x - 0.5) * n + 0.5 * FOLDS) + 0.55 * sin(TAU * q.x * 2.3 + 1.7) + meander;
-  // 둥글고 넓은 마루, 좁게 접힌 골(천이 겹쳐 꺾이는 자리).
-  float h = 2.0 * pow(0.5 + 0.5 * cos(th), 0.7) - 1.0;
+  // 둥글고 넓은 마루, 좁게 접힌 골(천이 겹쳐 꺾이는 자리). 골 바닥도 매끄럽게 둥글린다:
+  // 골이 뾰족하면(기울기가 끝없이 커지면) 1픽셀 선이 생겨 천이 조금만 움직여도 지직거린다.
+  float h = 2.0 * (1.0 - exp(-1.4 * (1.0 + cos(th)))) / (1.0 - exp(-2.8)) - 1.0;
   return h * (0.78 + 0.22 * sin(th * 0.37 + 1.3));
 }
 
@@ -137,7 +138,7 @@ void main() {
   float crest = smoothstep(0.55, 1.0, hn);
 
   vec2 q = vec2(uv.x - sway(uv), uv.y);
-  float fiber = vnoise(vec2(q.x * uSize.x * 0.9, q.y * uSize.y * 0.12));
+  // 픽셀 크기의 털결 무늬는 넣지 않는다: 천이 1픽셀보다 작게 흔들릴 때마다 반짝이며 지직거린다.
   float mottle = vnoise(q * vec2(6.0, 9.0));
 
   // 밝고 맑은 진홍색. 털결·얼룩은 아주 옅게만 남겨 깔끔한 결로 보이게 한다.
@@ -146,13 +147,13 @@ void main() {
   vec3 col = base * (0.3 + 0.85 * pow(diffuse, 1.3) + 0.22 * fill) * ao;
   col += sheen * rim * pow(diffuse, 2.0) * ao * 0.35;
   col += vec3(1.0, 0.42, 0.5) * crest * diffuse * 0.14;
-  col *= 0.985 + 0.03 * fiber;
   col *= 0.98 + 0.04 * mottle;
 
   vec2 fromSpot = vec2((uv.x - 0.5) * 1.7, (uv.y - 0.32) * 1.5 * uSize.y / uSize.x * 0.5);
   col *= 0.88 + 0.17 * exp(-dot(fromSpot, fromSpot) * 3.0);
   col *= mix(0.7, 1.0, smoothstep(0.0, 0.14, uv.y));
   col *= mix(1.0, 0.84, smoothstep(0.8, 1.0, uv.y));
+  // 아주 작은 고정 디더(±0.5/255): 매끈한 붉은 그라디언트에 띠가 생기지 않게 한다. 픽셀에 고정이라 움직여도 반짝이지 않는다.
   col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
 }`;

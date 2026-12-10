@@ -22,7 +22,7 @@ import { usePrefersReducedMotion } from "./use-count-up";
  * 애니메이션 시간은 lib/game/transitions.ts 값을 받아 쓴다.
  * onDone은 커튼 움직임이 실제로 끝난 뒤(animationend) 한 번 부른다. 다음 화면 진입을 여기에 연결하면
  * 메인 스레드가 밀려도 커튼이 다 닫히기 전에 넘어가지 않는다. animationend가 오지 않을 때를 대비해,
- * 커튼이 나타난 시점부터 잰 여유 타이머로도 한 번 부른다.
+ * 커튼이 나타난 시점(애니메이션이 시작되면 그 시점)부터 잰 여유 타이머로도 한 번 부른다.
  * 동작 줄이기에서는 지연 없이 바로 끝 상태가 되고 onDone도 바로 불린다.
  */
 export type CurtainMode = "rise-to-valance" | "drop" | "closed";
@@ -125,11 +125,12 @@ export function StageCurtain({
     onDoneRef.current();
   }
 
+  const fallbackRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     if (mode === "closed") return;
-    const timer = setTimeout(finish, delay + duration + DONE_FALLBACK_MARGIN_MS);
+    fallbackRef.current = setTimeout(finish, delay + duration + DONE_FALLBACK_MARGIN_MS);
     return () => {
-      clearTimeout(timer);
+      clearTimeout(fallbackRef.current);
       // 화면이 숨겨졌다 돌아오면 커튼 애니메이션이 처음부터 다시 돈다.
       doneRef.current = false;
     };
@@ -140,7 +141,14 @@ export function StageCurtain({
   }
 
   function handleAnimationStart(event: AnimationEvent<HTMLDivElement>) {
-    if (event.target === event.currentTarget && duration > 0 && !reducedMotion && sound) playSfx(sound);
+    if (event.target !== event.currentTarget) return;
+    // 메인 스레드가 밀려 애니메이션이 늦게 시작했으면 여유 타이머도 실제 시작 시점부터 다시 잰다
+    // (그러지 않으면 커튼이 다 움직이기 전에 onDone이 불릴 수 있다). animationstart는 지연이 끝난 뒤 온다.
+    if (mode !== "closed") {
+      clearTimeout(fallbackRef.current);
+      fallbackRef.current = setTimeout(finish, duration + DONE_FALLBACK_MARGIN_MS);
+    }
+    if (duration > 0 && !reducedMotion && sound) playSfx(sound);
   }
 
   const style: CSSProperties | undefined =
