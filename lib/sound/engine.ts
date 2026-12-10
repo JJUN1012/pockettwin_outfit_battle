@@ -1,10 +1,13 @@
 import {
+  clampVolume,
   MUSIC_BUS_GAIN,
   MUSIC_FADE_MS,
   parseSoundPref,
+  parseVolumePref,
   SFX_BUS_GAIN,
   SFX_LATE_LIMIT_MS,
   SOUND_PREF_KEY,
+  SOUND_VOLUME_KEY,
   SOUNDS,
   type MusicId,
   type SfxId,
@@ -22,11 +25,13 @@ const loadingBuffers = new Map<SoundId, Promise<AudioBuffer | null>>();
 const readyBuffers = new Map<SoundId, AudioBuffer>();
 const awaitingPreload = new Set<SoundId>();
 const muteListeners = new Set<() => void>();
+const volumeListeners = new Set<() => void>();
 
 let graph: AudioGraph | undefined;
 let requestedMusic: MusicRequest | null = null;
 let playingMusic: Track | undefined;
 let muteOverride: boolean | undefined;
+let volumeOverride: number | undefined;
 let observingStorage = false;
 
 function warn(message: string, error: unknown) {
@@ -151,7 +156,7 @@ export function unlockAudio(): void {
     const master = context.createGain();
     const music = context.createGain();
     const sfx = context.createGain();
-    master.gain.value = getMuted() ? 0 : 1;
+    master.gain.value = getMasterGain();
     music.gain.value = MUSIC_BUS_GAIN;
     sfx.gain.value = SFX_BUS_GAIN;
     music.connect(master);
@@ -262,16 +267,34 @@ export function getMuted(): boolean {
   }
 }
 
-function applyMutePreference() {
+export function getVolume(): number {
+  if (typeof window === "undefined") return 1;
+  if (volumeOverride !== undefined) return volumeOverride;
+  try {
+    return parseVolumePref(window.localStorage.getItem(SOUND_VOLUME_KEY));
+  } catch (error) {
+    warn("Could not read the volume preference", error);
+    return 1;
+  }
+}
+
+function getMasterGain() {
+  return getMuted() ? 0 : getVolume();
+}
+
+function applyMasterGain() {
   if (graph) {
     const { context, master } = graph;
     try {
-      rampGain(master.gain, getMuted() ? 0 : 1, context.currentTime, MUTE_FADE_SEC);
+      rampGain(master.gain, getMasterGain(), context.currentTime, MUTE_FADE_SEC);
     } catch (error) {
       warn("Could not change the volume", error);
     }
   }
-  for (const onChange of muteListeners) {
+}
+
+function notify(listeners: Set<() => void>) {
+  for (const onChange of listeners) {
     try {
       onChange();
     } catch (error) {
@@ -281,8 +304,16 @@ function applyMutePreference() {
 }
 
 function handleStorage(event: StorageEvent) {
-  if (event.key !== SOUND_PREF_KEY && event.key !== null) return;
-  applyMutePreference();
+  const muteChanged = event.key === SOUND_PREF_KEY || event.key === null;
+  const volumeChanged = event.key === SOUND_VOLUME_KEY || event.key === null;
+  if (!muteChanged && !volumeChanged) return;
+  if (event.storageArea && event.storageArea !== window.localStorage) return;
+
+  if (muteChanged) muteOverride = undefined;
+  if (volumeChanged) volumeOverride = undefined;
+  applyMasterGain();
+  if (muteChanged) notify(muteListeners);
+  if (volumeChanged) notify(volumeListeners);
 }
 
 function observeStorage() {
@@ -300,7 +331,8 @@ export function setMuted(muted: boolean): void {
     muteOverride = muted;
     warn("Could not save the sound preference", error);
   }
-  applyMutePreference();
+  applyMasterGain();
+  notify(muteListeners);
 }
 
 export function subscribeMuted(onChange: () => void): () => void {
@@ -308,4 +340,26 @@ export function subscribeMuted(onChange: () => void): () => void {
   observeStorage();
   muteListeners.add(onChange);
   return () => { muteListeners.delete(onChange); };
+}
+
+export function setVolume(value: number): void {
+  if (typeof window === "undefined") return;
+  const volume = clampVolume(value);
+  try {
+    window.localStorage.setItem(SOUND_VOLUME_KEY, String(volume));
+    volumeOverride = undefined;
+  } catch (error) {
+    volumeOverride = volume;
+    warn("Could not save the volume preference", error);
+  }
+  if (volume > 0 && getMuted()) setMuted(false);
+  else applyMasterGain();
+  notify(volumeListeners);
+}
+
+export function subscribeVolume(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  observeStorage();
+  volumeListeners.add(onChange);
+  return () => { volumeListeners.delete(onChange); };
 }

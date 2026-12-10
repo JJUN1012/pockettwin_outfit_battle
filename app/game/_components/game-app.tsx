@@ -16,10 +16,12 @@ import {
   startPicking,
 } from "../../../lib/game/flow";
 import { classifyJudgeResponse, type JudgeOutcome } from "../../../lib/game/judge-response";
+import { recordGameReward } from "../../../lib/game/daily-rewards";
 import { clearGame, loadGame, saveGame } from "../../../lib/game/storage";
 import type { GameState, ParticipantId } from "../../../lib/game/types";
 import { judgeImageSources } from "../../../lib/judge-rig/data";
 import { CancelNotice, type CancelKind } from "./cancel-notice";
+import { EmoteChatProvider } from "./emote-chat/chat-provider";
 import { JudgingPhase } from "./judging-phase";
 import { preloadJudgeImages } from "./judge-rig/engine";
 import { MatchingPhase } from "./matching-phase";
@@ -166,37 +168,53 @@ function GameRoot() {
 
   const phaseKey = `${state.phase}-${state.rounds.length}`;
 
-  switch (state.phase) {
-    case "matching":
-      return <MatchingPhase key={phaseKey} participants={state.participants} onDone={() => update(finishMatching(state))} />;
-    case "theme":
-      return <ThemePhase key={phaseKey} state={state} onStart={() => update(startPicking(state))} />;
-    case "pick":
-      return (
-        <PickPhase
-          key={phaseKey}
-          state={state}
-          onPick={(participantId: ParticipantId, outfitId: string) => update(setPick(state, participantId, outfitId))}
-          onFillEmpty={() => update(fillEmptyPicks(state))}
-          onStartJudging={() => void startJudgement()}
-        />
-      );
-    case "judging":
-      return <JudgingPhase key={phaseKey} />;
-    case "reveal":
-      return <RevealPhase key={phaseKey} state={state} onDone={() => update(finishReveal(state))} />;
-    case "standings":
-      return <StandingsPhase key={phaseKey} state={state} onNext={() => update(nextRound(state))} />;
-    case "podium":
-      return (
-        <PodiumPhase
-          key={phaseKey}
-          state={state}
-          onHome={() => {
-            clearGame();
-            router.push("/");
-          }}
-        />
-      );
+  // 심사 연출 공유 채팅은 게임 하나 동안 이어진다(메모리에만, 저장하지 않음).
+  return <EmoteChatProvider participants={state.participants}>{renderPhase()}</EmoteChatProvider>;
+
+  function renderPhase() {
+    switch (state.phase) {
+      case "matching":
+        return <MatchingPhase key={phaseKey} participants={state.participants} onDone={() => update(finishMatching(state))} />;
+      case "theme":
+        return <ThemePhase key={phaseKey} state={state} onStart={() => update(startPicking(state))} />;
+      case "pick":
+        return (
+          <PickPhase
+            key={phaseKey}
+            state={state}
+            onPick={(participantId: ParticipantId, outfitId: string) => update(setPick(state, participantId, outfitId))}
+            onFillEmpty={() => update(fillEmptyPicks(state))}
+            onStartJudging={() => void startJudgement()}
+          />
+        );
+      case "judging":
+        return <JudgingPhase key={phaseKey} />;
+      case "reveal":
+        return (
+          <RevealPhase
+            key={phaseKey}
+            state={state}
+            onDone={() => {
+              const next = finishReveal(state);
+              // 마지막 라운드까지 마치고 시상대로 가면 일일 보상 1번을 쓴다(같은 게임은 한 번만).
+              if (next.phase === "podium") recordGameReward(next);
+              update(next);
+            }}
+          />
+        );
+      case "standings":
+        return <StandingsPhase key={phaseKey} state={state} onNext={() => update(nextRound(state))} />;
+      case "podium":
+        return (
+          <PodiumPhase
+            key={phaseKey}
+            state={state}
+            onHome={() => {
+              clearGame();
+              router.push("/");
+            }}
+          />
+        );
+    }
   }
 }

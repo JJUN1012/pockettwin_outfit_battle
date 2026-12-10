@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { dbToGain, parseSoundPref, scoreSoundId, SOUNDS, type MusicId } from "./manifest";
+import { clampVolume, dbToGain, parseSoundPref, parseVolumePref, scoreSoundId, SOUNDS, type MusicId } from "./manifest";
 import { musicLoopEnd, selectMusic } from "./music";
 
 describe("sound manifest", () => {
@@ -55,6 +55,22 @@ describe("sound manifest", () => {
     "reads %s as muted=%s",
     (pref, muted) => expect(parseSoundPref(pref)).toBe(muted),
   );
+});
+
+describe("volume preferences", () => {
+  it.each([
+    [null, 1], ["", 1], ["  ", 1], ["NaN", 1], ["Infinity", 1], ["0x1", 1],
+    ["0.7oops", 1], ["0", 0], ["1", 1], ["0.376", 0.376], ["-0.2", 0], ["1.2", 1],
+  ] as const)("reads %s as volume %s", (pref, volume) => {
+    expect(parseVolumePref(pref)).toBe(volume);
+  });
+
+  it.each([
+    [NaN, 0], [-Infinity, 0], [Infinity, 1], [-0.1, 0], [1.1, 1],
+    [0, 0], [1, 1], [0.004, 0], [0.005, 0.01], [0.374, 0.37], [0.376, 0.38],
+  ])("clamps and rounds %s to %s", (value, volume) => {
+    expect(clampVolume(value)).toBe(volume);
+  });
 });
 
 describe("music playback decisions", () => {

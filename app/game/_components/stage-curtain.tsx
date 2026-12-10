@@ -30,6 +30,7 @@ const ANIMATION: Record<Exclude<CurtainMode, "closed">, { name: string; easing: 
 };
 /** animationend가 오지 않을 때 onDone을 부르는 여유 시간. */
 const DONE_FALLBACK_MARGIN_MS = 500;
+const FOLD_WIDTHS = [9, 8, 6, 9, 7, 8, 6, 9, 8, 7, 6, 8, 9, 7];
 
 export function StageCurtain({
   mode,
@@ -93,8 +94,29 @@ export function StageCurtain({
       className={`fixed inset-0 z-50 mx-auto max-w-[440px] overflow-hidden ${blocking ? "" : "pointer-events-none"}`}
     >
       <div className="stage-curtain" style={style} onAnimationStart={handleAnimationStart} onAnimationEnd={handleAnimationEnd} aria-hidden>
-        <div className="stage-curtain-folds" />
-        <div className="stage-curtain-hem" />
+        <div
+          className="stage-curtain-cloth"
+          data-motion={reducedMotion || (mode !== "closed" && duration === 0) ? undefined : mode}
+          style={{ "--curtain-duration": `${duration}ms`, "--curtain-delay": `${delay}ms` } as CSSProperties}
+        >
+          <div className="stage-curtain-folds">
+            {FOLD_WIDTHS.map((width, index) => (
+              <div
+                key={index}
+                className="stage-curtain-fold"
+                style={{
+                  "--fold-width": width,
+                  "--fold-light": `${94 + (index * 7) % 15}%`,
+                  "--fold-sway": `${(index % 2 === 0 ? 1 : -1) * (1 + (index % 5) * 0.4)}deg`,
+                  "--fold-offset": `${(index * 17) % 90}ms`,
+                  "--fold-breath": `${4.6 + (index % 6) * 0.4}s`,
+                  "--fold-phase": `-${index * 0.43}s`,
+                } as CSSProperties}
+              />
+            ))}
+          </div>
+          <div className="stage-curtain-hem" />
+        </div>
       </div>
       {children && <div className="absolute inset-0 flex items-center justify-center text-cream">{children}</div>}
     </div>

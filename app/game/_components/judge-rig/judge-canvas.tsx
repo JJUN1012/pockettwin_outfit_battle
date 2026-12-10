@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { JudgeId } from "../../../../lib/judge/judges";
-import { JUDGE_INK, judgeImageSrc, PADDLE_BOXES, type Box, type JudgeSet } from "../../../../lib/judge-rig/data";
+import {
+  JUDGE_INK,
+  judgeImageSrc,
+  moodForJudgeScore,
+  PADDLE_BOXES,
+  RAISE_SCORE_VISIBLE_MS,
+  rigFor,
+  type Box,
+  type JudgeMood,
+  type JudgeSet,
+} from "../../../../lib/judge-rig/data";
 import { usePrefersReducedMotion } from "../use-count-up";
 import { JudgeRig, loadJudgeImages, type JudgeRigOptions } from "./engine";
 
@@ -10,6 +20,7 @@ import { JudgeRig, loadJudgeImages, type JudgeRigOptions } from "./engine";
  * 움직이는 심사위원 한 명. 그림을 불러온 뒤 상자 안에 캔버스를 만들어 WebGL 리그(./engine)를 붙이고, 캔버스 크기에 맞춰 텍스처를 만든다.
  * - raised가 true가 되면 팻말을 들고, false가 되면 내린다(심사석 세트만).
  * - score는 팻말에 그려 넣을 점수다. 들기 전에 정해 두면 팔이 다 올라갔을 때 보인다.
+ * - 팻말을 들면 점수에 따라 표정이 바뀐다(moodForJudgeScore). 점수가 보이는 시점부터 바뀌고, 머리 옆에 작은 표시가 뜬다.
  * 그림을 불러오지 못하거나 WebGL 컨텍스트를 잃으면 움직이지 않는 그림 한 장으로 대신한다(든 팻말에는 점수를 겹쳐 쓴다).
  */
 export function JudgeCanvas({
@@ -35,6 +46,9 @@ export function JudgeCanvas({
   const reducedMotion = usePrefersReducedMotion();
   // 리그 옵션은 처음 만들 때만 쓴다(자리·잘라 낼 영역은 화면 안에서 바뀌지 않는다).
   const optionsRef = useRef(options);
+  const mood: JudgeMood = set === "jury" && raised && score !== undefined ? moodForJudgeScore(score) : "neutral";
+  // 표정은 팻말을 다 들어 점수가 보일 때부터(동작 줄이기에서는 팻말을 바로 드므로 바로).
+  const moodDelayMs = reducedMotion ? 0 : RAISE_SCORE_VISIBLE_MS;
 
   useEffect(() => {
     const box = boxRef.current;
@@ -98,12 +112,85 @@ export function JudgeCanvas({
     else rig.lower(performance.now());
   }, [rig, raised]);
 
+  // 팻말 들기·내리기 다음에 둔다(내리기가 표정을 되돌린 뒤 새 표정을 예약한다).
+  useEffect(() => {
+    if (!rig) return;
+    rig.setMood(mood, performance.now() + (mood === "neutral" ? 0 : moodDelayMs));
+  }, [rig, mood, moodDelayMs]);
+
   if (failed) {
     return (
-      <StaticJudge judgeId={judgeId} set={set} options={options} raised={raised} score={score} className={className} style={style} />
+      <StaticJudge judgeId={judgeId} set={set} options={options} raised={raised} score={score} className={className} style={style}>
+        <MoodMark judgeId={judgeId} set={set} options={options} mood={mood} delayMs={moodDelayMs} />
+      </StaticJudge>
     );
   }
-  return <div ref={boxRef} className={className} style={style} aria-hidden />;
+  return (
+    <div className={className} style={style} aria-hidden>
+      <div ref={boxRef} className="h-full w-full" />
+      <MoodMark judgeId={judgeId} set={set} options={options} mood={mood} delayMs={moodDelayMs} />
+    </div>
+  );
+}
+
+/**
+ * 머리 옆에 뜨는 작은 표정 표시(직접 그린 SVG): happy 반짝임, bored 말줄임, angry 화난 표시.
+ * 그림 좌표(얼굴 가운데·크기)를 리그와 같은 영역(crop + 여백) 기준 %로 옮겨, 팔을 든 반대쪽(오른쪽 위)에 둔다.
+ */
+function MoodMark({
+  judgeId,
+  set,
+  options,
+  mood,
+  delayMs,
+}: {
+  judgeId: JudgeId;
+  set: JudgeSet;
+  options?: Omit<JudgeRigOptions, "set">;
+  mood: JudgeMood;
+  delayMs: number;
+}) {
+  if (mood === "neutral" || set !== "jury") return null;
+  const { head, headR } = rigFor(set, judgeId);
+  const crop: Box = options?.crop ?? [0, 0, 1, 1];
+  const pad = options?.pad ?? 0.06;
+  const view: Box = [crop[0] - pad, crop[1] - pad, crop[2] + pad, crop[3] + pad];
+  const x = head[0] + headR[0] * 0.78;
+  const y = head[1] - headR[1] * 1.0;
+  return (
+    <span
+      key={mood}
+      className={`judge-mood-mark is-${mood}`}
+      style={{
+        left: `${((x - view[0]) / (view[2] - view[0])) * 100}%`,
+        top: `${((y - view[1]) / (view[3] - view[1])) * 100}%`,
+        animationDelay: `${delayMs}ms`,
+      }}
+    >
+      {mood === "happy" && (
+        <svg viewBox="0 0 40 40" className="h-full w-full">
+          <path d="M14 4 L16.5 12.5 L25 15 L16.5 17.5 L14 26 L11.5 17.5 L3 15 L11.5 12.5 Z" fill="#ffd86b" stroke="#c9902a" strokeWidth="1" />
+          <path d="M30 20 L31.6 25.4 L37 27 L31.6 28.6 L30 34 L28.4 28.6 L23 27 L28.4 25.4 Z" fill="#fff0b8" stroke="#c9902a" strokeWidth="0.8" />
+        </svg>
+      )}
+      {mood === "bored" && (
+        <svg viewBox="0 0 40 40" className="h-full w-full">
+          <path d="M6 10 h28 a5 5 0 0 1 5 5 v8 a5 5 0 0 1 -5 5 h-18 l-6 6 v-6 h-4 a5 5 0 0 1 -5 -5 v-8 a5 5 0 0 1 5 -5 z" fill="#f4efe6" stroke="#9a92a8" strokeWidth="1.2" />
+          {[12, 20, 28].map((cx) => (
+            <circle key={cx} cx={cx} cy="19" r="2.3" fill="#7b7290" />
+          ))}
+        </svg>
+      )}
+      {mood === "angry" && (
+        <svg viewBox="0 0 40 40" className="h-full w-full" fill="none" stroke="#e5364f" strokeWidth="4.2" strokeLinecap="round">
+          <path d="M8 16 Q14 14 16 8" />
+          <path d="M24 8 Q26 14 32 16" />
+          <path d="M32 24 Q26 26 24 32" />
+          <path d="M16 32 Q14 26 8 24" />
+        </svg>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -118,6 +205,7 @@ function StaticJudge({
   score,
   className,
   style,
+  children,
 }: {
   judgeId: JudgeId;
   set: JudgeSet;
@@ -126,6 +214,7 @@ function StaticJudge({
   score?: number;
   className?: string;
   style?: CSSProperties;
+  children?: ReactNode;
 }) {
   // 실패한 그림 주소. 팔을 내린 그림이 실패해도 든 그림은 다시 시도한다.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -173,6 +262,7 @@ function StaticJudge({
           </span>
         )}
       </div>
+      {children}
     </div>
   );
 }

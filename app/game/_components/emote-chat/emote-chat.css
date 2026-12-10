@@ -1,0 +1,182 @@
+/* 쇼 화면 틀 위에 겹치는 층(ChatLayer). 자기 자신은 누름을 통과시키고, 버튼·창만 누를 수 있다. */
+.chat-layer {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  pointer-events: none;
+}
+.chat-layer .chat-fab,
+.chat-layer .chat-panel {
+  pointer-events: auto;
+}
+
+/* ───────── 심사 연출 공유 채팅 (chat-overlay.tsx) ─────────
+   쇼 화면(런웨이·심사석) 안에 겹친다. 위치는 쇼 화면 높이 기준 %로 잡아 오른쪽 아래 사진기자 카메라를 가리지 않는다. */
+
+/* 떠 있는 채팅 버튼: 카메라 바로 위(쇼 화면 아래에서 약 17%) */
+.chat-fab {
+  bottom: calc(17% + 0.5rem);
+  background: radial-gradient(circle at 35% 30%, #d4506d, #8c1c34 70%);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 10px 22px -10px rgba(0, 0, 0, 0.85),
+    0 0 0 2px rgba(232, 197, 122, 0.55);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.chat-fab:active {
+  transform: scale(0.94);
+}
+.chat-fab.is-open {
+  background: radial-gradient(circle at 35% 30%, #4a4262, #221d36 70%);
+}
+.chat-fab:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+/* 채팅 창: 버튼 위로 떠오른다. 위쪽 장식 천(약 2.6rem) 아래까지만 쓴다. */
+.chat-panel {
+  bottom: calc(17% + 3.9rem);
+  width: min(18.5rem, calc(100% - 1.5rem));
+  /* 위로는 쇼 화면 틀 위 끝에서 0.75rem 떨어진 곳까지 쓴다. */
+  height: min(26rem, calc(83% - 4.65rem));
+  background: linear-gradient(180deg, rgba(36, 28, 56, 0.92), rgba(20, 15, 34, 0.94));
+  box-shadow:
+    0 0 0 1px rgba(232, 197, 122, 0.28),
+    0 24px 48px -20px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transform-origin: calc(100% - 1.5rem) 100%;
+  animation: chat-panel-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes chat-panel-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.chat-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  overscroll-behavior: contain;
+}
+.chat-message {
+  animation: chat-message-in 180ms ease-out both;
+}
+@keyframes chat-message-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 이모티콘 버튼과 쿨타임: 옅게 바뀐 뒤 아래에서부터 원래 색이 차오른다. */
+.emote-key {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 120ms ease, background 120ms ease;
+}
+.emote-key:not(:disabled):active {
+  transform: scale(0.9);
+}
+.emote-key:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.emote-key:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+.emote-key-char {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.emote-key.is-cooling > .emote-key-char {
+  opacity: 0.32;
+  filter: grayscale(0.85);
+}
+.emote-key-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(0deg, rgba(232, 197, 122, 0.3), rgba(232, 197, 122, 0.12));
+  clip-path: inset(100% 0 0 0);
+  animation-name: emote-cooldown-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes emote-cooldown-fill {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* 풍선 이모티콘: 무대 높이(쇼 화면 아래에서 약 22%)에서 나와 위로 떠오르며 사라진다.
+   바깥 상자는 쇼 화면 전체 크기라 translateY %가 쇼 화면 높이 기준이 된다. */
+.emote-balloon-rise,
+.emote-balloon-still {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  animation-fill-mode: both;
+}
+.emote-balloon-rise {
+  animation-name: emote-balloon-rise;
+  animation-timing-function: cubic-bezier(0.35, 0.05, 0.55, 1);
+}
+.emote-balloon-still {
+  animation-name: emote-balloon-still;
+  animation-timing-function: ease-out;
+}
+.emote-balloon-body {
+  position: absolute;
+  bottom: 22%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%) scale(var(--scale, 1));
+}
+.emote-balloon-sway {
+  animation-name: emote-balloon-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.emote-balloon-char {
+  font-size: 2.1rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+/* 풍선 끈: 아래로 늘어진 가는 실 */
+.emote-balloon-string {
+  width: 1px;
+  height: 1.1rem;
+  margin-top: -0.1rem;
+  background: linear-gradient(180deg, rgba(255, 240, 215, 0.7), rgba(255, 240, 215, 0));
+  transform-origin: top;
+  transform: rotate(var(--tilt, 0deg));
+}
+@keyframes emote-balloon-rise {
+  0% { transform: translateY(18%) scale(0.4); opacity: 0; }
+  8% { transform: translateY(0) scale(1.08); opacity: 1; }
+  14% { transform: translateY(-3%) scale(1); }
+  75% { opacity: 1; }
+  100% { transform: translateY(-82%) scale(0.92); opacity: 0; }
+}
+@keyframes emote-balloon-sway {
+  from { translate: calc(var(--drift, 0px) * -1) 0; rotate: -7deg; }
+  to { translate: var(--drift, 0px) 0; rotate: 7deg; }
+}
+/* 동작 줄이기: 떠오르지 않고 그 자리에 잠깐 보였다 사라진다. */
+@keyframes emote-balloon-still {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-panel,
+  .chat-message {
+    animation: none;
+  }
+}
