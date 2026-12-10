@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useRef, type AnimationEvent, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type AnimationEvent, type CSSProperties, type ReactNode } from "react";
+import { clothSettled } from "../../../lib/game/curtain-motion";
 import { playSfx } from "../../../lib/sound/engine";
 import type { SfxId } from "../../../lib/sound/manifest";
+import { addClothKicks, cancelClothKicks, CurtainCloth } from "./curtain-cloth";
 import { usePrefersReducedMotion } from "./use-count-up";
 
 /**
- * 화면 전체를 덮는 벨벳 무대 커튼(직접 그린 CSS 그림). 휴대폰 폭 안에 고정(fixed)으로 겹친다.
+ * 화면 전체를 덮는 벨벳 무대 커튼. 휴대폰 폭 안에 고정(fixed)으로 겹친다.
+ * 주름 천은 WebGL 셰이더(./curtain-cloth)가 그린다: 벨벳 빛과 털결, 위는 고정되고 아래로 갈수록 늦게 흔들리는 천.
+ * WebGL을 쓸 수 없으면 CSS로 그린 주름 천(.stage-curtain-fold)을 그대로 보여 준다.
  * transform이 걸린 조상(화면 슬라이드 등) 안에 두면 fixed 기준이 그 조상으로 바뀌므로, 변형되지 않는 자리에 렌더링한다.
  * 커튼 아랫단은 쇼 화면 위쪽 장식 천(.velvet-valance)과 같은 모양이라, 위로 올라가 아랫단만 남으면 장식 천이 된다.
  * 닫혀 있을 때는 주름 천이 화면 전체를 가리고 아랫단은 화면 아래 밖에 있다(올라갈 때 화면 안으로 들어온다).
  *
  * - rise-to-valance: 닫혀 있다가 위로 올라가 아랫단(장식 천)만 화면 위쪽에 남고 딸깍 고정된다(주제 공개, 심사 연출 시작).
- * - drop: 화면 위에서 내려와 바닥에 살포시 내려앉는다(매칭 완료 뒤, 라운드 사이, 심사 시작 버튼).
+ * - drop: 화면 위에서 점점 빨라지며 떨어져 바닥에 닿고, 아랫자락이 느슨해지며 출렁인다(매칭 완료 뒤, 라운드 사이, 심사 시작 버튼).
  * - closed: 닫힌 채로 있다(무대 세팅 중). children을 커튼 위에 보여 준다.
  *
  * 애니메이션 시간은 lib/game/transitions.ts 값을 받아 쓴다.
@@ -23,10 +27,10 @@ import { usePrefersReducedMotion } from "./use-count-up";
  */
 export type CurtainMode = "rise-to-valance" | "drop" | "closed";
 
-/** 올라갈 때의 감속·되튐은 키프레임 구간마다 정한다(globals.css). 내려올 때는 바닥 가까이에서 길게 감속한다. */
+/** 올라갈 때의 감속·되튐과 내려올 때의 가속·되튐은 키프레임 구간마다 정한다(globals.css). */
 const ANIMATION: Record<Exclude<CurtainMode, "closed">, { name: string; easing: string }> = {
   "rise-to-valance": { name: "curtain-rise-valance", easing: "linear" },
-  drop: { name: "curtain-drop", easing: "cubic-bezier(0.42, 0.04, 0.12, 1)" },
+  drop: { name: "curtain-drop", easing: "linear" },
 };
 /** animationend가 오지 않을 때 onDone을 부르는 여유 시간. */
 const DONE_FALLBACK_MARGIN_MS = 500;
@@ -55,6 +59,65 @@ export function StageCurtain({
   });
   const delay = reducedMotion ? 0 : delayMs;
   const duration = reducedMotion ? 0 : durationMs;
+  const foldsRef = useRef<HTMLDivElement>(null);
+
+  // 벨벳 천 캔버스. 그리기 전에(layout effect) 첫 장을 그려서, 앞 화면의 커튼에서 넘어올 때 CSS 천이 번쩍 보이지 않게 한다.
+  useLayoutEffect(() => {
+    const folds = foldsRef.current;
+    // 동작 줄이기에서 올라가는 커튼은 처음부터 장식 천 자리에 있으므로 천을 그릴 필요가 없다.
+    if (!folds || (reducedMotion && mode === "rise-to-valance")) return;
+    const canvas = document.createElement("canvas");
+    canvas.className = "stage-curtain-canvas";
+    let cloth: CurtainCloth | null = null;
+    let frame = 0;
+    let observer: ResizeObserver | null = null;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      cloth?.destroy();
+      cloth = null;
+      canvas.remove();
+      delete folds.dataset.gl;
+    };
+    try {
+      cloth = new CurtainCloth(canvas, stop);
+    } catch (error) {
+      console.warn(error);
+      return;
+    }
+    folds.appendChild(canvas);
+    folds.dataset.gl = "on";
+    const now = performance.now();
+    const startAt = now + delay;
+    const endAt = startAt + duration;
+    const animated = !reducedMotion;
+    cloth.setMotion({ mode, startAt, endAt });
+    if (animated) addClothKicks(mode, startAt, endAt, now);
+    cloth.resize(folds.clientWidth, folds.clientHeight);
+    cloth.draw(now, !animated);
+    observer = new ResizeObserver(([entry]) => {
+      cloth?.resize(entry.contentRect.width, entry.contentRect.height);
+      cloth?.draw(performance.now(), !animated);
+    });
+    observer.observe(folds);
+    if (animated) {
+      const tick = (time: number) => {
+        if (!cloth) return;
+        // 올라가 장식 천이 된 뒤에는 천이 화면 밖이라 그리기를 멈추고 WebGL을 돌려준다(심사위원 그림이 쓴다).
+        if (clothSettled(mode, time, endAt)) {
+          stop();
+          return;
+        }
+        cloth.draw(time);
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
+    return () => {
+      stop();
+      if (animated) cancelClothKicks(mode, startAt, endAt);
+    };
+  }, [mode, delay, duration, reducedMotion]);
 
   function finish() {
     if (doneRef.current || !onDoneRef.current) return;
@@ -99,7 +162,7 @@ export function StageCurtain({
           data-motion={reducedMotion || (mode !== "closed" && duration === 0) ? undefined : mode}
           style={{ "--curtain-duration": `${duration}ms`, "--curtain-delay": `${delay}ms` } as CSSProperties}
         >
-          <div className="stage-curtain-folds">
+          <div ref={foldsRef} className="stage-curtain-folds">
             {FOLD_WIDTHS.map((width, index) => (
               <div
                 key={index}

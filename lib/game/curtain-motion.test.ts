@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLOTH_KICK_LIFETIME_MS,
+  CLOTH_SETTLE_MS,
+  clothEnvelope,
+  clothKicksFor,
+  clothSettled,
+  DROP_LANDING_AT,
+  MAX_CLOTH_KICKS,
+  mergeClothKicks,
+  removeFutureClothKicks,
+} from "./curtain-motion";
+
+describe("curtain cloth motion", () => {
+  it("swings hardest when a dropping curtain lands", () => {
+    const kicks = clothKicksFor("drop", 1000, 2000);
+    expect(kicks).toHaveLength(2);
+    const landing = kicks[kicks.length - 1];
+    expect(landing.at).toBe(1000 + 1000 * DROP_LANDING_AT);
+    expect(Math.abs(landing.amp)).toBeGreaterThan(Math.abs(kicks[0].amp));
+    expect(landing.depth).toBeGreaterThan(0);
+  });
+
+  it("jerks the cloth when it is pulled up and again when it catches", () => {
+    const kicks = clothKicksFor("rise-to-valance", 0, 1150);
+    expect(kicks.map(({ at }) => at)).toEqual([0, 1150]);
+    expect(kicks[0].amp).toBeLessThan(0);
+  });
+
+  it("does not move a closed or instant curtain", () => {
+    expect(clothKicksFor("closed", 0, 1000)).toEqual([]);
+    expect(clothKicksFor("drop", 500, 500)).toEqual([]);
+  });
+
+  it("keeps kicks across curtains, drops old ones and ignores duplicates", () => {
+    const first = mergeClothKicks([], clothKicksFor("drop", 0, 1000), 0);
+    // A second mount of the same curtain a few ms later adds nothing.
+    expect(mergeClothKicks(first, clothKicksFor("drop", 30, 1030), 30)).toEqual(first);
+    // A new curtain keeps the earlier landing wobble while it is still alive.
+    const later = mergeClothKicks(first, clothKicksFor("rise-to-valance", 1500, 2650), 1500);
+    expect(later.some((kick) => kick.at === 1000 * DROP_LANDING_AT)).toBe(true);
+    expect(later.length).toBeLessThanOrEqual(MAX_CLOTH_KICKS);
+    // Long after, only the new kicks remain.
+    const muchLater = mergeClothKicks(later, [], 1000 + CLOTH_KICK_LIFETIME_MS + 2000);
+    expect(muchLater.every((kick) => kick.at >= 1500)).toBe(true);
+  });
+
+  it("flattens and ripples the folds only while moving", () => {
+    expect(clothEnvelope("closed", 500, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
+    expect(clothEnvelope("drop", -10, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
+    const falling = clothEnvelope("drop", 360, 0, 1000);
+    expect(falling.flutter).toBeGreaterThan(0.9);
+    expect(falling.depth).toBeLessThan(1);
+    // After landing the drop's ripple stops (the landing kick takes over).
+    expect(clothEnvelope("drop", 900, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
+    expect(clothEnvelope("rise-to-valance", 575, 0, 1150).flutter).toBeCloseTo(1);
+  });
+
+  it("stops drawing a risen curtain once the cloth settles", () => {
+    expect(clothSettled("rise-to-valance", 1150 + CLOTH_SETTLE_MS - 1, 1150)).toBe(false);
+    expect(clothSettled("rise-to-valance", 1150 + CLOTH_SETTLE_MS, 1150)).toBe(true);
+    expect(clothSettled("drop", 99999, 1000)).toBe(false);
+    expect(clothSettled("closed", 99999, 0)).toBe(false);
+  });
+});
+
+describe("cancelled curtain motion", () => {
+  it("drops only the cancelled curtain's future kicks", () => {
+    const kicks = mergeClothKicks([], clothKicksFor("drop", 0, 1000), 0);
+    const afterCancel = removeFutureClothKicks(kicks, clothKicksFor("drop", 0, 1000), 400);
+    expect(afterCancel.map(({ at }) => at)).toEqual([150]);
+    expect(removeFutureClothKicks(kicks, clothKicksFor("rise-to-valance", 0, 1150), 400)).toEqual(kicks);
+  });
+});
