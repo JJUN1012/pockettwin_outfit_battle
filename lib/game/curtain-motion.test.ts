@@ -21,10 +21,17 @@ describe("curtain cloth motion", () => {
     expect(landing.depth).toBeGreaterThan(0);
   });
 
-  it("jerks the cloth when it is pulled up and again when it catches", () => {
+  it("lets the hem trail once the pull gathers speed, not at the first instant", () => {
     const kicks = clothKicksFor("rise-to-valance", 0, 1150);
-    expect(kicks.map(({ at }) => at)).toEqual([0, 1150]);
+    expect(kicks.map(({ at }) => at)).toEqual([230, 1150]);
     expect(kicks[0].amp).toBeLessThan(0);
+    // Gentler than a landing.
+    expect(Math.abs(kicks[0].amp)).toBeLessThan(Math.abs(clothKicksFor("drop", 0, 1000)[1].amp));
+  });
+
+  it("eases the ripple in and out with no sudden start", () => {
+    expect(clothEnvelope("rise-to-valance", 10, 0, 1150).flutter).toBeLessThan(0.01);
+    expect(clothEnvelope("rise-to-valance", 1140, 0, 1150).flutter).toBeLessThan(0.01);
   });
 
   it("does not move a closed or instant curtain", () => {
@@ -53,7 +60,7 @@ describe("curtain cloth motion", () => {
     expect(falling.depth).toBeLessThan(1);
     // After landing the drop's ripple stops (the landing kick takes over).
     expect(clothEnvelope("drop", 900, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
-    expect(clothEnvelope("rise-to-valance", 575, 0, 1150).flutter).toBeCloseTo(1);
+    expect(clothEnvelope("rise-to-valance", 575, 0, 1150).flutter).toBeCloseTo(0.5);
   });
 
   it("stops drawing a risen curtain once the cloth settles", () => {

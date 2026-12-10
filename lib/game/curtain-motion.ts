@@ -29,8 +29,8 @@ export function clothKicksFor(mode: ClothMode, startAt: number, endAt: number): 
     ];
   }
   return [
-    // 끌어올리면 아랫자락이 반대쪽으로 끌려가고 천이 팽팽해진다.
-    { at: startAt, amp: -0.03, depth: -0.05 },
+    // 끌어올리는 속도가 붙을 때 아랫자락이 살짝 뒤처져 끌려간다(올라가기 시작하는 순간에 툭 흔들지 않는다).
+    { at: startAt + duration * 0.2, amp: -0.014, depth: -0.04 },
     // 장식 천 자리에 걸리며 한 번 더 흔들린다.
     { at: endAt, amp: 0.008, depth: 0 },
   ];
@@ -57,13 +57,15 @@ export function removeFutureClothKicks(existing: readonly ClothKick[], cancelled
 export function clothEnvelope(mode: ClothMode, now: number, startAt: number, endAt: number): { flutter: number; depth: number } {
   if (mode === "closed" || endAt <= startAt || now <= startAt || now >= endAt) return { flutter: 0, depth: 1 };
   const progress = (now - startAt) / (endAt - startAt);
+  // sin²: 시작과 끝에서 기울기가 0이라 잔물결·팽팽함이 갑자기 켜지거나 꺼지지 않는다.
   if (mode === "drop") {
     // 떨어지는 동안(바닥에 닿기 전까지)만 팽팽하고 잔물결이 인다.
-    const envelope = progress < DROP_LANDING_AT ? Math.sin((Math.PI * progress) / DROP_LANDING_AT) : 0;
+    const envelope = progress < DROP_LANDING_AT ? Math.sin((Math.PI * progress) / DROP_LANDING_AT) ** 2 : 0;
     return { flutter: envelope, depth: 1 - 0.14 * envelope };
   }
-  const envelope = Math.sin(Math.PI * progress);
-  return { flutter: envelope, depth: 1 - 0.18 * envelope };
+  // 올라갈 때는 천이 위로 당겨지며 조금만 팽팽해지고 잔물결도 약하다.
+  const envelope = Math.sin(Math.PI * progress) ** 2;
+  return { flutter: 0.5 * envelope, depth: 1 - 0.1 * envelope };
 }
 
 /** 올라가 장식 천이 된 커튼은 흔들림이 끝나면 천을 더 그리지 않는다. */

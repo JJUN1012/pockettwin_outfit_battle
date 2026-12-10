@@ -68,9 +68,10 @@ float vnoise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-/* 충격 하나의 흔들림: 무거운 천의 느린 감쇠 진동(약 1초 주기). age는 초. */
+/* 충격 하나의 흔들림: 무거운 천의 느린 감쇠 진동(약 1초 주기). age는 초.
+   처음 0.3초 동안 부드럽게 붙는다: 멈춰 있던 천이 한 프레임 만에 빠르게 움직이기 시작하지 않는다. */
 float kickWave(float age) {
-  return age > 0.0 ? exp(-age / 0.9) * sin(age * 6.0) : 0.0;
+  return age > 0.0 ? smoothstep(0.0, 0.3, age) * exp(-age / 0.9) * sin(age * 6.0) : 0.0;
 }
 
 /* 옆 흔들림(천 폭 비율). 위(v=0)는 봉에 걸려 움직이지 않고, 아래로 갈수록 크고 늦다. */
@@ -101,7 +102,7 @@ float folds(vec2 q) {
   // 가운데를 기준으로 위(봉)에서 조금 더 촘촘하다: 주름이 수직으로 내려오며 아래로 살짝 퍼진다.
   float n = FOLDS * (1.08 - 0.08 * q.y);
   float meander = 0.2 * sin(q.y * 2.6 + q.x * 1.9 + 0.9) + 0.12 * sin(q.y * 5.3 - q.x * 3.1)
-    + uFlutter * 0.22 * sin(q.y * 7.0 - uTime * 7.0 + q.x * 3.0) + 0.05 * sin(uTime * 0.4 + q.x * 4.0);
+    + uFlutter * 0.22 * smoothstep(0.15, 1.0, q.y) * sin(q.y * 7.0 - uTime * 7.0 + q.x * 3.0) + 0.05 * sin(uTime * 0.4 + q.x * 4.0);
   float th = TAU * ((q.x - 0.5) * n + 0.5 * FOLDS) + 0.55 * sin(TAU * q.x * 2.3 + 1.7) + meander;
   // 둥글고 넓은 마루, 좁게 접힌 골(천이 겹쳐 꺾이는 자리).
   float h = 2.0 * pow(0.5 + 0.5 * cos(th), 0.7) - 1.0;
@@ -130,7 +131,7 @@ void main() {
   vec3 light = normalize(vec3(-0.62, -0.42, 0.72));
   float diffuse = clamp((dot(n, light) + 0.3) / 1.3, 0.0, 1.0);
   float rim = pow(1.0 - n.z, 1.8);
-  float ao = mix(0.32, 1.0, smoothstep(-1.0, 0.55, hn));
+  float ao = mix(0.5, 1.0, smoothstep(-1.0, 0.55, hn));
   // 오른쪽에서 약하게 받쳐 주는 빛: 그늘진 비탈도 검지 않고 깊은 붉은색으로 남는다.
   float fill = clamp(dot(n, normalize(vec3(0.7, -0.1, 0.7))), 0.0, 1.0);
   float crest = smoothstep(0.55, 1.0, hn);
@@ -139,18 +140,19 @@ void main() {
   float fiber = vnoise(vec2(q.x * uSize.x * 0.9, q.y * uSize.y * 0.12));
   float mottle = vnoise(q * vec2(6.0, 9.0));
 
-  vec3 base = vec3(0.66, 0.06, 0.14);
-  vec3 sheen = vec3(1.0, 0.36, 0.48);
-  vec3 col = base * (0.16 + 0.95 * pow(diffuse, 1.5) + 0.16 * fill) * ao;
-  col += sheen * rim * pow(diffuse, 2.0) * ao * 0.5;
-  col += vec3(0.9, 0.3, 0.38) * crest * diffuse * 0.1;
-  col *= 0.95 + 0.07 * fiber;
-  col *= 0.93 + 0.12 * mottle;
+  // 밝고 맑은 진홍색. 털결·얼룩은 아주 옅게만 남겨 깔끔한 결로 보이게 한다.
+  vec3 base = vec3(0.76, 0.1, 0.19);
+  vec3 sheen = vec3(1.0, 0.45, 0.55);
+  vec3 col = base * (0.3 + 0.85 * pow(diffuse, 1.3) + 0.22 * fill) * ao;
+  col += sheen * rim * pow(diffuse, 2.0) * ao * 0.35;
+  col += vec3(1.0, 0.42, 0.5) * crest * diffuse * 0.14;
+  col *= 0.985 + 0.03 * fiber;
+  col *= 0.98 + 0.04 * mottle;
 
   vec2 fromSpot = vec2((uv.x - 0.5) * 1.7, (uv.y - 0.32) * 1.5 * uSize.y / uSize.x * 0.5);
-  col *= 0.72 + 0.42 * exp(-dot(fromSpot, fromSpot) * 3.0);
-  col *= mix(0.45, 1.0, smoothstep(0.0, 0.16, uv.y));
-  col *= mix(1.0, 0.62, smoothstep(0.78, 1.0, uv.y));
+  col *= 0.88 + 0.17 * exp(-dot(fromSpot, fromSpot) * 3.0);
+  col *= mix(0.7, 1.0, smoothstep(0.0, 0.14, uv.y));
+  col *= mix(1.0, 0.84, smoothstep(0.8, 1.0, uv.y));
   col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
 }`;

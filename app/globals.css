@@ -420,7 +420,7 @@ body {
   animation: curtain-hem-sway calc(var(--curtain-duration) + 750ms) ease-in-out var(--curtain-delay) both;
 }
 .stage-curtain-cloth[data-motion="rise-to-valance"] .stage-curtain-hem {
-  animation: curtain-hem-sway var(--curtain-duration) ease-in-out var(--curtain-delay) both;
+  animation: curtain-hem-lift var(--curtain-duration) ease-in-out var(--curtain-delay) both;
 }
 @keyframes curtain-fold-drop {
   0%, 100% { transform: none; }
@@ -446,6 +446,13 @@ body {
   30% { transform: skewX(-2.4deg) scaleY(0.91); }
   58% { transform: skewX(1.5deg) scaleY(1.06); }
   82% { transform: skewX(-0.7deg) scaleY(0.98); }
+}
+/* 올라갈 때 아랫단: 처음엔 가만히 있다가 속도가 붙으면 살짝 뒤처져 기울고, 걸릴 때 제자리로 돌아온다. */
+@keyframes curtain-hem-lift {
+  0%, 20% { transform: none; }
+  55% { transform: skewX(-1.1deg) scaleY(0.97); }
+  85% { transform: skewX(0.4deg); }
+  100% { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage-curtain-cloth[data-motion] :is(.stage-curtain-fold, .stage-curtain-hem) {
