@@ -330,6 +330,7 @@ body {
   will-change: transform;
 }
 .stage-curtain-cloth {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -351,16 +352,17 @@ body {
     color-mix(in srgb, #b02a49 var(--fold-light), #5a0e20) 49%,
     #8c1c34 68%, #5a0e20 90%, transparent);
 }
-/* WebGL 벨벳 천(curtain-cloth.ts)이 붙으면 CSS 주름 천은 숨긴다. */
+/* WebGL 벨벳 천(curtain-cloth.ts)이 붙으면 CSS 주름 천과 아랫단은 숨긴다. 캔버스가 천과 레이스를 함께 그린다.
+   캔버스 크기는 stage-curtain.tsx가 정한다(주름 천 폭 × 천 + 아랫단 + 그림자 여유). */
 .stage-curtain-canvas {
   position: absolute;
-  inset: 0;
+  left: -1.5rem;
+  top: 0;
   z-index: 2;
   display: block;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
 }
-.stage-curtain-folds[data-gl="on"] > .stage-curtain-fold {
+.stage-curtain-cloth[data-gl="on"] :is(.stage-curtain-fold, .stage-curtain-hem) {
   visibility: hidden;
   animation: none !important;
 }

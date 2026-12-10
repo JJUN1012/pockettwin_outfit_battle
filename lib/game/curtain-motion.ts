@@ -68,6 +68,16 @@ export function clothEnvelope(mode: ClothMode, now: number, startAt: number, end
   return { flutter: 0.5 * envelope, depth: 1 - 0.1 * envelope };
 }
 
+/**
+ * 흔들림 세기(1 = 그대로). 올라가 장식 천이 된 커튼은 CLOTH_SETTLE_MS 동안 흔들림이 부드럽게 0으로 줄어,
+ * 천 그리기를 멈추고 CSS 아랫단으로 바뀌는 순간 레이스가 정확히 제자리에 있다(튀지 않는다).
+ */
+export function clothCalm(mode: ClothMode, now: number, endAt: number): number {
+  if (mode !== "rise-to-valance" || now <= endAt) return 1;
+  const t = Math.min(1, (now - endAt) / CLOTH_SETTLE_MS);
+  return 1 - t * t * (3 - 2 * t);
+}
+
 /** 올라가 장식 천이 된 커튼은 흔들림이 끝나면 천을 더 그리지 않는다. */
 export function clothSettled(mode: ClothMode, now: number, endAt: number): boolean {
   return mode === "rise-to-valance" && now >= endAt + CLOTH_SETTLE_MS;

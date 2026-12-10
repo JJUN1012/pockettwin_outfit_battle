@@ -3,6 +3,7 @@ import {
   CLOTH_KICK_LIFETIME_MS,
   CLOTH_SETTLE_MS,
   clothEnvelope,
+  clothCalm,
   clothKicksFor,
   clothPixelRatio,
   clothSettled,
@@ -149,5 +150,16 @@ describe("snapToDevicePixel", () => {
     expect(snapToDevicePixel(412.37, 1)).toBe(412);
     expect(snapToDevicePixel(-10.3, 1.25)).toBe(-10.4);
     expect(snapToDevicePixel(5.2, 0)).toBe(5);
+  });
+});
+
+describe("clothCalm", () => {
+  it("keeps full sway except while a risen curtain settles, reaching exactly 0 when drawing stops", () => {
+    expect(clothCalm("drop", 5000, 1000)).toBe(1);
+    expect(clothCalm("closed", 5000, 1000)).toBe(1);
+    expect(clothCalm("rise-to-valance", 900, 1000)).toBe(1);
+    expect(clothCalm("rise-to-valance", 1000 + CLOTH_SETTLE_MS / 2, 1000)).toBeCloseTo(0.5);
+    expect(clothCalm("rise-to-valance", 1000 + CLOTH_SETTLE_MS, 1000)).toBe(0);
+    expect(clothCalm("rise-to-valance", 1000 + CLOTH_SETTLE_MS * 2, 1000)).toBe(0);
   });
 });

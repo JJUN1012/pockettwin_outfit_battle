@@ -1,6 +1,8 @@
 /*
  * 무대 커튼의 벨벳 천(WebGL). stage-curtain.tsx가 주름 천 자리에 캔버스를 붙여 쓴다.
- * 그림 파일 없이 셰이더가 매 프레임 천을 그린다.
+ * 그림 파일 없이 셰이더가 매 프레임 천과 아랫단 레이스를 그린다.
+ * - 레이스(물결 띠·금색 줄·그림자)는 CSS 아랫단(.stage-curtain-hem, .velvet-valance)과 같은 모양·색이고,
+ *   천 아랫자락의 흔들림을 그대로 이어받아(아래로 갈수록 조금 더) 천과 붙어 함께 움직인다. 내려앉을 때 살짝 출렁인다.
  * - 주름: 위(봉)로 갈수록 촘촘히 모이고 아래로 갈수록 넓어지며, 간격·깊이가 고르지 않고 살짝 구불거린다.
  * - 벨벳 빛: 앞을 보는 면은 어둡게 깊고, 주름 비탈은 털결이 빛을 받아 분홍빛으로 번진다(sheen). 골은 그늘진다.
  *   가는 세로 털결과 얼룩을 더하고, 위쪽은 장식 천 그늘, 가운데는 무대 조명.
@@ -10,6 +12,7 @@
  * WebGL을 만들 수 없거나 컨텍스트를 잃으면 onFailure를 부른다(화면은 CSS 주름 천으로 돌아간다).
  */
 import {
+  clothCalm,
   clothEnvelope,
   clothKicksFor,
   clothPixelRatio,
@@ -46,7 +49,11 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uSize;
+uniform vec2 uSize;     // 캔버스 CSS 크기(px): 천 폭(양옆 여유 포함) × (천 + 레이스 + 그림자 여유)
+uniform float uClothH;  // 천(주름) 높이 px. 그 아래가 레이스
+uniform float uRem;     // 1rem px
+uniform float uDpr;     // 캔버스 픽셀 밀도(레이스 가장자리 부드럽게)
+uniform float uCalm;    // 흔들림 세기(올라가 멈출 때 0으로)
 uniform float uTime;
 uniform vec3 uKick[${MAX_CLOTH_KICKS}];
 uniform float uFlutter;
@@ -84,7 +91,7 @@ float sway(vec2 p) {
   }
   d += 0.0045 * sin(uTime * 1.05 - p.y * 2.4 + p.x * 2.7) + 0.0025 * sin(uTime * 0.61 + p.x * 6.3 - p.y * 1.3);
   d += uFlutter * 0.014 * sin(uTime * 8.0 - p.y * 11.0 + p.x * 5.0);
-  return pow(p.y, 1.35) * d;
+  return uCalm * pow(p.y, 1.35) * d;
 }
 
 /* 내려앉을 때 아랫자락이 느슨해져 주름이 깊어지는 정도.
@@ -121,9 +128,8 @@ float surface(vec2 p) {
   return depthPx(p.y) * folds(vec2(p.x - sway(p), p.y));
 }
 
-void main() {
-  vec2 uv = vUv;
-  vec2 px = 1.0 / uSize;
+vec3 clothColor(vec2 uv) {
+  vec2 px = 1.0 / vec2(uSize.x, uClothH);
   float h0 = surface(uv);
   float hx = surface(uv + vec2(1.5 * px.x, 0.0));
   float hy = surface(uv + vec2(0.0, 1.5 * px.y));
@@ -151,13 +157,72 @@ void main() {
   col += vec3(1.0, 0.42, 0.5) * crest * diffuse * 0.14;
   col *= 0.98 + 0.04 * mottle;
 
-  vec2 fromSpot = vec2((uv.x - 0.5) * 1.7, (uv.y - 0.32) * 1.5 * uSize.y / uSize.x * 0.5);
+  vec2 fromSpot = vec2((uv.x - 0.5) * 1.7, (uv.y - 0.32) * 1.5 * uClothH / uSize.x * 0.5);
   col *= 0.88 + 0.17 * exp(-dot(fromSpot, fromSpot) * 3.0);
   col *= mix(0.7, 1.0, smoothstep(0.0, 0.14, uv.y));
   col *= mix(1.0, 0.84, smoothstep(0.8, 1.0, uv.y));
   // 아주 작은 고정 디더(±0.5/255): 매끈한 붉은 그라디언트에 띠가 생기지 않게 한다. 픽셀에 고정이라 움직여도 반짝이지 않는다.
   col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-  gl_FragColor = vec4(col, 1.0);
+  return col;
+}
+
+/* 내려앉을 때 레이스가 위아래로 살짝 늘었다 줄며 출렁이는 정도. */
+float laceStretch() {
+  float s = 0.0;
+  for (int i = 0; i < ${MAX_CLOTH_KICKS}; i++) {
+    vec3 k = uKick[i];
+    s += k.z * 0.22 * kickWave(k.x - 0.24);
+  }
+  return 1.0 + uCalm * s;
+}
+
+/* 아랫단 레이스(미리 곱한 알파). p는 천 좌표(p.y > 1), yh는 천 아래 끝에서 잰 px.
+   모양: 위 0.8rem 띠(#6f1229→#a32540) + 2rem마다 반지름 0.95rem 반원 물결 + 0.78rem 금색 줄 + 그림자(0 4px 6px, 0.45). */
+vec4 lace(vec2 p, float yh) {
+  float R = uRem;
+  float aa = 1.0 / uDpr;
+  float hemW = uSize.x - 3.0 * R;
+  // 천 아랫자락의 흔들림을 그대로 이어받는다(같은 함수라 이음매에서 천과 정확히 같이 움직이고, 아래로 갈수록 조금 더).
+  float xh = (p.x - sway(p)) * uSize.x - 1.5 * R;
+  float y = yh / laceStretch();
+  float tile = mod(xh, 2.0 * R) - R;
+
+  vec3 dark = vec3(0.435, 0.071, 0.161);
+  vec3 velvet = vec3(0.639, 0.145, 0.251);
+  float bandA = 1.0 - smoothstep(0.8 * R - 0.5 * aa, 0.8 * R + 0.5 * aa, y);
+  vec3 bandCol = mix(dark, velvet, clamp(y / (0.8 * R), 0.0, 1.0));
+  float dy = y - 0.75 * R;
+  float dDisc = length(vec2(tile, dy)) - 0.95 * R;
+  float discA = (1.0 - smoothstep(-0.5 * aa, 0.05 * R + 0.5 * aa, dDisc)) * step(0.0, dy);
+  float shapeA = discA + bandA * (1.0 - discA);
+  vec3 premul = velvet * discA + bandCol * bandA * (1.0 - discA);
+  // 움직이는 동안 천 아래 끝의 주름 명암이 레이스에도 옅게 이어진다(천에 모아 꿰맨 것처럼). 멈추면 CSS 아랫단과 같은 단색.
+  float gather = folds(vec2(p.x - sway(vec2(p.x, 1.0)), 1.0));
+  premul *= 1.0 + 0.1 * uCalm * clamp(gather, -1.0, 1.0);
+
+  // 금색 줄: 가운데 70%는 진하고 양 끝 15%에서 사라진다.
+  float u = xh / hemW;
+  float fade = clamp(u / 0.15, 0.0, 1.0) * clamp((1.0 - u) / 0.15, 0.0, 1.0);
+  float lineTop = 0.78 * R;
+  float lineA = 0.8 * fade * smoothstep(lineTop - 0.5 * aa, lineTop + 0.5 * aa, y) * (1.0 - smoothstep(lineTop + 2.0 - 0.5 * aa, lineTop + 2.0 + 0.5 * aa, y));
+  premul = vec3(0.788, 0.639, 0.361) * lineA + premul * (1.0 - lineA);
+  float alpha = lineA + shapeA * (1.0 - lineA);
+
+  // 그림자: 레이스 모양을 4px 아래로 옮겨 흐리게(검정 0.45).
+  float ys = y - 4.0;
+  float dShadow = min(max(-ys, ys - 0.8 * R), length(vec2(tile, ys - 0.75 * R)) - 0.95 * R);
+  float shadowA = 0.45 * (1.0 - smoothstep(-7.0, 7.0, dShadow));
+  return vec4(premul, alpha + shadowA * (1.0 - alpha));
+}
+
+void main() {
+  float yPx = vUv.y * uSize.y;
+  float v = yPx / uClothH;
+  if (v <= 1.0) {
+    gl_FragColor = vec4(clothColor(vec2(vUv.x, v)), 1.0);
+  } else {
+    gl_FragColor = lace(vec2(vUv.x, v), yPx - uClothH);
+  }
 }`;
 
 export type ClothMotion = { mode: ClothMode; startAt: number; endAt: number };
@@ -171,12 +236,17 @@ export class CurtainCloth {
   private kicks = new Float32Array(MAX_CLOTH_KICKS * 3);
   private width = 1;
   private height = 1;
+  private clothHeight = 1;
+  private remPx = 16;
+  private ratio = 1;
   private destroyed = false;
   private readonly onLost: (event: Event) => void;
 
   constructor(private canvas: HTMLCanvasElement, onFailure: () => void) {
     const gl = canvas.getContext("webgl", {
-      alpha: false,
+      // 레이스 물결 사이와 그림자는 비친다(미리 곱한 알파).
+      alpha: true,
+      premultipliedAlpha: true,
       antialias: false,
       depth: false,
       stencil: false,
@@ -201,7 +271,7 @@ export class CurtainCloth {
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     this.uniforms = Object.fromEntries(
-      ["uSize", "uTime", "uKick", "uFlutter", "uDepth"].map((name) => [name, gl.getUniformLocation(this.program, name)]),
+      ["uSize", "uClothH", "uRem", "uDpr", "uCalm", "uTime", "uKick", "uFlutter", "uDepth"].map((name) => [name, gl.getUniformLocation(this.program, name)]),
     );
     this.onLost = (event: Event) => {
       event.preventDefault();
@@ -214,12 +284,20 @@ export class CurtainCloth {
     this.motion = motion;
   }
 
-  /** CSS 크기(px). 캔버스를 화면 픽셀에 맞춰 그린다(clothPixelRatio). */
-  resize(width: number, height: number) {
-    if (width <= 0 || height <= 0) return;
+  /**
+   * CSS 크기(px). width × height는 캔버스 전체(천 + 레이스 + 그림자 여유), clothHeight는 천(주름) 높이, remPx는 1rem.
+   * 캔버스를 화면 픽셀에 맞춰 그린다(clothPixelRatio).
+   */
+  resize(width: number, height: number, clothHeight: number, remPx: number) {
+    if (width <= 0 || height <= 0 || clothHeight <= 0) return;
     const ratio = clothPixelRatio(window.devicePixelRatio || 1);
     this.width = width;
     this.height = height;
+    this.clothHeight = clothHeight;
+    this.remPx = remPx;
+    this.ratio = ratio;
+    this.canvas.style.width = `${width}px`;
+    this.canvas.style.height = `${height}px`;
     this.canvas.width = Math.max(1, Math.round(width * ratio));
     this.canvas.height = Math.max(1, Math.round(height * ratio));
   }
@@ -238,7 +316,14 @@ export class CurtainCloth {
       });
     }
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.uSize, this.width, this.height);
+    gl.uniform1f(u.uClothH, this.clothHeight);
+    gl.uniform1f(u.uRem, this.remPx);
+    gl.uniform1f(u.uDpr, this.ratio);
+    // 동작 줄이기(still)에서는 흔들림 없이 CSS 아랫단과 같은 자리에 둔다.
+    gl.uniform1f(u.uCalm, still ? 0 : clothCalm(this.motion.mode, now, this.motion.endAt));
     // 화면 시간(초). 정밀도를 위해 한 시간마다 되감는다(되감는 순간에만 잔흔들림이 한 번 바뀐다).
     gl.uniform1f(u.uTime, still ? 0 : (now / 1000) % 3600);
     gl.uniform3fv(u.uKick, this.kicks);

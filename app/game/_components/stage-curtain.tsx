@@ -9,8 +9,9 @@ import { usePrefersReducedMotion } from "./use-count-up";
 
 /**
  * 화면 전체를 덮는 벨벳 무대 커튼. 휴대폰 폭 안에 고정(fixed)으로 겹친다.
- * 주름 천은 WebGL 셰이더(./curtain-cloth)가 그린다: 벨벳 빛과 털결, 위는 고정되고 아래로 갈수록 늦게 흔들리는 천.
- * WebGL을 쓸 수 없으면 CSS로 그린 주름 천(.stage-curtain-fold)을 그대로 보여 준다.
+ * 주름 천과 아랫단 레이스는 WebGL 셰이더(./curtain-cloth)가 한 캔버스에 그린다: 위는 고정되고 아래로 갈수록 늦게
+ * 흔들리는 천, 그 흔들림을 그대로 이어받아 붙어 움직이는 레이스.
+ * WebGL을 쓸 수 없으면 CSS로 그린 주름 천(.stage-curtain-fold)과 아랫단(.stage-curtain-hem)을 그대로 보여 준다.
  * transform이 걸린 조상(화면 슬라이드 등) 안에 두면 fixed 기준이 그 조상으로 바뀌므로, 변형되지 않는 자리에 렌더링한다.
  * 커튼 아랫단은 쇼 화면 위쪽 장식 천(.velvet-valance)과 같은 모양이라, 위로 올라가 아랫단만 남으면 장식 천이 된다.
  * 닫혀 있을 때는 주름 천이 화면 전체를 가리고 아랫단은 화면 아래 밖에 있다(올라갈 때 화면 안으로 들어온다).
@@ -34,6 +35,8 @@ export type CurtainMode = "rise-to-valance" | "drop" | "closed";
 const DONE_FALLBACK_MARGIN_MS = 500;
 /** 아랫단 높이(rem). globals.css .stage-curtain-hem과 같다. */
 const HEM_REM = 2.1;
+/** 레이스 그림자가 아랫단 아래로 번지는 자리(rem). 캔버스를 이만큼 더 길게 둔다. */
+const LACE_SHADOW_REM = 0.75;
 /** 첫 그리기 전(서버 렌더 등)의 위치. 효과가 바로 px 값으로 바꾼다. */
 const INITIAL_TRANSFORM: Record<CurtainMode, string | undefined> = {
   drop: "translateY(calc(-100% - 1rem))",
@@ -70,6 +73,7 @@ export function StageCurtain({
     soundRef.current = sound;
   });
   const curtainRef = useRef<HTMLDivElement>(null);
+  const clothRef = useRef<HTMLDivElement>(null);
   const foldsRef = useRef<HTMLDivElement>(null);
 
   function finish() {
@@ -86,8 +90,9 @@ export function StageCurtain({
   // 앞 화면의 커튼에서 넘어올 때 CSS 천이나 엉뚱한 위치가 번쩍 보이지 않게 한다.
   useLayoutEffect(() => {
     const curtain = curtainRef.current;
+    const clothBox = clothRef.current;
     const folds = foldsRef.current;
-    if (!curtain || !folds) return;
+    if (!curtain || !clothBox || !folds) return;
     const moving = mode !== "closed";
     const instant = reducedMotion || duration === 0;
     const now = performance.now();
@@ -147,7 +152,12 @@ export function StageCurtain({
       cloth?.destroy();
       cloth = null;
       canvas.remove();
-      delete folds.dataset.gl;
+      delete clothBox.dataset.gl;
+    };
+    // 캔버스는 주름 천(양옆 여유 포함) 폭에, 천 + 레이스 + 그림자 여유 높이다.
+    const fit = () => {
+      const clothHeight = folds.clientHeight;
+      cloth?.resize(folds.clientWidth, clothHeight + (HEM_REM + LACE_SHADOW_REM) * remPx, clothHeight, remPx);
     };
     const clothAnimated = !reducedMotion;
     let kicksAdded = false;
@@ -159,17 +169,17 @@ export function StageCurtain({
       }
     }
     if (cloth) {
-      folds.appendChild(canvas);
-      folds.dataset.gl = "on";
+      clothBox.appendChild(canvas);
+      clothBox.dataset.gl = "on";
       cloth.setMotion({ mode, startAt, endAt });
       if (clothAnimated) {
         addClothKicks(mode, startAt, endAt, now);
         kicksAdded = true;
       }
-      cloth.resize(folds.clientWidth, folds.clientHeight);
+      fit();
       cloth.draw(now, !clothAnimated);
-      observer = new ResizeObserver(([entry]) => {
-        cloth?.resize(entry.contentRect.width, entry.contentRect.height);
+      observer = new ResizeObserver(() => {
+        fit();
         cloth?.draw(performance.now(), !clothAnimated);
       });
       observer.observe(folds);
@@ -207,6 +217,7 @@ export function StageCurtain({
     >
       <div ref={curtainRef} className="stage-curtain" style={style} aria-hidden>
         <div
+          ref={clothRef}
           className="stage-curtain-cloth"
           data-motion={reducedMotion || (mode !== "closed" && duration === 0) ? undefined : mode}
           style={{ "--curtain-duration": `${duration}ms`, "--curtain-delay": `${delay}ms` } as CSSProperties}
