@@ -87,13 +87,14 @@ float sway(vec2 p) {
   return pow(p.y, 1.35) * d;
 }
 
-/* 내려앉을 때 아랫자락이 느슨해져 주름이 깊어지는 정도. */
+/* 내려앉을 때 아랫자락이 느슨해져 주름이 깊어지는 정도.
+   위에서 아래로 번지는 맨 앞에서도 0에서 부드럽게 붙는다: 한 번에 붙으면 그 경계가 가로줄처럼 커튼을 훑고 내려가며 깨져 보인다. */
 float slack(float v) {
   float s = 0.0;
   for (int i = 0; i < ${MAX_CLOTH_KICKS}; i++) {
     vec3 k = uKick[i];
     float age = k.x - v * 0.22;
-    if (age > 0.0) s += k.z * exp(-age / 0.55) * (0.5 + 0.5 * cos(age * 6.0));
+    if (age > 0.0) s += k.z * smoothstep(0.0, 0.25, age) * exp(-age / 0.55) * (0.5 + 0.5 * cos(age * 6.0));
   }
   return s * v;
 }
