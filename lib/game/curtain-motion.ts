@@ -72,3 +72,13 @@ export function clothEnvelope(mode: ClothMode, now: number, startAt: number, end
 export function clothSettled(mode: ClothMode, now: number, endAt: number): boolean {
   return mode === "rise-to-valance" && now >= endAt + CLOTH_SETTLE_MS;
 }
+
+/**
+ * 캔버스 픽셀 밀도. 화면 픽셀과 1:1(밀도 2까지)로, 그보다 촘촘한 화면은 정확히 1/2, 1/3로 그린다.
+ * 캔버스를 정수가 아닌 배율(예: 1.25로 그려 밀도 2 화면에 1.6배)로 늘린 채 커튼이 1픽셀보다 작게 움직이면,
+ * 늘릴 때 섞이는 비율이 픽셀마다 달라 매 프레임 바뀌므로 주름 경계가 자글자글 끓어 보인다(지직거림).
+ */
+export function clothPixelRatio(devicePixelRatio: number) {
+  const dpr = Math.max(1, devicePixelRatio);
+  return dpr / Math.ceil(dpr / 2);
+}

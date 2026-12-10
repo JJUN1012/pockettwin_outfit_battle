@@ -12,6 +12,7 @@
 import {
   clothEnvelope,
   clothKicksFor,
+  clothPixelRatio,
   mergeClothKicks,
   removeFutureClothKicks,
   MAX_CLOTH_KICKS,
@@ -212,10 +213,10 @@ export class CurtainCloth {
     this.motion = motion;
   }
 
-  /** CSS 크기(px). 픽셀 밀도는 1.25까지만 쓴다(부드러운 천이라 충분하고 휴대폰 부담이 적다). */
+  /** CSS 크기(px). 캔버스를 화면 픽셀에 맞춰 그린다(clothPixelRatio). */
   resize(width: number, height: number) {
     if (width <= 0 || height <= 0) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
+    const ratio = clothPixelRatio(window.devicePixelRatio || 1);
     this.width = width;
     this.height = height;
     this.canvas.width = Math.max(1, Math.round(width * ratio));

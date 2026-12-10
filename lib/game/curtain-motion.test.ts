@@ -4,6 +4,7 @@ import {
   CLOTH_SETTLE_MS,
   clothEnvelope,
   clothKicksFor,
+  clothPixelRatio,
   clothSettled,
   DROP_LANDING_AT,
   MAX_CLOTH_KICKS,
@@ -77,5 +78,17 @@ describe("cancelled curtain motion", () => {
     const afterCancel = removeFutureClothKicks(kicks, clothKicksFor("drop", 0, 1000), 400);
     expect(afterCancel.map(({ at }) => at)).toEqual([150]);
     expect(removeFutureClothKicks(kicks, clothKicksFor("rise-to-valance", 0, 1150), 400)).toEqual(kicks);
+  });
+});
+
+describe("clothPixelRatio", () => {
+  it("draws 1:1 with screen pixels up to density 2, and an exact fraction above it", () => {
+    expect(clothPixelRatio(1)).toBe(1);
+    expect(clothPixelRatio(1.25)).toBe(1.25);
+    expect(clothPixelRatio(2)).toBe(2);
+    expect(clothPixelRatio(3)).toBe(1.5);
+    expect(clothPixelRatio(2.625)).toBeCloseTo(1.3125);
+    expect(clothPixelRatio(4)).toBe(2);
+    expect(clothPixelRatio(0.5)).toBe(1);
   });
 });
