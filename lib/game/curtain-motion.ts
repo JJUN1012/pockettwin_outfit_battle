@@ -14,6 +14,8 @@ export const MAX_CLOTH_KICKS = 4;
 export const CLOTH_KICK_LIFETIME_MS = 4000;
 /** 내려오는 커튼이 바닥에 닿는 시점(전체 시간 비율). */
 export const DROP_LANDING_AT = 0.8;
+export const RISE_OVERSHOOT_REM = 0.12;
+export const RISE_REBOUND_REM = 0.05;
 /** 올라간 뒤 천이 다 멈췄다고 보는 시간. 이후에는 천을 그리지 않는다(아랫단만 화면에 남는다). */
 export const CLOTH_SETTLE_MS = 1800;
 
@@ -144,8 +146,8 @@ function lerp(from: number, to: number, amount: number) {
  * remPx는 1rem 크기, hemPx는 아랫단 높이.
  * - drop: 화면 위 밖(-높이 - 1rem)에서 점점 빨라지며 떨어져 80%에 바닥(0)에 닿고 그대로 멈춘다.
  *   위로 되튀지 않는다(되튀면 화면 아래 밖에 숨은 아랫단이 보인다). 충격은 천이 출렁이는 것으로 보여 준다.
- * - rise-to-valance: 무거운 천을 끌어올리듯 천천히 출발해 빨라지고(84%에 장식 천 자리를 0.5rem 지나침),
- *   92%에 0.22rem 아래로 되돌아왔다가 장식 천 자리(-높이 + 아랫단)에 딸깍 걸린다.
+ * - rise-to-valance: 무거운 천을 끌어올리듯 천천히 출발해 빨라지고(84%에 장식 천 자리를 0.12rem 지나침),
+ *   92%에 0.05rem 아래로 되돌아왔다가 장식 천 자리(-높이 + 아랫단)에 딸깍 걸린다.
  */
 export function curtainOffsetPx(mode: Exclude<ClothMode, "closed">, progress: number, heightPx: number, remPx: number, hemPx: number) {
   const p = Math.min(1, Math.max(0, progress));
@@ -154,8 +156,8 @@ export function curtainOffsetPx(mode: Exclude<ClothMode, "closed">, progress: nu
     return p >= DROP_LANDING_AT ? 0 : lerp(top, 0, DROP_EASE(p / DROP_LANDING_AT));
   }
   const valance = -heightPx + hemPx;
-  const over = valance - 0.5 * remPx;
-  const back = valance + 0.22 * remPx;
+  const over = valance - RISE_OVERSHOOT_REM * remPx;
+  const back = valance + RISE_REBOUND_REM * remPx;
   if (p < 0.84) return lerp(0, over, RISE_PULL(p / 0.84));
   if (p < 0.92) return lerp(over, back, RISE_CATCH((p - 0.84) / 0.08));
   return lerp(back, valance, RISE_SETTLE((p - 0.92) / 0.08));

@@ -13,6 +13,8 @@ import {
   MAX_CLOTH_KICKS,
   mergeClothKicks,
   removeFutureClothKicks,
+  RISE_OVERSHOOT_REM,
+  RISE_REBOUND_REM,
   snapToDevicePixel,
 } from "./curtain-motion";
 
@@ -122,6 +124,7 @@ describe("curtainOffsetPx", () => {
   const H = 740;
   const REM = 16;
   const HEM = 33.6;
+  const valance = -H + HEM;
 
   it("drops from above the screen, speeding up, and stays on the floor from the landing", () => {
     expect(curtainOffsetPx("drop", 0, H, REM, HEM)).toBe(-H - REM);
@@ -135,11 +138,20 @@ describe("curtainOffsetPx", () => {
 
   it("rises past the valance, settles back and ends hanging as the valance", () => {
     expect(curtainOffsetPx("rise-to-valance", 0, H, REM, HEM)).toBe(0);
-    expect(curtainOffsetPx("rise-to-valance", 0.84, H, REM, HEM)).toBeCloseTo(-H + HEM - 0.5 * REM);
-    expect(curtainOffsetPx("rise-to-valance", 0.92, H, REM, HEM)).toBeCloseTo(-H + HEM + 0.22 * REM);
-    expect(curtainOffsetPx("rise-to-valance", 1, H, REM, HEM)).toBeCloseTo(-H + HEM);
+    expect(curtainOffsetPx("rise-to-valance", 0.84, H, REM, HEM)).toBeCloseTo(valance - RISE_OVERSHOOT_REM * REM);
+    expect(curtainOffsetPx("rise-to-valance", 0.92, H, REM, HEM)).toBeCloseTo(valance + RISE_REBOUND_REM * REM);
+    expect(curtainOffsetPx("rise-to-valance", 1, H, REM, HEM)).toBeCloseTo(valance);
     // 천천히 출발한다.
     expect(curtainOffsetPx("rise-to-valance", 0.1, H, REM, HEM)).toBeGreaterThan(-H * 0.05);
+  });
+
+  it("limits the overshoot and rebound around the valance", () => {
+    const positions = Array.from({ length: 1001 }, (_, i) => curtainOffsetPx("rise-to-valance", i / 1000, H, REM, HEM));
+    expect(Math.min(...positions)).toBeGreaterThanOrEqual(valance - 0.12 * REM);
+    // The curtain starts below the valance, so check the lower bound from its first crossing.
+    const firstCrossing = positions.findIndex((position) => position <= valance);
+    expect(firstCrossing).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...positions.slice(firstCrossing))).toBeLessThanOrEqual(valance + 0.05 * REM);
   });
 
   it("moves continuously (no jumps between frames)", () => {

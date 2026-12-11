@@ -171,7 +171,7 @@ float laceStretch() {
   float s = 0.0;
   for (int i = 0; i < ${MAX_CLOTH_KICKS}; i++) {
     vec3 k = uKick[i];
-    s += k.z * 0.22 * kickWave(k.x - 0.24);
+    s += k.z * 0.08 * kickWave(k.x - 0.24);
   }
   return 1.0 + uCalm * s;
 }
