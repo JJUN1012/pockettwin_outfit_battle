@@ -7,10 +7,18 @@ export type SfxId = "curtainClose" | "curtainTheme" | "curtainReveal" | "themeRe
   | "emote1" | "emote2" | "emote3" | "emote4" | "combo";
 
 export type SoundId = MusicId | SfxId;
-export type SoundDef = { src: string; kind: "music" | "sfx"; loop: boolean; gain: number; durationSec: number };
+export type SoundDef = {
+  src: string;
+  kind: "music" | "sfx";
+  loop: boolean;
+  gain: number;
+  durationSec: number;
+  fadeInMs?: number;
+  fadeOutMs?: number;
+};
 
-function music(file: string, durationSec: number, loop = true): SoundDef {
-  return { src: `/sounds/01_BGM/${file}.mp3`, kind: "music", loop, gain: 1, durationSec };
+function music(file: string, durationSec: number, loop = true, fades?: Pick<SoundDef, "fadeInMs" | "fadeOutMs">): SoundDef {
+  return { src: `/sounds/01_BGM/${file}.mp3`, kind: "music", loop, gain: 1, durationSec, ...fades };
 }
 
 function sfx(file: string, durationSec: number, gain = 1): SoundDef {
@@ -26,9 +34,9 @@ const PICK_SFX_GAIN = dbToGain(PICK_SFX_DB);
 
 export const SOUNDS: Record<SoundId, SoundDef> = {
   lobby: music("01_lobby", 68.571438),
-  dressing: music("03_dressing_room", 100),
-  backstage: music("04_backstage", 43.636354),
-  show: music("05_catwalk", 104),
+  dressing: music("03_dressing_room", 100, true, { fadeOutMs: 1000 }),
+  backstage: music("04_backstage", 43.636354, true, { fadeInMs: 2000, fadeOutMs: 1800 }),
+  show: music("05_catwalk", 104, true, { fadeInMs: 1000 }),
   standings: music("07_standings", 12, false),
   podium: music("08_podium", 49.655167),
   curtainClose: sfx("02_Stage/01_curtain_close", 1),

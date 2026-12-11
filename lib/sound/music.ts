@@ -1,4 +1,4 @@
-import type { MusicId } from "./manifest";
+import { MUSIC_FADE_MS, type MusicId, type SoundDef } from "./manifest";
 
 export type MusicRequest = { readonly id: MusicId };
 
@@ -11,4 +11,26 @@ export function selectMusic(current: MusicRequest | null, id: MusicId | null): M
 
 export function musicLoopEnd(bufferDuration: number, trackDuration: number): number | undefined {
   if (bufferDuration > trackDuration + 0.005) return trackDuration;
+}
+
+function fadeDurationSec(durationMs = MUSIC_FADE_MS): number {
+  return (Number.isFinite(durationMs) && durationMs > 0 ? durationMs : MUSIC_FADE_MS) / 1000;
+}
+
+export function musicFadeInSec(definition: SoundDef): number {
+  return fadeDurationSec(definition.fadeInMs);
+}
+
+export function musicFadeOutSec(definition: SoundDef): number {
+  return fadeDurationSec(definition.fadeOutMs);
+}
+
+export function equalPowerFadePoints(from: number, to: number, steps: number): number[] {
+  return Array.from({ length: steps }, (_, index) => {
+    if (index + 1 === steps || from === to) return to;
+    const angle = ((index + 1) / steps) * (Math.PI / 2);
+    return to > from
+      ? from + (to - from) * Math.sin(angle)
+      : to + (from - to) * Math.cos(angle);
+  });
 }

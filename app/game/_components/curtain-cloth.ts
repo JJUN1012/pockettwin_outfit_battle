@@ -1,11 +1,11 @@
 /*
- * 무대 커튼의 벨벳 천(WebGL). stage-curtain.tsx가 주름 천 자리에 캔버스를 붙여 쓴다.
+ * 무대 커튼의 스웨이드 천(WebGL). stage-curtain.tsx가 주름 천 자리에 캔버스를 붙여 쓴다.
  * 그림 파일 없이 셰이더가 매 프레임 천과 아랫단 레이스를 그린다.
  * - 레이스(물결 띠·금색 줄·그림자)는 CSS 아랫단(.stage-curtain-hem, .velvet-valance)과 같은 모양·색이고,
  *   천 아랫자락의 흔들림을 그대로 이어받아(아래로 갈수록 조금 더) 천과 붙어 함께 움직인다. 내려앉을 때 살짝 출렁인다.
  * - 주름: 위(봉)로 갈수록 촘촘히 모이고 아래로 갈수록 넓어지며, 간격·깊이가 고르지 않고 살짝 구불거린다.
- * - 벨벳 빛: 앞을 보는 면은 어둡게 깊고, 주름 비탈은 털결이 빛을 받아 분홍빛으로 번진다(sheen). 골은 그늘진다.
- *   가는 세로 털결과 얼룩을 더하고, 위쪽은 장식 천 그늘, 가운데는 무대 조명.
+ * - 스웨이드 빛: 광택 없이 빛을 부드럽게 머금는다. 주름 비탈은 둥글게 밝고 골은 그늘지며,
+ *   비스듬한 면은 아주 옅게 뿌옇게 밝아진다. 잔 털결과 얼룩을 옅게 더한다.
  * - 움직임: 위는 고정, 아래로 갈수록 늦고 크게 흔들린다(충격이 위에서 아래로 번진다). 움직이는 동안 잔물결.
  *   멈춰 있을 때도 아주 천천히 숨 쉬듯 흔들린다. 시간은 화면 시간 그대로 써서, 화면이 바뀌어 커튼이 새로
  *   그려져도 같은 순간에 같은 모양이다(충격도 모듈에 절대 시각으로 저장해 이어진다).
@@ -138,24 +138,24 @@ vec3 clothColor(vec2 uv) {
 
   // 왼쪽 위 앞에서 오는 조명: 주름마다 한쪽 비탈은 밝고 반대쪽은 그늘져 둥근 기둥처럼 보인다.
   vec3 light = normalize(vec3(-0.62, -0.42, 0.72));
-  float diffuse = clamp((dot(n, light) + 0.3) / 1.3, 0.0, 1.0);
+  float diffuse = clamp((dot(n, light) + 0.6) / 1.6, 0.0, 1.0);
   float rim = pow(1.0 - n.z, 1.8);
   float ao = mix(0.5, 1.0, smoothstep(-1.0, 0.55, hn));
   // 오른쪽에서 약하게 받쳐 주는 빛: 그늘진 비탈도 검지 않고 깊은 붉은색으로 남는다.
   float fill = clamp(dot(n, normalize(vec3(0.7, -0.1, 0.7))), 0.0, 1.0);
-  float crest = smoothstep(0.55, 1.0, hn);
 
   vec2 q = vec2(uv.x - sway(uv), uv.y);
-  // 픽셀 크기의 털결 무늬는 넣지 않는다: 천이 1픽셀보다 작게 흔들릴 때마다 반짝이며 지직거린다.
   float mottle = vnoise(q * vec2(6.0, 9.0));
+  // 잔 털결: 한 칸은 화면에서 약 8px 이상이고 세로로 조금 길다. 픽셀 크기 무늬는 흔들릴 때 지직거린다.
+  vec2 napScale = vec2(uSize.x / 9.0, uClothH / 14.0);
+  float nap = vnoise(q * napScale);
 
-  // 밝고 맑은 진홍색. 털결·얼룩은 아주 옅게만 남겨 깔끔한 결로 보이게 한다.
-  vec3 base = vec3(0.76, 0.1, 0.19);
-  vec3 sheen = vec3(1.0, 0.45, 0.55);
-  vec3 col = base * (0.3 + 0.85 * pow(diffuse, 1.3) + 0.22 * fill) * ao;
-  col += sheen * rim * pow(diffuse, 2.0) * ao * 0.35;
-  col += vec3(1.0, 0.42, 0.5) * crest * diffuse * 0.14;
-  col *= 0.98 + 0.04 * mottle;
+  vec3 base = vec3(0.62, 0.14, 0.20);
+  vec3 col = base * (0.42 + 0.62 * diffuse + 0.16 * fill) * ao;
+  // 스웨이드: 비스듬한 비탈에서 털끝이 빛을 머금어 아주 옅게 뿌옇게 밝아진다.
+  vec3 dusty = mix(base, vec3(0.78, 0.62, 0.62), 0.5);
+  col += dusty * rim * diffuse * ao * 0.07;
+  col *= 0.95 + 0.06 * mottle + 0.04 * nap;
 
   vec2 fromSpot = vec2((uv.x - 0.5) * 1.7, (uv.y - 0.32) * 1.5 * uClothH / uSize.x * 0.5);
   col *= 0.88 + 0.17 * exp(-dot(fromSpot, fromSpot) * 3.0);
