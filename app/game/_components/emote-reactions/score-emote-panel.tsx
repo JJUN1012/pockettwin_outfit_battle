@@ -43,7 +43,7 @@ export function ScoreEmotePanel({ children }: { children: ReactNode }) {
         role="tabpanel"
         id={`${baseId}-panel`}
         aria-labelledby={`${baseId}-${tab}-tab`}
-        className="flex min-h-[4.75rem] items-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 pb-2 pt-4"
+        className={`flex min-h-[4.75rem] items-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 ${tab === "score" ? "pb-2 pt-4" : "justify-center py-3"}`}
       >
         {tab === "score" ? children : <EmoteRow />}
       </div>
@@ -55,14 +55,11 @@ function EmoteRow() {
   const { floated, participants, playerId, sendEmote } = useEmoteReactions();
   const nameOf = (id: string) => (id === playerId ? "내가" : `${participants.find(({ participantId }) => participantId === id)?.name ?? "누군가"}님이`);
   return (
-    <div className="w-full">
-      <div className="grid grid-cols-10 gap-1" role="group" aria-label="이모티콘 보내기">
-        {EMOTES.map((emote) => {
-          const by = floated.get(emote.id);
-          return <EmoteKey key={emote.id} emote={emote} usedBy={by ? nameOf(by) : null} onSend={() => sendEmote(emote.id)} />;
-        })}
-      </div>
-      <p className="mt-1 text-center text-[0.6rem] text-cream/45">같은 이모티콘은 한 참가자에 한 번만 떠올라요</p>
+    <div className="grid w-full grid-cols-10 gap-1" role="group" aria-label="이모티콘 보내기">
+      {EMOTES.map((emote) => {
+        const by = floated.get(emote.id);
+        return <EmoteKey key={emote.id} emote={emote} usedBy={by ? nameOf(by) : null} onSend={() => sendEmote(emote.id)} />;
+      })}
     </div>
   );
 }
