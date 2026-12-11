@@ -7,6 +7,7 @@ import { participantRoundScore, returnsToRunway, startTotal } from "../../../lib
 import { STAGE_CURTAIN_OPEN_HOLD_MS, STAGE_CURTAIN_OPEN_MS, STAGE_CURTAIN_OPEN_RISE_MS } from "../../../lib/game/transitions";
 import type { GameState } from "../../../lib/game/types";
 import { setMusic } from "../../../lib/sound/engine";
+import { EmoteBubble } from "./emote-reactions/emote-bubble";
 import { useOptionalEmoteReactions } from "./emote-reactions/emote-provider";
 import { ParticipantAvatar } from "./participant-avatar";
 import { ParticipantReveal } from "./participant-reveal";
@@ -35,7 +36,7 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
   const subjectId = state.participants[index].participantId;
   const subjectKey = `${state.rounds.length}-${subjectId}`;
 
-  // 이모티콘 반응: 참가자가 무대에 오르면 이번 참가자 동안 떠오른 이모티콘 목록을 비운다. 심사 연출을 떠나면 남은 반응 예약을 지운다.
+  // 참가자가 바뀌면 앞 참가자의 반응 예약을 취소한다. 심사 연출을 떠나면 말풍선도 지운다.
   useEffect(() => {
     notifyShow?.({ type: "subject", key: subjectKey, subjectId });
   }, [notifyShow, subjectKey, subjectId]);
@@ -54,7 +55,7 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
       aria-label={`${index + 1} / ${state.participants.length}번째 참가자`}
     >
       {state.participants.map((item, itemIndex) => (
-        <li key={item.participantId} aria-hidden className="flex flex-col items-center gap-1">
+        <li key={item.participantId} aria-hidden className="relative flex flex-col items-center gap-1">
           <ParticipantAvatar
             participant={item}
             size="sm"
@@ -63,6 +64,10 @@ export function RevealPhase({ state, onDone }: { state: GameState; onDone: () =>
             }`}
           />
           <span className={`h-1 w-1 rounded-full ${itemIndex === index ? "bg-gold" : "bg-transparent"}`} />
+          <EmoteBubble
+            participantId={item.participantId}
+            align={itemIndex === 0 ? "start" : itemIndex === state.participants.length - 1 ? "end" : "center"}
+          />
         </li>
       ))}
     </ol>
