@@ -2,6 +2,7 @@ export const DRAPES_VIEW_W = 400;
 export const DRAPES_VIEW_H = 540;
 export const CURTAIN_BOTTOM = 216;
 export const CURTAIN_PLEAT_PERIOD = 40;
+export const SUEDE_NAP_TILE = 200;
 export const VALANCE_PERIOD = CURTAIN_PLEAT_PERIOD;
 export const VALANCE_BOTTOM = 54;
 export const AUDIENCE_PERIOD = 100;

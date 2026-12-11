@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 import type { Outfit } from "../../../data/outfits";
-import { AUDIENCE_PERIOD, seamPhase, valanceSeamPhase } from "../../../lib/game/drapes";
+import { AUDIENCE_PERIOD, SUEDE_NAP_TILE, seamPhase, valanceSeamPhase } from "../../../lib/game/drapes";
 import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_MARGIN_MS, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
 import type { Participant } from "../../../lib/game/types";
 import type { Ranking } from "../../../lib/judge/api-types";
@@ -65,6 +65,7 @@ export function ParticipantReveal({
   // 팻말의 점수가 보이게 된 순서대로 쌓는다. 카운터와 화면 낭독기 안내는 이 목록만 따른다.
   const [revealed, setRevealed] = useState<readonly JudgeId[]>([]);
   const [juryCurtainPhase, setJuryCurtainPhase] = useState(0);
+  const [juryNapPhase, setJuryNapPhase] = useState(0);
   const [audiencePhase, setAudiencePhase] = useState(0);
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
@@ -135,6 +136,7 @@ export function ParticipantReveal({
     const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
       if (width > 0 && height > 0) {
         setJuryCurtainPhase(valanceSeamPhase(width, height));
+        setJuryNapPhase(seamPhase(width, height, SUEDE_NAP_TILE));
         setAudiencePhase(seamPhase(width, height, AUDIENCE_PERIOD));
       }
     });
@@ -231,6 +233,7 @@ export function ParticipantReveal({
               reviews={ranking.reviews}
               revealed={raisedSet}
               curtainPhase={juryCurtainPhase}
+              napPhase={juryNapPhase}
               audiencePhase={audiencePhase}
               holdRigs={holdJuryRigs}
             />

@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { CURTAIN_BOTTOM, DRAPES_VIEW_H as VIEW_H, DRAPES_VIEW_W as VIEW_W } from "../../../lib/game/drapes";
 import type { Review } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
 import { JudgeCanvas } from "./judge-rig/judge-canvas";
 import { CurtainBackdrop } from "./show-drapes";
 import { AudienceRow, StageFloor } from "./stage-floor";
+import { SuedeNapPattern } from "./suede-nap";
 
 /*
  * 심사석 장면. 하나의 카메라로 3D 좌표를 투영해 책상·의자·심사위원·팻말을 모두 같은 원근으로 그린다.
- * 책상은 아무 표시(칸·명패) 없는 버건디 테이블이다.
+ * 책상은 아무 표시(칸·명패) 없는 버건디 스웨이드 테이블이다(윗면은 크림색 스웨이드).
  *
  * - 카메라는 기울이지 않고 정면(-z)을 본다. 그래서 세로선은 세로로 남고, 비스듬히 놓인 책상의 가로선만
  *   지평선 위의 소실점으로 모인다(2점 투시).
@@ -140,11 +141,14 @@ export function figureToScene(seat: (typeof SEATS)[number], [px, py]: readonly [
   return [left + (px + FIGURE_PAD) * k, top + (py + FIGURE_PAD) * k];
 }
 
-function Chair() {
+function Chair({ napId }: { napId: string }) {
+  const backrest = "M6 172 V96 Q6 64 33 64 Q60 64 60 96 V172 Z";
   // 의자도 심사위원과 함께 왼쪽으로 돌아 보이도록 폭을 조금 좁힌다.
   return (
     <g transform="translate(33 0) scale(0.88 1) translate(-33 0)">
-      <path d="M6 172 V96 Q6 64 33 64 Q60 64 60 96 V172 Z" fill="url(#juryChairVelvet)" stroke="#c9a35c" strokeWidth="1.6" />
+      <path d={backrest} fill="url(#juryChairVelvet)" />
+      <path d={backrest} fill={`url(#${napId})`} opacity="0.24" style={{ mixBlendMode: "soft-light" }} />
+      <path d={backrest} fill="none" stroke="#c9a35c" strokeWidth="1.6" />
       <path d="M12 172 V98 Q12 71 33 71 Q54 71 54 98 V172" fill="none" stroke="#000" strokeOpacity="0.18" strokeWidth="1" />
       {[[24, 84], [42, 84], [33, 94], [21, 104], [45, 104]].map(([x, y]) => (
         <circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#e0c07e" opacity="0.8" />
@@ -179,14 +183,18 @@ function useSliceFit() {
 
 const SVG_LAYER = "absolute inset-0 h-full w-full";
 
-export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase, holdRigs = false }: {
+export function JuryScene({ reviews, revealed, curtainPhase, napPhase, audiencePhase, holdRigs = false }: {
   reviews: Review[];
   revealed: ReadonlySet<JudgeId>;
   curtainPhase: number;
+  napPhase: number;
   audiencePhase: number;
   /** true인 동안 심사위원 리그를 만들지 않는다(무대 커튼이 다 올라간 뒤에 만든다). */
   holdRigs?: boolean;
 }) {
+  const id = useId();
+  const chairNapId = `${id}-chair-nap`;
+  const deskNapId = `${id}-desk-nap`;
   const byJudge = new Map(reviews.map((review) => [review.judgeId, review]));
   const [frameRef, fit] = useSliceFit();
   const stageStyle: CSSProperties = fit
@@ -198,10 +206,11 @@ export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase, hold
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid slice" className={SVG_LAYER} aria-hidden>
         <defs>
           <linearGradient id="juryChairVelvet" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#5e0f22" />
-            <stop offset="0.5" stopColor="#962140" />
-            <stop offset="1" stopColor="#5e0f22" />
+            <stop offset="0" stopColor="#5a1426" />
+            <stop offset="0.5" stopColor="#7a2036" />
+            <stop offset="1" stopColor="#5a1426" />
           </linearGradient>
+          <SuedeNapPattern id={chairNapId} />
           <linearGradient id="juryBeam" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff0d7" stopOpacity="0.2" />
             <stop offset="1" stopColor="#fff0d7" stopOpacity="0.02" />
@@ -211,7 +220,7 @@ export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase, hold
           </filter>
         </defs>
 
-        <CurtainBackdrop bottom={WALL_BOTTOM} phase={curtainPhase} />
+        <CurtainBackdrop bottom={WALL_BOTTOM} phase={curtainPhase} napPhase={napPhase} />
         <StageFloor top={WALL_BOTTOM} />
 
         <g transform={MIRROR}>
@@ -234,7 +243,7 @@ export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase, hold
                 className="absolute"
                 style={{ left: x - (CELL_W / 2) * scale, top: y - CELL_H * scale, width: CELL_W * scale, height: CELL_H * scale }}
               >
-                <Chair />
+                <Chair napId={chairNapId} />
               </svg>
               <JudgeCanvas
                 judgeId={judgeId}
@@ -255,18 +264,22 @@ export function JuryScene({ reviews, revealed, curtainPhase, audiencePhase, hold
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid slice" className={`pointer-events-none ${SVG_LAYER}`} aria-hidden>
         <defs>
           <linearGradient id="juryDeskFront" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#82203a" />
-            <stop offset="1" stopColor="#4d0e1e" />
+            <stop offset="0" stopColor="#6e1d31" />
+            <stop offset="1" stopColor="#4a1220" />
           </linearGradient>
           <linearGradient id="juryDeskTop" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#fbf4e8" />
-            <stop offset="1" stopColor="#d6c6ad" />
+            <stop offset="0" stopColor="#e8dccb" />
+            <stop offset="1" stopColor="#cbb9a1" />
           </linearGradient>
+          <SuedeNapPattern id={deskNapId} />
         </defs>
         <g transform={MIRROR}>
           <polygon points={DESK_TOP} fill="url(#juryDeskTop)" />
-          <polygon points={DESK_END} fill="#3e0b18" />
+          <polygon points={DESK_TOP} fill={`url(#${deskNapId})`} opacity="0.28" style={{ mixBlendMode: "soft-light" }} />
+          <polygon points={DESK_END} fill="#3b0e19" />
+          <polygon points={DESK_END} fill={`url(#${deskNapId})`} opacity="0.22" style={{ mixBlendMode: "soft-light" }} />
           <polygon points={DESK_FRONT} fill="url(#juryDeskFront)" />
+          <polygon points={DESK_FRONT} fill={`url(#${deskNapId})`} opacity="0.22" style={{ mixBlendMode: "soft-light" }} />
           <polygon points={DESK_BASE} fill="#000" opacity="0.3" />
           <polygon points={DESK_TRIM} fill="#c9a35c" />
         </g>

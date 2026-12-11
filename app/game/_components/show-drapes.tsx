@@ -1,22 +1,24 @@
 import { useId } from "react";
 import { CURTAIN_PLEAT_PERIOD, DRAPES_VIEW_H, DRAPES_VIEW_W, VALANCE_BOTTOM, VALANCE_PERIOD } from "../../../lib/game/drapes";
+import { SuedeNapPattern } from "./suede-nap";
 
-export function CurtainBackdrop({ bottom, phase = 0 }: { bottom: number; phase?: number }) {
+export function CurtainBackdrop({ bottom, phase = 0, napPhase = 0 }: { bottom: number; phase?: number; napPhase?: number }) {
   const id = useId();
   const foldId = `${id}-fold`;
   const pleatsId = `${id}-pleats`;
+  const napId = `${id}-nap`;
   const shadeId = `${id}-shade`;
 
   return (
     <g aria-hidden>
       <defs>
         <linearGradient id={foldId}>
-          <stop offset="0" stopColor="#3a0a17" />
-          <stop offset="0.18" stopColor="#4c1021" />
-          <stop offset="0.43" stopColor="#7d1a33" />
-          <stop offset="0.62" stopColor="#611227" />
-          <stop offset="0.88" stopColor="#410b1a" />
-          <stop offset="1" stopColor="#3a0a17" />
+          <stop offset="0" stopColor="#3d0d1a" />
+          <stop offset="0.2" stopColor="#4f1526" />
+          <stop offset="0.45" stopColor="#6a1c31" />
+          <stop offset="0.65" stopColor="#5a1729" />
+          <stop offset="0.88" stopColor="#441020" />
+          <stop offset="1" stopColor="#3d0d1a" />
         </linearGradient>
         <pattern
           id={pleatsId}
@@ -27,6 +29,7 @@ export function CurtainBackdrop({ bottom, phase = 0 }: { bottom: number; phase?:
         >
           <rect width={CURTAIN_PLEAT_PERIOD} height={bottom} fill={`url(#${foldId})`} />
         </pattern>
+        <SuedeNapPattern id={napId} phase={napPhase} />
         <linearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#080610" stopOpacity="0.72" />
           <stop offset="0.34" stopColor="#080610" stopOpacity="0.18" />
@@ -35,6 +38,7 @@ export function CurtainBackdrop({ bottom, phase = 0 }: { bottom: number; phase?:
         </linearGradient>
       </defs>
       <rect width={DRAPES_VIEW_W} height={bottom} fill={`url(#${pleatsId})`} />
+      <rect width={DRAPES_VIEW_W} height={bottom} fill={`url(#${napId})`} opacity="0.22" style={{ mixBlendMode: "soft-light" }} />
       <rect width={DRAPES_VIEW_W} height={bottom} fill={`url(#${shadeId})`} />
       <rect y={bottom - 6} width={DRAPES_VIEW_W} height="6" fill="#080610" fillOpacity="0.42" />
     </g>

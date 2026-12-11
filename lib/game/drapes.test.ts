@@ -4,6 +4,7 @@ import {
   CURTAIN_PLEAT_PERIOD,
   DRAPES_VIEW_H,
   DRAPES_VIEW_W,
+  SUEDE_NAP_TILE,
   VALANCE_PERIOD,
   seamPhase,
   valanceSeamPhase,
@@ -20,6 +21,7 @@ describe("curtain frame cropping", () => {
     expect(viewBoxCropX(width, height)).toBeCloseTo(crop, 10);
     expect(valanceSeamPhase(width, height)).toBeCloseTo(phase, 10);
     expect(seamPhase(width, height, VALANCE_PERIOD)).toBe(valanceSeamPhase(width, height));
+    expect(seamPhase(width, height, SUEDE_NAP_TILE)).toBeCloseTo((2 * crop) % SUEDE_NAP_TILE, 10);
   });
 
   it.each([0, -1, Number.NaN, Infinity, -Infinity])("rejects dimension %s", (dimension) => {
