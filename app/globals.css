@@ -465,8 +465,8 @@ img {
 }
 @keyframes curtain-fold-rise {
   0%, 100% { transform: none; }
-  46% { transform: skewX(calc(var(--fold-sway) * -0.8)) scaleX(1.03); }
-  80% { transform: skewX(calc(var(--fold-sway) * 0.46)) scaleX(1.0125); }
+  46% { transform: skewX(calc(var(--fold-sway) * -0.8)) scaleX(1.01); }
+  80% { transform: skewX(calc(var(--fold-sway) * 0.46)) scaleX(1.005); }
   93% { transform: skewX(calc(var(--fold-sway) * -0.13)); }
 }
 @keyframes curtain-fold-breathe {
@@ -484,7 +484,7 @@ img {
 /* 올라갈 때 아랫단: 처음엔 가만히 있다가 속도가 붙으면 살짝 뒤처져 기울고, 걸릴 때 제자리로 돌아온다. */
 @keyframes curtain-hem-lift {
   0%, 20% { transform: none; }
-  55% { transform: skewX(-0.55deg) scaleY(0.985); }
+  55% { transform: skewX(-0.55deg) scaleY(0.995); }
   85% { transform: skewX(0.2deg); }
   100% { transform: none; }
 }
