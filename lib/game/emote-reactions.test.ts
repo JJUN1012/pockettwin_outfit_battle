@@ -1,20 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { EMOTES, findEmote } from "../../data/emotes";
+import { EMOTES, findEmote, type EmoteId } from "../../data/emotes";
+import { createGame } from "./create";
 import {
   balloonPlacement,
-  cooldownRemaining,
-  EMOTE_COOLDOWN_MS,
-  MAX_TEXT_LENGTH,
+  claimEmoteFloat,
   moodForScore,
-  normalizeChatText,
-  planEchoEmote,
-  planReplyToPlayer,
   planScoreReactions,
-  planSubjectIntro,
   planSubjectOutro,
-  type BotAction,
-} from "./chat";
-import { createGame } from "./create";
+  type BotEmote,
+  type FloatedEmotes,
+} from "./emote-reactions";
 
 /** Deterministic pseudo-random sequence for reproducible plans. */
 function lcg(seed: number) {
@@ -32,13 +27,12 @@ const participants = createGame().participants;
 const player = participants.find(({ isPlayer }) => isPlayer)!;
 const bot = participants.find(({ isPlayer }) => !isPlayer)!;
 
-function expectValid(actions: BotAction[]) {
+function expectValid(actions: BotEmote[]) {
   for (let i = 1; i < actions.length; i++) expect(actions[i].delayMs).toBeGreaterThanOrEqual(actions[i - 1].delayMs);
   for (const action of actions) {
     expect(action.senderId).not.toBe(player.participantId);
     expect(participants.some(({ participantId }) => participantId === action.senderId)).toBe(true);
-    if (action.kind === "emote") expect(findEmote(action.emoteId)).toBeDefined();
-    else expect(action.text.length).toBeGreaterThan(0);
+    expect(findEmote(action.emoteId)).toBeDefined();
   }
 }
 
@@ -51,20 +45,32 @@ describe("emotes", () => {
   });
 });
 
-describe("chat helpers", () => {
-  it("reports the remaining emote cooldown", () => {
-    expect(cooldownRemaining(undefined, 5000)).toBe(0);
-    expect(cooldownRemaining(1000, 1400)).toBe(EMOTE_COOLDOWN_MS - 400);
-    expect(cooldownRemaining(1000, 1000 + EMOTE_COOLDOWN_MS)).toBe(0);
-    expect(cooldownRemaining(1000, 9000)).toBe(0);
+describe("claimEmoteFloat", () => {
+  it("floats each emote kind once per subject, for whoever sent it first", () => {
+    let floated: FloatedEmotes = new Map();
+    const first = claimEmoteFloat(floated, "clap", "p3");
+    expect(first).not.toBeNull();
+    floated = first!;
+    expect(floated.get("clap")).toBe("p3");
+
+    // Someone else, or the same sender, sending the same emote again does not float it.
+    expect(claimEmoteFloat(floated, "clap", "p1")).toBeNull();
+    expect(claimEmoteFloat(floated, "clap", "p3")).toBeNull();
+
+    // A different emote still floats.
+    const second = claimEmoteFloat(floated, "fire", "p1");
+    expect(second?.get("fire")).toBe("p1");
+    expect(second?.get("clap")).toBe("p3");
   });
 
-  it("normalizes chat text", () => {
-    expect(normalizeChatText("   ")).toBeNull();
-    expect(normalizeChatText("  안녕   하세요 ")).toBe("안녕 하세요");
-    expect(Array.from(normalizeChatText("가".repeat(100))!)).toHaveLength(MAX_TEXT_LENGTH);
+  it("does not change the list it was given", () => {
+    const floated: FloatedEmotes = new Map();
+    claimEmoteFloat(floated, "love", "p2");
+    expect(floated.size).toBe(0);
   });
+});
 
+describe("helpers", () => {
   it("maps paddle scores to moods", () => {
     expect(moodForScore(95)).toBe("hype");
     expect(moodForScore(80)).toBe("hype");
@@ -85,65 +91,56 @@ describe("chat helpers", () => {
 });
 
 describe("bot plans", () => {
-  it("only lets bots speak, in time order", () => {
+  it("only lets bots send emotes, in time order", () => {
     for (let seed = 1; seed < 30; seed++) {
       const random = lcg(seed);
-      expectValid(planSubjectIntro(participants, bot.participantId, random));
       expectValid(planScoreReactions(participants, bot.participantId, 20 + seed * 2, random));
       expectValid(planSubjectOutro(participants, player.participantId, 300 + seed * 5, random));
-      expectValid(planReplyToPlayer(participants, "안녕하세요?", random));
-      expectValid(planEchoEmote(participants, "clap", random));
     }
   });
 
-  it("keeps each bot's repeated emotes at least a cooldown apart", () => {
-    for (let seed = 1; seed < 50; seed++) {
+  it("sends at most one emote per paddle, after the paddle", () => {
+    for (let seed = 1; seed < 60; seed++) {
       const actions = planScoreReactions(participants, player.participantId, 96, lcg(seed));
-      const lastAt = new Map<string, number>();
-      for (const action of actions) {
-        if (action.kind !== "emote") continue;
-        const key = `${action.senderId}:${action.emoteId}`;
-        const previous = lastAt.get(key);
-        if (previous !== undefined) expect(action.delayMs - previous).toBeGreaterThanOrEqual(EMOTE_COOLDOWN_MS);
-        lastAt.set(key, action.delayMs);
-      }
-      expect(actions.length).toBeLessThanOrEqual(8);
-    }
-  });
-
-  it("reacts after the paddle, never instantly", () => {
-    for (let seed = 1; seed < 30; seed++) {
-      for (const action of planScoreReactions(participants, player.participantId, 85, lcg(seed))) {
-        expect(action.delayMs).toBeGreaterThanOrEqual(250);
-      }
+      expect(actions.length).toBeLessThanOrEqual(1);
+      for (const action of actions) expect(action.delayMs).toBeGreaterThanOrEqual(250);
     }
   });
 
   it("does not let a bot send sad emotes about its own low score", () => {
     for (let seed = 1; seed < 60; seed++) {
       for (const action of planScoreReactions(participants, bot.participantId, 20, lcg(seed))) {
-        if (action.senderId === bot.participantId && action.kind === "emote") {
-          expect(findEmote(action.emoteId)?.mood).not.toBe("meh");
-        }
+        if (action.senderId === bot.participantId) expect(findEmote(action.emoteId)?.mood).not.toBe("meh");
       }
     }
   });
 
   it("claps at the end with the subject excluded", () => {
-    for (let seed = 1; seed < 30; seed++) {
+    let claps = 0;
+    for (let seed = 1; seed < 60; seed++) {
       const actions = planSubjectOutro(participants, bot.participantId, 450, lcg(seed));
-      expect(actions.some((action) => action.kind === "emote" && action.emoteId === "clap")).toBe(true);
+      expect(actions.length).toBeLessThanOrEqual(2);
       expect(actions.every(({ senderId }) => senderId !== bot.participantId)).toBe(true);
+      if (actions.some(({ emoteId }) => emoteId === "clap")) claps++;
     }
+    expect(claps).toBeGreaterThan(30);
   });
 
-  it("answers greetings more often than plain chat", () => {
-    let greetings = 0;
-    let plain = 0;
-    for (let seed = 1; seed <= 200; seed++) {
-      greetings += planReplyToPlayer(participants, "안녕!", lcg(seed)).length;
-      plain += planReplyToPlayer(participants, "오늘 코디 좋다", lcg(seed)).length;
+  it("leaves most emotes free for the player during one subject", () => {
+    // One subject: five paddles and the outro. Count the emote kinds bots would float.
+    let total = 0;
+    const runs = 300;
+    for (let seed = 1; seed <= runs; seed++) {
+      const random = lcg(seed);
+      let floated: FloatedEmotes = new Map();
+      const actions = [
+        ...[92, 75, 60, 88, 35].flatMap((score) => planScoreReactions(participants, bot.participantId, score, random)),
+        ...planSubjectOutro(participants, bot.participantId, 350, random),
+      ];
+      for (const { emoteId, senderId } of actions) floated = claimEmoteFloat(floated, emoteId as EmoteId, senderId) ?? floated;
+      expect(floated.size).toBeLessThanOrEqual(7);
+      total += floated.size;
     }
-    expect(greetings).toBeGreaterThan(plain);
+    expect(total / runs).toBeLessThan(4);
   });
 });

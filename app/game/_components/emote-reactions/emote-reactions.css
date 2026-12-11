@@ -1,0 +1,138 @@
+/* ───────── 심사 연출 이모티콘 반응 (emote-reactions/) ───────── */
+
+/* 쇼 화면 틀 위에 겹치는 풍선 층(EmoteBalloonLayer). 누름은 모두 통과시킨다. */
+.emote-balloon-layer {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  pointer-events: none;
+}
+
+/* 아래 점수판 왼쪽 위 탭(점수 / 이모티콘): 점수판 위 끝에 반쯤 걸친 작은 알약 */
+.panel-tab {
+  height: 1.5rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(251, 247, 241, 0.62);
+  background: #2b2440;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 6px 12px -8px rgba(0, 0, 0, 0.8);
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+.panel-tab:hover {
+  color: var(--color-cream);
+}
+.panel-tab:active {
+  transform: scale(0.95);
+}
+.panel-tab.is-active {
+  color: #2a1430;
+  background: linear-gradient(180deg, #f2e5c6, var(--color-gold));
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 6px 12px -8px rgba(0, 0, 0, 0.8);
+}
+.panel-tab:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* 이모티콘 버튼. 이번 참가자 동안 이미 떠오른 종류는 흐리고 회색으로(is-used). */
+.emote-key {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 120ms ease, background 120ms ease, opacity 160ms ease;
+}
+.emote-key:not(:disabled):active {
+  transform: scale(0.88);
+}
+.emote-key:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.emote-key:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+.emote-key-char {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.emote-key.is-used {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+}
+.emote-key.is-used > .emote-key-char {
+  opacity: 0.3;
+  filter: grayscale(0.9);
+}
+
+/* 풍선 이모티콘: 무대 높이(쇼 화면 아래에서 약 22%)에서 나와 위로 떠오르며 사라진다.
+   바깥 상자는 쇼 화면 전체 크기라 translateY %가 쇼 화면 높이 기준이 된다. */
+.emote-balloon-rise,
+.emote-balloon-still {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  animation-fill-mode: both;
+}
+.emote-balloon-rise {
+  animation-name: emote-balloon-rise;
+  animation-timing-function: cubic-bezier(0.35, 0.05, 0.55, 1);
+}
+.emote-balloon-still {
+  animation-name: emote-balloon-still;
+  animation-timing-function: ease-out;
+}
+.emote-balloon-body {
+  position: absolute;
+  bottom: 22%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%) scale(var(--scale, 1));
+}
+.emote-balloon-sway {
+  animation-name: emote-balloon-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.emote-balloon-char {
+  font-size: 2.1rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+/* 풍선 끈: 아래로 늘어진 가는 실 */
+.emote-balloon-string {
+  width: 1px;
+  height: 1.1rem;
+  margin-top: -0.1rem;
+  background: linear-gradient(180deg, rgba(255, 240, 215, 0.7), rgba(255, 240, 215, 0));
+  transform-origin: top;
+  transform: rotate(var(--tilt, 0deg));
+}
+@keyframes emote-balloon-rise {
+  0% { transform: translateY(18%) scale(0.4); opacity: 0; }
+  8% { transform: translateY(0) scale(1.08); opacity: 1; }
+  14% { transform: translateY(-3%) scale(1); }
+  75% { opacity: 1; }
+  100% { transform: translateY(-82%) scale(0.92); opacity: 0; }
+}
+@keyframes emote-balloon-sway {
+  from { translate: calc(var(--drift, 0px) * -1) 0; rotate: -7deg; }
+  to { translate: var(--drift, 0px) 0; rotate: 7deg; }
+}
+/* 동작 줄이기: 떠오르지 않고 그 자리에 잠깐 보였다 사라진다. */
+@keyframes emote-balloon-still {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}

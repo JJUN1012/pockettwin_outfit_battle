@@ -10,6 +10,7 @@ import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges
 import { RAISE_SCORE_VISIBLE_MS } from "../../../lib/judge-rig/data";
 import { playSfx } from "../../../lib/sound/engine";
 import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
+import { ScoreEmotePanel } from "./emote-reactions/score-emote-panel";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { RoundScoreBadge } from "./round-score-badge";
@@ -213,7 +214,7 @@ export function ParticipantReveal({
     <Screen tone="dark" curtain top={hud} topWide={lineup}>
       {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다.
           높이 하한은 폭에 비례시켜, 짧은 창에서도 런웨이 그림(세로로 긴 비율)의 원형 단이 잘리지 않게 한다(대신 화면이 스크롤된다). */}
-      <div ref={showFrameRef} className="relative h-[min(132vw,calc(100dvh-15.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+      <div ref={showFrameRef} className="relative h-[min(132vw,calc(100dvh-16.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
         <div
           className="show-track"
           style={{ transform: trackTransform }}
@@ -255,8 +256,8 @@ export function ParticipantReveal({
         )}
       </div>
 
-      {/* 참가자와 누적 총점 */}
-      <div className="mt-3 flex items-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 py-2.5">
+      {/* 아래 점수판: 왼쪽 위 탭으로 참가자와 누적 총점(점수) / 이모티콘 버튼을 바꿔 본다. */}
+      <ScoreEmotePanel>
         <ParticipantAvatar participant={participant} size="md" />
         <div className="min-w-0 flex-1">
           <p className="ui-label text-[0.6rem] text-gold">Look {look}</p>
@@ -268,7 +269,7 @@ export function ParticipantReveal({
             {display}
           </p>
         </div>
-      </div>
+      </ScoreEmotePanel>
 
       {/* 화면 낭독기: 팻말이 오를 때마다 점수를, 끝나면 이번 코디 점수와 누적 총점을 알린다. */}
       <p className="sr-only" aria-live="polite">
