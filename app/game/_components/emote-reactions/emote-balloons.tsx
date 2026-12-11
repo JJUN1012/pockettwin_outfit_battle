@@ -1,58 +1,29 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { findEmote } from "../../../../data/emotes";
 import { usePrefersReducedMotion } from "../use-count-up";
-import { useEmoteReactions, type Balloon } from "./emote-provider";
+import { useOptionalEmoteReactions, type Balloon } from "./emote-provider";
 import "./emote-reactions.css";
 
 /**
- * 쇼 화면 틀(frame) 위에 그대로 겹치는 풍선 이모티콘 층. 누가 이모티콘을 보내면(이번 참가자 동안 처음 나온 종류일 때만)
- * 무대 높이에서 떠올라 헬륨 풍선처럼 흔들리며 올라가 사라진다.
- * 틀은 참가자마다 새로 만들어지지만 이 층은 바깥에 남아 있어서, 참가자가 바뀌어도 떠 있던 풍선이 처음부터 다시 오르지 않는다.
- * 틀의 화면 위치를 따라가며(fixed), 틀처럼 둥근 모서리로 풍선을 잘라 낸다. 커튼(z-50)보다 아래에 둔다. 누름은 모두 통과시킨다.
+ * 풍선 이모티콘 층. 누가 이모티콘을 보내면(이번 참가자 동안 처음 나온 종류일 때만) 무대 높이에서 떠올라
+ * 헬륨 풍선처럼 흔들리며 올라가 사라진다.
+ * 런웨이·심사석 장면 안에서 배경과 캐릭터(모델·심사위원) 사이에 그려, 캐릭터를 지날 때는 캐릭터 뒤로 지나간다.
+ * 두 장면 모두에 같은 풍선을 그린다(장면은 쇼 화면 폭만큼 떨어져 있어 한 번에 하나만 보이고, 화면 이동 때는 장면과 함께 움직인다).
+ * 참가자가 바뀌어 장면이 다시 만들어져도 지난 시간만큼 앞당겨 그리므로 풍선이 처음부터 다시 오르지 않는다.
+ * 이모티콘 반응이 없는 화면에서는 아무것도 그리지 않는다. 누름은 모두 통과시킨다.
  */
-export function EmoteBalloonLayer({ frame }: { frame: HTMLElement | null }) {
-  const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    if (!frame) return;
-    const update = () => {
-      const { left, top, width, height } = frame.getBoundingClientRect();
-      setRect((previous) =>
-        previous && previous.left === left && previous.top === top && previous.width === width && previous.height === height
-          ? previous
-          : { left, top, width, height },
-      );
-    };
-    // ResizeObserver는 observe 직후 한 번 알려 주므로 처음 위치도 여기서 정해진다.
-    const observer = new ResizeObserver(update);
-    observer.observe(frame);
-    observer.observe(document.documentElement);
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [frame]);
-  if (!rect) return null;
-  return (
-    <div className="emote-balloon-layer" style={rect} aria-hidden>
-      <Balloons />
-    </div>
-  );
-}
-
-function Balloons() {
-  const { balloons } = useEmoteReactions();
+export function EmoteBalloons() {
+  const emotes = useOptionalEmoteReactions();
   const reducedMotion = usePrefersReducedMotion();
+  if (!emotes) return null;
   return (
-    <>
-      {balloons.map((balloon) => (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      {emotes.balloons.map((balloon) => (
         <FloatingEmote key={balloon.id} balloon={balloon} reducedMotion={reducedMotion} />
       ))}
-    </>
+    </div>
   );
 }
 

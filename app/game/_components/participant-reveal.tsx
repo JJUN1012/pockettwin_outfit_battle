@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type TransitionEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 import type { Outfit } from "../../../data/outfits";
 import { AUDIENCE_PERIOD, SUEDE_NAP_TILE, seamPhase, valanceSeamPhase } from "../../../lib/game/drapes";
 import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_MARGIN_MS, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
@@ -10,6 +10,7 @@ import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges
 import { RAISE_SCORE_VISIBLE_MS } from "../../../lib/judge-rig/data";
 import { playSfx } from "../../../lib/sound/engine";
 import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
+import { EmoteBalloons } from "./emote-reactions/emote-balloons";
 import { ScoreEmotePanel } from "./emote-reactions/score-emote-panel";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
@@ -33,7 +34,6 @@ export function ParticipantReveal({
   introDelayMs = 0,
   holdJuryRigs = false,
   returnToRunway,
-  onShowFrame,
   onScoreShown,
   onScoresDone,
   onDone,
@@ -50,9 +50,7 @@ export function ParticipantReveal({
   /** 무대 커튼이 아직 올라가는 중이면 true. 그동안 심사위원 리그(무거운 텍스처 올리기)를 만들지 않는다. */
   holdJuryRigs?: boolean;
   returnToRunway: boolean;
-  /** 쇼 화면 틀(런웨이·심사석을 담는 상자)이 생기고 없어질 때. 공유 채팅 층을 이 틀 위에 맞춰 겹친다. */
-  onShowFrame?: (frame: HTMLDivElement | null) => void;
-  /** 팻말 점수가 보이게 됐을 때(카운터에 더하는 시점). 연출 전용 반응(채팅)에 쓴다. */
+  /** 팻말 점수가 보이게 됐을 때(카운터에 더하는 시점). 연출 전용 반응(이모티콘)에 쓴다. */
   onScoreShown?: (judgeId: JudgeId, score: number) => void;
   /** 5명이 모두 공개되고 카운터가 멈췄을 때. */
   onScoresDone?: (total: number) => void;
@@ -71,11 +69,6 @@ export function ParticipantReveal({
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
-  const reportShowFrame = useEffectEvent((frame: HTMLDivElement | null) => onShowFrame?.(frame));
-  useLayoutEffect(() => {
-    reportShowFrame(showFrameRef.current);
-    return () => reportShowFrame(null);
-  }, []);
   const runwayVisible = stage === "runway" || stage === "return";
 
   const raisedSet = new Set(raised);
@@ -221,7 +214,7 @@ export function ParticipantReveal({
           onTransitionEnd={handleTransitionEnd}
         >
           <div className="relative" aria-hidden={!runwayVisible}>
-            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
+            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} behindModel={<EmoteBalloons />} />
             <ShowValance />
             <div className="pointer-events-none absolute inset-0">
               <RunwayForeground lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
@@ -237,6 +230,7 @@ export function ParticipantReveal({
               napPhase={juryNapPhase}
               audiencePhase={audiencePhase}
               holdRigs={holdJuryRigs}
+              behindJudges={<EmoteBalloons />}
             />
             <ShowValance phase={juryCurtainPhase} />
             <RoundScoreBadge value={roundDisplay} />

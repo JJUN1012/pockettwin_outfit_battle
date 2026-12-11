@@ -1,15 +1,6 @@
 /* ───────── 심사 연출 이모티콘 반응 (emote-reactions/) ───────── */
 
-/* 쇼 화면 틀 위에 겹치는 풍선 층(EmoteBalloonLayer). 누름은 모두 통과시킨다. */
-.emote-balloon-layer {
-  position: fixed;
-  z-index: 40;
-  overflow: hidden;
-  border-radius: 1.75rem;
-  pointer-events: none;
-}
-
-/* 아래 점수판 왼쪽 위 탭(점수 / 이모티콘): 점수판 위 끝에 반쯤 걸친 작은 알약 */
+/* 아래 점수판 위 탭(점수 / 이모티콘): 작은 알약 */
 .panel-tab {
   height: 1.5rem;
   padding: 0 0.7rem;
