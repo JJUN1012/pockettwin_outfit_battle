@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CURTAIN_BOTTOM, DRAPES_VIEW_H as VIEW_H, DRAPES_VIEW_W as VIEW_W } from "../../../lib/game/drapes";
 import type { Review } from "../../../lib/judge/api-types";
 import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges";
@@ -387,7 +387,7 @@ function useSliceFit() {
 
 const SVG_LAYER = "absolute inset-0 h-full w-full";
 
-export function JuryScene({ reviews, revealed, curtainPhase, napPhase, audiencePhase, holdRigs = false }: {
+export function JuryScene({ reviews, revealed, curtainPhase, napPhase, audiencePhase, holdRigs = false, behindJudges }: {
   reviews: Review[];
   revealed: ReadonlySet<JudgeId>;
   curtainPhase: number;
@@ -395,6 +395,8 @@ export function JuryScene({ reviews, revealed, curtainPhase, napPhase, audienceP
   audiencePhase: number;
   /** true인 동안 심사위원 리그를 만들지 않는다(무대 커튼이 다 올라간 뒤에 만든다). */
   holdRigs?: boolean;
+  /** 뒤 배경과 심사위원 사이에 그릴 것(풍선 이모티콘). 심사위원·책상 뒤로 지나간다. */
+  behindJudges?: ReactNode;
 }) {
   const id = useId();
   const chairNapId = `${id}-chair-nap`;
@@ -457,6 +459,8 @@ export function JuryScene({ reviews, revealed, curtainPhase, napPhase, audienceP
           <polygon points={DESK_SHADOW} fill="#000" opacity="0.55" filter="url(#juryBlur)" />
         </g>
       </svg>
+
+      {behindJudges}
 
       {/* 2) 심사위원: 의자 → 움직이는 그림. 먼 자리부터 */}
       <div className="pointer-events-none absolute left-0 top-0" style={stageStyle} aria-hidden>
