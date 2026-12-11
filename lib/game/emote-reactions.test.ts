@@ -84,8 +84,8 @@ describe("helpers", () => {
       const placement = balloonPlacement(lcg(seed));
       expect(placement.x).toBeGreaterThanOrEqual(12);
       expect(placement.x).toBeLessThanOrEqual(88);
-      expect(placement.durationMs).toBeGreaterThanOrEqual(2700);
-      expect(placement.durationMs).toBeLessThanOrEqual(3500);
+      expect(placement.durationMs).toBeGreaterThanOrEqual(3600);
+      expect(placement.durationMs).toBeLessThanOrEqual(4500);
     }
   });
 });

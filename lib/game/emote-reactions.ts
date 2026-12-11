@@ -85,7 +85,7 @@ export function balloonPlacement(random: Random = Math.random): BalloonPlacement
   return {
     x: between(random, 12, 88),
     drift: between(random, -1, 1),
-    durationMs: Math.round(between(random, 2700, 3500)),
+    durationMs: Math.round(between(random, 3600, 4500)),
     scale: between(random, 0.9, 1.2),
   };
 }
