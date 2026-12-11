@@ -22,8 +22,9 @@ export function ScoreEmotePanel({ children }: { children: ReactNode }) {
     { id: "emote", label: "이모티콘" },
   ];
   return (
-    <div className="relative mt-4">
-      <div role="tablist" aria-label="점수판 보기" className="absolute -top-3 left-3 z-10 flex gap-1">
+    <div className="mt-2.5">
+      {/* 탭은 점수판 위 끝에 겹치지 않게 바로 위에 둔다(겹치면 점수판 안 내용이 위로 치우쳐 보인다). */}
+      <div role="tablist" aria-label="점수판 보기" className="mb-1.5 flex gap-1 pl-3">
         {tabs.map(({ id, label }) => (
           <button
             key={id}
@@ -43,7 +44,7 @@ export function ScoreEmotePanel({ children }: { children: ReactNode }) {
         role="tabpanel"
         id={`${baseId}-panel`}
         aria-labelledby={`${baseId}-${tab}-tab`}
-        className={`flex min-h-[4.75rem] items-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 ${tab === "score" ? "pb-2 pt-4" : "justify-center py-3"}`}
+        className="flex min-h-[4.75rem] items-center justify-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 py-2.5"
       >
         {tab === "score" ? children : <EmoteRow />}
       </div>
