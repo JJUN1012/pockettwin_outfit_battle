@@ -1,10 +1,16 @@
 import { lstatSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { planOutfitFiles, renderOutfitsModule } from "./outfit-files.mjs";
+import { planOutfitFiles, renderOutfitGallery, renderOutfitsModule } from "./outfit-files.mjs";
 
 const outfitDir = fileURLToPath(new URL("../public/outfits/", import.meta.url));
 const output = new URL("../data/outfits.generated.ts", import.meta.url);
+const galleryOutput = new URL("../docs/outfits.md", import.meta.url);
+
+function writeIfChanged(path, content) {
+  const previous = lstatSync(path, { throwIfNoEntry: false }) && readFileSync(path, "utf8");
+  if (previous !== content) writeFileSync(path, content);
+}
 
 try {
   const entries = readdirSync(outfitDir, { withFileTypes: true })
@@ -23,9 +29,8 @@ try {
     console.log(`renamed: ${from} -> ${to}`);
   }
 
-  const content = renderOutfitsModule(outfits);
-  const previous = lstatSync(output, { throwIfNoEntry: false }) && readFileSync(output, "utf8");
-  if (previous !== content) writeFileSync(output, content);
+  writeIfChanged(output, renderOutfitsModule(outfits));
+  writeIfChanged(galleryOutput, renderOutfitGallery(outfits));
 
   if (outfits.length < 8) console.warn("outfits: at least 8 images are required to start a game");
   console.log(`outfits: ${outfits.length} registered`);

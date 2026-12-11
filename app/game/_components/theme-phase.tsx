@@ -90,8 +90,9 @@ export function ThemePhase({ state, onStart }: { state: GameState; onStart: () =
           : undefined
       }
       onFrameAnimationEnd={handleFrameAnimationEnd}
-      // 올라간 커튼의 아랫단이 위쪽 장식 천(curtain)과 같은 자리·같은 모양으로 겹쳐 고정된다.
+      // 올라간 무대 커튼의 아랫단이 위쪽 장식 천이 된다. 머리줄 위 여백을 둔다.
       curtain
+      valance={false}
       top={<div className="flex justify-center"><RoundProgress round={round} tone="dark" /></div>}
       bottom={
         <div className="flex w-full items-center gap-3 px-2 py-1.5" role="timer" aria-label="잠시 후 코디 고르기로 넘어가요">

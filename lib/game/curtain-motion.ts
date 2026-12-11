@@ -23,16 +23,16 @@ export function clothKicksFor(mode: ClothMode, startAt: number, endAt: number): 
   if (mode === "drop") {
     return [
       // 떨어지기 시작하면 아랫자락이 살짝 뒤처진다.
-      { at: startAt + duration * 0.15, amp: 0.012, depth: 0 },
+      { at: startAt + duration * 0.15, amp: 0.006, depth: 0 },
       // 바닥에 닿으면 아랫자락이 계속 내려가려다 느슨해지며 크게 출렁인다.
-      { at: startAt + duration * DROP_LANDING_AT, amp: 0.045, depth: 0.35 },
+      { at: startAt + duration * DROP_LANDING_AT, amp: 0.0225, depth: 0.175 },
     ];
   }
   return [
     // 끌어올리는 속도가 붙을 때 아랫자락이 살짝 뒤처져 끌려간다(올라가기 시작하는 순간에 툭 흔들지 않는다).
-    { at: startAt + duration * 0.2, amp: -0.014, depth: -0.04 },
+    { at: startAt + duration * 0.2, amp: -0.007, depth: -0.02 },
     // 장식 천 자리에 걸리며 한 번 더 흔들린다.
-    { at: endAt, amp: 0.008, depth: 0 },
+    { at: endAt, amp: 0.004, depth: 0 },
   ];
 }
 
@@ -61,11 +61,11 @@ export function clothEnvelope(mode: ClothMode, now: number, startAt: number, end
   if (mode === "drop") {
     // 떨어지는 동안(바닥에 닿기 전까지)만 팽팽하고 잔물결이 인다.
     const envelope = progress < DROP_LANDING_AT ? Math.sin((Math.PI * progress) / DROP_LANDING_AT) ** 2 : 0;
-    return { flutter: envelope, depth: 1 - 0.14 * envelope };
+    return { flutter: envelope, depth: 1 - 0.07 * envelope };
   }
   // 올라갈 때는 천이 위로 당겨지며 조금만 팽팽해지고 잔물결도 약하다.
   const envelope = Math.sin(Math.PI * progress) ** 2;
-  return { flutter: 0.5 * envelope, depth: 1 - 0.1 * envelope };
+  return { flutter: 0.5 * envelope, depth: 1 - 0.05 * envelope };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { ROUND_COUNT } from "../../../lib/game/types";
 import type { Tone } from "./screen";
+import { ThemeTitleMarquee } from "./theme-title-marquee";
 
 /** 라운드 진행 표시: 채운 점 세 개, 현재 라운드는 긴 알약 */
 export function RoundProgress({ round, tone = "light", className = "" }: { round: number; tone?: Tone; className?: string }) {
@@ -51,7 +52,7 @@ export function ThemeHud({ round, title, tone = "light" }: { round: number; titl
       </span>
       <span className={`ui-chip h-9 min-w-0 flex-1 ${dark ? "ui-chip-dark" : ""}`}>
         <span className={`ui-label shrink-0 text-[0.58rem] ${dark ? "text-gold" : "text-rose"}`}>Theme</span>
-        <span className="truncate font-display text-[0.95rem]">{title}</span>
+        <ThemeTitleMarquee title={title} />
       </span>
     </div>
   );

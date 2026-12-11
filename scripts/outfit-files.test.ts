@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { planOutfitFiles } from "./outfit-files.mjs";
+import { planOutfitFiles, renderOutfitGallery } from "./outfit-files.mjs";
 
 it("sorts existing outfits by number and keeps their file names", () => {
   const result = planOutfitFiles([
@@ -78,4 +78,37 @@ it("continues numbering past 99 and assigns a new ID to a one-digit name", () =>
 
   expect(result.renames).toEqual([{ from: "outfit-9.jpg", to: "outfit-100.jpg" }]);
   expect(result.outfits.map(({ outfitId }) => outfitId)).toEqual(["outfit-99", "outfit-100"]);
+});
+
+it("renders outfits in order, with four images per row and no padding", () => {
+  const outfits = ["01", "02", "03", "04", "05"].map((number) => ({
+    outfitId: `outfit-${number}`,
+    imageRef: `outfits/outfit-${number}.png`,
+  }));
+  const gallery = renderOutfitGallery(outfits);
+  const rows = [...gallery.matchAll(/<tr>\n([\s\S]*?)\n<\/tr>/g)];
+  const labels = [...gallery.matchAll(/<sub>([^<]+)<\/sub>/g)].map(([, id]) => id);
+
+  expect(rows.map(([, row]) => row.match(/<td\b/g)?.length)).toEqual([4, 1]);
+  expect(labels).toEqual(outfits.map(({ outfitId }) => outfitId));
+  expect(gallery).toContain("코디 5장");
+  expect(gallery).toContain('href="../public/outfits/outfit-01.png"');
+  expect(gallery).toContain('src="../public/outfits/outfit-01.png" width="200" alt="outfit-01"');
+});
+
+it("renders an empty message without a table when there are no outfits", () => {
+  const gallery = renderOutfitGallery([]);
+
+  expect(gallery).toContain("코디 이미지가 없다.");
+  expect(gallery).not.toContain("<table>");
+});
+
+it("encodes file names for URLs and escapes the HTML attributes", () => {
+  const gallery = renderOutfitGallery([
+    { outfitId: "outfit-01", imageRef: 'outfits/spring & "summer" <look>.png' },
+  ]);
+  const path = "../public/outfits/spring%20&amp;%20%22summer%22%20%3Clook%3E.png";
+
+  expect(gallery).toContain(`href="${path}"`);
+  expect(gallery).toContain(`src="${path}"`);
 });

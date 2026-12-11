@@ -17,6 +17,7 @@ export function Screen({
   center = false,
   tone = "light",
   curtain = false,
+  valance = curtain,
   frameClassName = "",
   frameStyle,
   onFrameAnimationEnd,
@@ -30,8 +31,10 @@ export function Screen({
   /** 내용이 적은 화면은 세로 가운데에 놓는다. */
   center?: boolean;
   tone?: Tone;
-  /** 쇼 화면 맨 위에 벨벳 커튼 장식 천을 드리운다. */
+  /** 벨벳 커튼 장식 천을 위한 머리줄 위 여백을 둔다. */
   curtain?: boolean;
+  /** curtain을 쓸 때 고정 장식 천을 그린다. 무대 커튼의 아랫단이 남는 화면에서는 끈다. */
+  valance?: boolean;
   /** 화면 틀 전체에 주는 클래스·스타일(화면 전환 슬라이드 등). */
   frameClassName?: string;
   frameStyle?: CSSProperties;
@@ -41,7 +44,7 @@ export function Screen({
   const dark = tone === "dark";
   return (
     <div className={`relative flex min-h-dvh flex-1 flex-col ${dark ? "night-backdrop" : ""} ${frameClassName}`} style={frameStyle} onAnimationEnd={onFrameAnimationEnd}>
-      {curtain && <div className="velvet-valance z-40" aria-hidden />}
+      {curtain && valance && <div className="velvet-valance z-40" aria-hidden />}
       {top ? (
         <header
           className={`sticky top-0 z-30 px-4 pb-3 ${curtain ? "pt-[max(2.9rem,env(safe-area-inset-top))]" : "pt-[max(0.85rem,env(safe-area-inset-top))]"} ${dark ? "ui-hud-dark" : "ui-hud"}`}

@@ -89,8 +89,8 @@ float sway(vec2 p) {
     vec3 k = uKick[i];
     d += k.y * kickWave(k.x - p.y * 0.22) * (1.0 + 0.35 * sin(TAU * (p.x * 1.3 + p.y * 0.4) + float(i) * 1.7));
   }
-  d += 0.0045 * sin(uTime * 1.05 - p.y * 2.4 + p.x * 2.7) + 0.0025 * sin(uTime * 0.61 + p.x * 6.3 - p.y * 1.3);
-  d += uFlutter * 0.014 * sin(uTime * 8.0 - p.y * 11.0 + p.x * 5.0);
+  d += 0.00225 * sin(uTime * 1.05 - p.y * 2.4 + p.x * 2.7) + 0.00125 * sin(uTime * 0.61 + p.x * 6.3 - p.y * 1.3);
+  d += uFlutter * 0.007 * sin(uTime * 8.0 - p.y * 11.0 + p.x * 5.0);
   return uCalm * pow(p.y, 1.35) * d;
 }
 
@@ -111,7 +111,7 @@ float folds(vec2 q) {
   // 가운데를 기준으로 위(봉)에서 조금 더 촘촘하다: 주름이 수직으로 내려오며 아래로 살짝 퍼진다.
   float n = FOLDS * (1.08 - 0.08 * q.y);
   float meander = 0.2 * sin(q.y * 2.6 + q.x * 1.9 + 0.9) + 0.12 * sin(q.y * 5.3 - q.x * 3.1)
-    + uFlutter * 0.22 * smoothstep(0.15, 1.0, q.y) * sin(q.y * 7.0 - uTime * 7.0 + q.x * 3.0) + 0.05 * sin(uTime * 0.4 + q.x * 4.0);
+    + uFlutter * 0.11 * smoothstep(0.15, 1.0, q.y) * sin(q.y * 7.0 - uTime * 7.0 + q.x * 3.0) + 0.05 * sin(uTime * 0.4 + q.x * 4.0);
   float th = TAU * ((q.x - 0.5) * n + 0.5 * FOLDS) + 0.55 * sin(TAU * q.x * 2.3 + 1.7) + meander;
   // 둥글고 넓은 마루, 좁게 접힌 골(천이 겹쳐 꺾이는 자리). 골 바닥도 매끄럽게 둥글린다:
   // 골이 뾰족하면(기울기가 끝없이 커지면) 1픽셀 선이 생겨 천이 조금만 움직여도 지직거린다.

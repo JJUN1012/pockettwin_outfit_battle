@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from "./use-count-up";
 
 /**
  * 화면 전체를 덮는 벨벳 무대 커튼. 휴대폰 폭 안에 고정(fixed)으로 겹친다.
+ * 큰 뷰포트(lvh) 기준 높이라 모바일 주소창이 들어가고 나와도 커튼 크기가 바뀌지 않는다.
  * 주름 천과 아랫단 레이스는 WebGL 셰이더(./curtain-cloth)가 한 캔버스에 그린다: 위는 고정되고 아래로 갈수록 늦게
  * 흔들리는 천, 그 흔들림을 그대로 이어받아 붙어 움직이는 레이스.
  * WebGL을 쓸 수 없으면 CSS로 그린 주름 천(.stage-curtain-fold)과 아랫단(.stage-curtain-hem)을 그대로 보여 준다.
@@ -143,21 +144,19 @@ export function StageCurtain({
     // ---- 벨벳 천 ----
     // 동작 줄이기에서 올라가는 커튼은 처음부터 장식 천 자리에 있으므로 천을 그릴 필요가 없다.
     let cloth: CurtainCloth | null = null;
-    let observer: ResizeObserver | null = null;
     const canvas = document.createElement("canvas");
     canvas.className = "stage-curtain-canvas";
     const stopCloth = () => {
-      observer?.disconnect();
-      observer = null;
       cloth?.destroy();
       cloth = null;
       canvas.remove();
       delete clothBox.dataset.gl;
     };
     // 캔버스는 주름 천(양옆 여유 포함) 폭에, 천 + 레이스 + 그림자 여유 높이다.
+    let clothWidth = folds.clientWidth;
+    let clothHeight = folds.clientHeight;
     const fit = () => {
-      const clothHeight = folds.clientHeight;
-      cloth?.resize(folds.clientWidth, clothHeight + (HEM_REM + LACE_SHADOW_REM) * remPx, clothHeight, remPx);
+      cloth?.resize(clothWidth, clothHeight + (HEM_REM + LACE_SHADOW_REM) * remPx, clothHeight, remPx);
     };
     const clothAnimated = !reducedMotion;
     let kicksAdded = false;
@@ -178,12 +177,19 @@ export function StageCurtain({
       }
       fit();
       cloth.draw(now, !clothAnimated);
-      observer = new ResizeObserver(() => {
-        fit();
-        cloth?.draw(performance.now(), !clothAnimated);
-      });
-      observer.observe(folds);
     }
+    const observer = new ResizeObserver(() => {
+      const width = folds.clientWidth;
+      const height = folds.clientHeight;
+      if (width === clothWidth && height === clothHeight) return;
+      clothWidth = width;
+      clothHeight = height;
+      // 캔버스를 떼어 낸 뒤에도 화면 높이가 바뀌면 CSS 아랫단을 장식 천 자리에 맞춘다.
+      if (arrived && mode === "rise-to-valance") place(1);
+      fit();
+      cloth?.draw(performance.now(), !clothAnimated);
+    });
+    observer.observe(folds);
 
     // ---- 한 프레임 루프 ----
     let frame = 0;
@@ -201,6 +207,7 @@ export function StageCurtain({
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(doneTimer);
+      observer.disconnect();
       stopCloth();
       if (kicksAdded) cancelClothKicks(mode, startAt, endAt);
       // 화면이 숨겨졌다 돌아오면(개발 모드 다시 마운트 등) 커튼이 처음부터 다시 움직인다.
@@ -230,7 +237,7 @@ export function StageCurtain({
                 style={{
                   "--fold-width": width,
                   "--fold-light": `${94 + (index * 7) % 15}%`,
-                  "--fold-sway": `${(index % 2 === 0 ? 1 : -1) * (1 + (index % 5) * 0.4)}deg`,
+                  "--fold-sway": `${(index % 2 === 0 ? 0.5 : -0.5) * (1 + (index % 5) * 0.4)}deg`,
                   "--fold-offset": `${(index * 17) % 90}ms`,
                   "--fold-breath": `${4.6 + (index % 6) * 0.4}s`,
                   "--fold-phase": `-${index * 0.43}s`,

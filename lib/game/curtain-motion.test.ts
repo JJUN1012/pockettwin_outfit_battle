@@ -34,6 +34,14 @@ describe("curtain cloth motion", () => {
     expect(Math.abs(kicks[0].amp)).toBeLessThan(Math.abs(clothKicksFor("drop", 0, 1000)[1].amp));
   });
 
+  it.each([
+    { mode: "drop", original: [{ amp: 0.012, depth: 0 }, { amp: 0.045, depth: 0.35 }] },
+    { mode: "rise-to-valance", original: [{ amp: -0.014, depth: -0.04 }, { amp: 0.008, depth: 0 }] },
+  ] as const)("halves the original kick amplitude and depth for $mode", ({ mode, original }) => {
+    const strengths = clothKicksFor(mode, 0, 1000).map(({ amp, depth }) => ({ amp, depth }));
+    expect(strengths).toEqual(original.map(({ amp, depth }) => ({ amp: amp / 2, depth: depth / 2 })));
+  });
+
   it("eases the ripple in and out with no sudden start", () => {
     expect(clothEnvelope("rise-to-valance", 10, 0, 1150).flutter).toBeLessThan(0.01);
     expect(clothEnvelope("rise-to-valance", 1140, 0, 1150).flutter).toBeLessThan(0.01);
@@ -60,12 +68,14 @@ describe("curtain cloth motion", () => {
   it("flattens and ripples the folds only while moving", () => {
     expect(clothEnvelope("closed", 500, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
     expect(clothEnvelope("drop", -10, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
-    const falling = clothEnvelope("drop", 360, 0, 1000);
-    expect(falling.flutter).toBeGreaterThan(0.9);
-    expect(falling.depth).toBeLessThan(1);
+    const falling = clothEnvelope("drop", 1000 * DROP_LANDING_AT / 2, 0, 1000);
+    expect(falling.flutter).toBeCloseTo(1);
+    expect(falling.depth).toBeCloseTo(0.93);
     // After landing the drop's ripple stops (the landing kick takes over).
     expect(clothEnvelope("drop", 900, 0, 1000)).toEqual({ flutter: 0, depth: 1 });
-    expect(clothEnvelope("rise-to-valance", 575, 0, 1150).flutter).toBeCloseTo(0.5);
+    const rising = clothEnvelope("rise-to-valance", 575, 0, 1150);
+    expect(rising.flutter).toBeCloseTo(0.5);
+    expect(rising.depth).toBeCloseTo(0.95);
   });
 
   it("stops drawing a risen curtain once the cloth settles", () => {
