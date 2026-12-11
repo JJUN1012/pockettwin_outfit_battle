@@ -33,7 +33,7 @@ API 키 없이 개발하려면 `JUDGE_PROVIDER=mock`으로 둔다. `battle-contr
 | `npm run judge:smoke -- --single` | 코디 1장을 실제 모델로 1회 심사 (요금 발생) |
 | `npm run judge:smoke -- --rounds 4` | 코디 2장 × N회 반복 심사, 토큰·안정성 요약 (요금 발생) |
 
-코디를 추가하려면 `public/outfits/`에 PNG 또는 JPEG를 넣고 `npm run dev`(또는 `npm run outfits`)를 실행한다. 형식에 맞지 않는 파일 이름은 `outfit-NN` 형식으로 바뀌고 이미지가 자동 등록된다. 이미지와 생성된 `data/outfits.generated.ts`를 함께 커밋한다.
+코디를 추가하려면 `public/outfits/`에 PNG 또는 JPEG를 넣고 `npm run dev`(또는 `npm run outfits`)를 실행한다. 형식에 맞지 않는 파일 이름은 `outfit-NN` 형식으로 바뀌고 이미지가 자동 등록된다. `npm run outfits`는 등록 후 긴 변이 1024px를 넘는 이미지를 줄이고, PNG는 투명도를 유지하는 팔레트 PNG로, 크기를 줄인 JPEG는 품질 85로 저장한다. 변환 결과의 용량이 더 크면 원본을 유지한다. 이미지와 생성된 `data/outfits.generated.ts`를 함께 커밋한다.
 
 ## 구조
 
@@ -65,7 +65,7 @@ battle-contract.json       화면 요청, 모델 입출력, 화면 응답(성공
 scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 ```
 
-## 진행 상황 (2026-12-05 기준)
+## 진행 상황
 
 | 영역 | 상태 |
 |---|---|
@@ -73,9 +73,9 @@ scripts/judge-smoke.ts     실제 모델 반복 호출 측정
 | 배틀 심사 API (`POST /api/judge`) | 완료. 실패 처리 4가지, 평균 보정 로그 |
 | mock 제공자 | 완료 |
 | 실제 모델 측정 | OpenAI `gpt-6-luna` medium으로 통과. [테스트 결과](docs/llm-judge-test-result.md) |
-| 테스트 | Vitest 412개, tsc, lint 통과. 등록한 코디 이미지 전체를 8장씩 묶어 mock 배틀 확인 |
+| 테스트 | Vitest 697개, tsc, lint 통과. 등록한 코디 이미지 전체를 8장씩 묶어 mock 배틀 확인 |
 | 화면 | `/`, `/game` 구현 완료. mock으로 브라우저에서 1라운드 전체(매칭 → 주제 → 고르기 → 심사 → 8명 연출 → 현재 순위)와 연출 중 새로고침 확인. 2·3라운드와 시상대 전환은 단위 테스트로만 확인 |
-| 코디 등록 | 폴더 이미지 자동 등록, 현재 62개 |
+| 코디 등록 | 폴더 이미지 자동 등록·최적화, 현재 82개 |
 | `npm run build` | 통과 (2026-12-05) |
 
 ## 다음 할 일
