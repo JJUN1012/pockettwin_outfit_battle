@@ -350,12 +350,13 @@ img {
 
 /* ───────── 무대 커튼 (화면 전환) ─────────
    stage-curtain.tsx. 주름진 벨벳 천 + 아랫단(장식 천과 같은 물결 모양).
-   천은 화면 높이만큼, 아랫단은 그 아래에 붙인다. 닫혔을 때는 주름 천이 화면 전체를 가리고
+   천은 큰 뷰포트 높이만큼, 아랫단은 그 아래에 붙인다. 닫혔을 때는 주름 천이 화면 전체를 가리고
    아랫단(물결·금색 술)은 화면 아래 밖에 숨어 있다가, 올라갈 때 화면 안으로 따라 올라온다. */
 .stage-curtain {
   position: absolute;
   inset: 0 0 auto 0;
   height: calc(100% + 2.1rem);
+  height: calc(100lvh + 2.1rem);
 }
 .stage-curtain:has([data-motion="drop"], [data-motion="rise-to-valance"]) {
   will-change: transform;
@@ -457,34 +458,34 @@ img {
 }
 @keyframes curtain-fold-drop {
   0%, 100% { transform: none; }
-  29% { transform: skewX(var(--fold-sway)) scaleX(1.08); }
-  57% { transform: skewX(calc(var(--fold-sway) * -0.62)) scaleX(1.035); }
-  76% { transform: skewX(calc(var(--fold-sway) * 0.3)) scaleX(1.018); }
+  29% { transform: skewX(var(--fold-sway)) scaleX(1.04); }
+  57% { transform: skewX(calc(var(--fold-sway) * -0.62)) scaleX(1.0175); }
+  76% { transform: skewX(calc(var(--fold-sway) * 0.3)) scaleX(1.009); }
   90% { transform: skewX(calc(var(--fold-sway) * -0.1)); }
 }
 @keyframes curtain-fold-rise {
   0%, 100% { transform: none; }
-  46% { transform: skewX(calc(var(--fold-sway) * -0.8)) scaleX(1.06); }
-  80% { transform: skewX(calc(var(--fold-sway) * 0.46)) scaleX(1.025); }
+  46% { transform: skewX(calc(var(--fold-sway) * -0.8)) scaleX(1.03); }
+  80% { transform: skewX(calc(var(--fold-sway) * 0.46)) scaleX(1.0125); }
   93% { transform: skewX(calc(var(--fold-sway) * -0.13)); }
 }
 @keyframes curtain-fold-breathe {
-  0%, 100% { transform: skewX(calc(var(--fold-sway) * -0.09)) scaleX(1.005); }
-  50% { transform: skewX(calc(var(--fold-sway) * 0.09)) scaleX(1.025); }
+  0%, 100% { transform: skewX(calc(var(--fold-sway) * -0.09)) scaleX(1.0025); }
+  50% { transform: skewX(calc(var(--fold-sway) * 0.09)) scaleX(1.0125); }
 }
 /* 아랫단은 위 가장자리(주름 천과 맞닿는 선)를 고정한 채 흔들린다: 위에서부터 늘었다 줄고(scaleY) 옆으로만 기운다(skewX).
    위아래로 기울이면(skewY) 한쪽 끝이 주름 천에서 떨어져 틈이 보인다. */
 @keyframes curtain-hem-sway {
   0%, 100% { transform: none; }
-  30% { transform: skewX(-2.4deg) scaleY(0.91); }
-  58% { transform: skewX(1.5deg) scaleY(1.06); }
-  82% { transform: skewX(-0.7deg) scaleY(0.98); }
+  30% { transform: skewX(-1.2deg) scaleY(0.955); }
+  58% { transform: skewX(0.75deg) scaleY(1.03); }
+  82% { transform: skewX(-0.35deg) scaleY(0.99); }
 }
 /* 올라갈 때 아랫단: 처음엔 가만히 있다가 속도가 붙으면 살짝 뒤처져 기울고, 걸릴 때 제자리로 돌아온다. */
 @keyframes curtain-hem-lift {
   0%, 20% { transform: none; }
-  55% { transform: skewX(-1.1deg) scaleY(0.97); }
-  85% { transform: skewX(0.4deg); }
+  55% { transform: skewX(-0.55deg) scaleY(0.985); }
+  85% { transform: skewX(0.2deg); }
   100% { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
