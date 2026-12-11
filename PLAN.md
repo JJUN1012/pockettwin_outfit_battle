@@ -1,40 +1,39 @@
-# PLAN: 위쪽 장식 커튼(액자 안·밖)을 전체적으로 톤다운
+# PLAN: 깨진 병합으로 문법 오류가 난 `runway-scene.tsx` 바로잡기
 
 ## 배경
 
-사용자 피드백: "액자 내부와 외부의 위쪽 커튼들도 전체적으로 톤다운해 줘."
+병합 커밋 `19d2b6c`("Merge branch 'main' into visual_music_improvement")에서 `app/game/_components/runway-scene.tsx` 충돌을 잘못 풀었다. 두 쪽 블록(문틀 path, 런웨이·원형 단, 모델 `<g>` 등)이 함께 남아 JSX가 깨졌고, `origin/main`(`0e32a59`)에서 `/`와 `/game`이 HTTP 500을 낸다.
 
-위쪽 물결 장식 천이 두 군데 있다. 둘 다 밝은 진홍(#a32540 계열)과 진한 금색 줄이라, 어둡게 가라앉은 무대·스웨이드 커튼보다 튄다.
+```
+runway-scene.tsx(212,9): error TS2657: JSX expressions must have one parent element.
+runway-scene.tsx(226,9): error TS1005: ')' expected.
+```
 
-- **액자 밖(화면 맨 위)**: 걷어 올린 무대 커튼의 아랫단 레이스.
-  - WebGL: `app/game/_components/curtain-cloth.ts`의 `lace()` — `dark = vec3(0.435, 0.071, 0.161)`(#6f1229), `velvet = vec3(0.639, 0.145, 0.251)`(#a32540), 금색 줄 `lineA = 0.8 * …`.
-  - CSS 대체(웹GL이 없을 때): `app/globals.css`의 `.stage-curtain-hem`(#6f1229 → #a32540, `::after` 금색 줄 opacity 0.8).
-  - 정적 장식 천: `app/globals.css`의 `.velvet-valance`(같은 색, `::after` opacity 0.8). 위 둘과 모양·색이 같아야 한다(주석에 그렇게 적혀 있다).
-- **액자 안(쇼 화면 위)**: `app/game/_components/show-drapes.tsx`의 `ShowValance` 그라디언트(#5e0f22 → #9b2340 → #6a1328)와 `Valance`의 금색 줄 두 개(`strokeOpacity 0.85`, 점선 `0.5`).
+이 파일 외에는 충돌 흔적이 없다(`git grep` 충돌 표시 없음, `tsc --noEmit` 오류는 이 파일뿐).
+
+## 두 부모가 바꾼 것 (병합 기준 `819f405`)
+
+- **main 쪽 (`19d2b6c^2`)** — 구조 변경. 이 구조를 그대로 유지한다.
+  - `import { useEffect, useState, type ReactNode } from "react";`
+  - props에 `behindModel?: ReactNode`(주석 포함) 추가. `participant-reveal.tsx`가 `behindModel={<EmoteBalloons />}`로 쓴다.
+  - 반환값이 `<>…</>` 안의 세 층이다:
+    1. 뒤 배경 `<svg role="img" aria-label=…>`: defs, 커튼·바닥, 문, 문틀 path, 런웨이·원형 단, 전구, 조명 빔과 빛 웅덩이.
+    2. `{behindModel}`
+    3. 앞 `<svg … className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>`: 모델(`showModel &&`)과 관객석·카메라 두 대.
+- **visual_music_improvement 쪽 (`19d2b6c^1`)** — 시각 수치만 변경. 위 구조 안 같은 자리에 모두 반영한다.
+  - `Camera` 안 사각형·원 6개의 색·선(어둡게 낮춘 값).
+  - defs: `beam` 그라디언트를 `beamOuter`와 `beamCore` 두 개로 바꾸고 `filter id="beamSoft"`(feGaussianBlur stdDeviation 7) 추가. `pool` 첫 stop opacity 0.34.
+  - 원형 단 아래 테두리 path `strokeOpacity="0.22" strokeWidth="0.8"`, 원형 단 윗면 ellipse `strokeOpacity="0.32" strokeWidth="0.9"`.
+  - 조명: 빔 path 하나를 `beamOuter`(바깥, 원래 좌표)와 `beamCore`(가운데, `M190 0 L210 0 L${cx + rx * 0.62} ${cy} L${cx - rx * 0.62} ${cy} Z`) 두 path로 바꾸고 둘 다 `filter="url(#beamSoft)"`와 `mixBlendMode: "screen"`. 빛 웅덩이 ellipse에도 `filter="url(#beamSoft)"`.
 
 ## 구현
 
-모양·크기·위치·움직임은 그대로 두고 색만 바꾼다. 진홍을 약 75% 밝기로 낮추고 채도를 조금 줄여, 아래 스웨이드 커튼 톤(#4f1526~#6a1c31)에 가깝게 한다. 금색 줄은 옅게 한다.
-
-### 액자 밖 레이스 (세 곳 모두 같은 값)
-| | 지금 | 바꿀 값 |
-|---|---|---|
-| 띠 위쪽(dark) | #6f1229 / vec3(0.435, 0.071, 0.161) | **#521222** / vec3(0.322, 0.071, 0.133) |
-| 벨벳(velvet) | #a32540 / vec3(0.639, 0.145, 0.251) | **#7a1f33** / vec3(0.478, 0.122, 0.200) |
-| 금색 줄 불투명도 | 0.8 | **0.5** |
-
-- `curtain-cloth.ts`: `dark`, `velvet` 값, `lineA`의 `0.8` → `0.5`, 그리고 `lace()` 위 주석의 색 표기(#6f1229→#a32540)를 새 값으로.
-- `globals.css`: `.stage-curtain-hem`과 `.velvet-valance`의 `#6f1229`, `#a32540`(각 두 번씩)을 새 값으로, 두 `::after`의 `opacity: 0.8` → `0.5`.
-- 다른 곳에서 이 레이스 색(#a32540, #6f1229)을 같은 장식 천으로 쓰고 있으면(grep) 같이 바꾼다. 장식 천이 아닌 곳(버튼 등)은 그대로 둔다.
-
-### 액자 안 장식 천 (`show-drapes.tsx`)
-- `ShowValance` 그라디언트: #5e0f22 → **#47111d**, #9b2340 → **#741d32**, #6a1328 → **#511423**.
-- `Valance` 금색 줄: 실선 `strokeOpacity 0.85` → **0.5**, 점선 `0.5` → **0.3**.
+1. `git show 19d2b6c^2:app/game/_components/runway-scene.tsx`(main 쪽)를 기준으로 삼고, `git diff 819f405 19d2b6c^1 -- app/game/_components/runway-scene.tsx`의 변경(위 목록)을 같은 요소에 그대로 적용해 파일을 다시 만든다. 빔·웅덩이·defs는 1층(뒤 배경) svg 안에 있다.
+2. 결과 파일에는 각 블록이 정확히 한 번씩만 있어야 한다: 문틀 path 1개, `{/* 런웨이와 원형 단 */}` 1개, `runway-model` 모델 `<g>` 1개, `{behindModel}` 1개, `<AudienceRow />` 1개, `<Camera` 2개.
+3. 이 파일 말고는 고치지 않는다. 동작·문구·타이밍은 바꾸지 않는다.
 
 ## 확인
-- `npm test`, `npm run lint`, `npx tsc --noEmit` 통과. 색 값을 검사하는 테스트가 있으면 새 값에 맞춘다.
-- `.next` 아래에 확인용 임시 폴더를 만들면 끝나기 전에 지운다.
-- 커밋하지 않는다.
 
-## 문서
-`docs/decisions.md`에서 벨벳 커튼·장식 천(스웨이드) 항목을 찾아 그 끝에 붙인다: "2026-12-11에 위쪽 장식 천(쇼 화면 안의 물결 천과 걷어 올린 커튼 아랫단)을 약 75% 밝기로 톤다운하고 금색 줄을 옅게 했다."
+- `npx tsc --noEmit -p .` 오류 없음.
+- `npm test` 통과.
+- `npm run lint`에서 이 파일에 새 오류가 없다.
