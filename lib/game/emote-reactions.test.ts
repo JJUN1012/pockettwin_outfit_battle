@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { EMOTES, findEmote, type EmoteId } from "../../data/emotes";
+import { EMOTES, findEmote } from "../../data/emotes";
 import { createGame } from "./create";
 import {
-  balloonPlacement,
-  claimEmoteFloat,
+  clearEmoteBubble,
+  EMOTE_BUBBLE_MS,
   moodForScore,
   planScoreReactions,
   planSubjectOutro,
+  setEmoteBubble,
   type BotEmote,
-  type FloatedEmotes,
+  type EmoteBubble,
+  type EmoteBubbles,
 } from "./emote-reactions";
 
 /** Deterministic pseudo-random sequence for reproducible plans. */
@@ -45,28 +47,38 @@ describe("emotes", () => {
   });
 });
 
-describe("claimEmoteFloat", () => {
-  it("floats each emote kind once per subject, for whoever sent it first", () => {
-    let floated: FloatedEmotes = new Map();
-    const first = claimEmoteFloat(floated, "clap", "p3");
-    expect(first).not.toBeNull();
-    floated = first!;
-    expect(floated.get("clap")).toBe("p3");
+describe("emote bubbles", () => {
+  const clap: EmoteBubble = { emoteId: "clap", sentAt: 100, seq: 1 };
+  const otherClap: EmoteBubble = { emoteId: "clap", sentAt: 150, seq: 2 };
 
-    // Someone else, or the same sender, sending the same emote again does not float it.
-    expect(claimEmoteFloat(floated, "clap", "p1")).toBeNull();
-    expect(claimEmoteFloat(floated, "clap", "p3")).toBeNull();
-
-    // A different emote still floats.
-    const second = claimEmoteFloat(floated, "fire", "p1");
-    expect(second?.get("fire")).toBe("p1");
-    expect(second?.get("clap")).toBe("p3");
+  it("replaces the sender's bubble and preserves other senders and the original map", () => {
+    const original: EmoteBubbles = new Map([["p1", clap], ["p2", otherClap]]);
+    const fire: EmoteBubble = { emoteId: "fire", sentAt: 200, seq: 3 };
+    const next = setEmoteBubble(original, "p1", fire);
+    expect(next.size).toBe(2);
+    expect(next.get("p1")).toBe(fire);
+    expect(next.get("p2")).toBe(otherClap);
+    expect(original.get("p1")).toBe(clap);
   });
 
-  it("does not change the list it was given", () => {
-    const floated: FloatedEmotes = new Map();
-    claimEmoteFloat(floated, "love", "p2");
-    expect(floated.size).toBe(0);
+  it("replaces a bubble when the sender repeats the same emote", () => {
+    const repeated = { ...clap, sentAt: 200, seq: 3 };
+    const next = setEmoteBubble(new Map([["p1", clap]]), "p1", repeated);
+    expect(next.get("p1")).toBe(repeated);
+  });
+
+  it("only clears the sender's matching sequence", () => {
+    const repeated = { ...clap, sentAt: 200, seq: 3 };
+    const current: EmoteBubbles = new Map([["p1", repeated], ["p2", otherClap]]);
+    expect(clearEmoteBubble(current, "p1", clap.seq)).toBe(current);
+    const cleared = clearEmoteBubble(current, "p1", repeated.seq);
+    expect(cleared.has("p1")).toBe(false);
+    expect(cleared.get("p2")).toBe(otherClap);
+    expect(current.get("p1")).toBe(repeated);
+  });
+
+  it("shows a bubble for four seconds", () => {
+    expect(EMOTE_BUBBLE_MS).toBe(4000);
   });
 });
 
@@ -77,16 +89,6 @@ describe("helpers", () => {
     expect(moodForScore(79)).toBe("good");
     expect(moodForScore(50)).toBe("good");
     expect(moodForScore(49)).toBe("meh");
-  });
-
-  it("places balloons inside the stage", () => {
-    for (let seed = 1; seed < 40; seed++) {
-      const placement = balloonPlacement(lcg(seed));
-      expect(placement.x).toBeGreaterThanOrEqual(12);
-      expect(placement.x).toBeLessThanOrEqual(88);
-      expect(placement.durationMs).toBeGreaterThanOrEqual(3600);
-      expect(placement.durationMs).toBeLessThanOrEqual(4500);
-    }
   });
 });
 
@@ -124,23 +126,5 @@ describe("bot plans", () => {
       if (actions.some(({ emoteId }) => emoteId === "clap")) claps++;
     }
     expect(claps).toBeGreaterThan(30);
-  });
-
-  it("leaves most emotes free for the player during one subject", () => {
-    // One subject: five paddles and the outro. Count the emote kinds bots would float.
-    let total = 0;
-    const runs = 300;
-    for (let seed = 1; seed <= runs; seed++) {
-      const random = lcg(seed);
-      let floated: FloatedEmotes = new Map();
-      const actions = [
-        ...[92, 75, 60, 88, 35].flatMap((score) => planScoreReactions(participants, bot.participantId, score, random)),
-        ...planSubjectOutro(participants, bot.participantId, 350, random),
-      ];
-      for (const { emoteId, senderId } of actions) floated = claimEmoteFloat(floated, emoteId as EmoteId, senderId) ?? floated;
-      expect(floated.size).toBeLessThanOrEqual(7);
-      total += floated.size;
-    }
-    expect(total / runs).toBeLessThan(4);
   });
 });

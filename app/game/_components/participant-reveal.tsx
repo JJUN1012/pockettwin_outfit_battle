@@ -10,7 +10,6 @@ import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges
 import { RAISE_SCORE_VISIBLE_MS } from "../../../lib/judge-rig/data";
 import { playSfx } from "../../../lib/sound/engine";
 import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
-import { EmoteBalloons } from "./emote-reactions/emote-balloons";
 import { ScoreEmotePanel } from "./emote-reactions/score-emote-panel";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
@@ -214,7 +213,7 @@ export function ParticipantReveal({
           onTransitionEnd={handleTransitionEnd}
         >
           <div className="relative" aria-hidden={!runwayVisible}>
-            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} behindModel={<EmoteBalloons />} />
+            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
             <ShowValance />
             <div className="pointer-events-none absolute inset-0">
               <RunwayForeground lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
@@ -230,7 +229,6 @@ export function ParticipantReveal({
               napPhase={juryNapPhase}
               audiencePhase={audiencePhase}
               holdRigs={holdJuryRigs}
-              behindJudges={<EmoteBalloons />}
             />
             <ShowValance phase={juryCurtainPhase} />
             <RoundScoreBadge value={roundDisplay} />

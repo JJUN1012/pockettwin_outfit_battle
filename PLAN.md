@@ -1,39 +1,37 @@
-# PLAN: 깨진 병합으로 문법 오류가 난 `runway-scene.tsx` 바로잡기
+# PLAN: 이모티콘 말풍선을 어둡게, 페이지 글씨 드래그(선택) 막기
 
-## 배경
+## 요구 (사용자, 2026-12-11)
 
-병합 커밋 `19d2b6c`("Merge branch 'main' into visual_music_improvement")에서 `app/game/_components/runway-scene.tsx` 충돌을 잘못 풀었다. 두 쪽 블록(문틀 path, 런웨이·원형 단, 모델 `<g>` 등)이 함께 남아 JSX가 깨졌고, `origin/main`(`0e32a59`)에서 `/`와 `/game`이 HTTP 500을 낸다.
+1. 상단 프로필 말풍선(`emote-bubble.tsx`)이 크림색이라 어두운 심사 화면에서 튄다. **어두운 말풍선**으로 바꿔 배경과 어울리게 톤다운한다. 자리(아바타 아래, 꼬리는 위로 아바타를 가리킴), 크기, 정렬(start/center/end), 4초 애니메이션 타이밍은 그대로 둔다.
+2. 모든 페이지에서 글씨가 마우스 드래그·길게 누르기로 **선택(드래그)되지 않게** 한다.
 
-```
-runway-scene.tsx(212,9): error TS2657: JSX expressions must have one parent element.
-runway-scene.tsx(226,9): error TS1005: ')' expected.
-```
+## 바꾸지 않는 것
 
-이 파일 외에는 충돌 흔적이 없다(`git grep` 충돌 표시 없음, `tsc --noEmit` 오류는 이 파일뿐).
-
-## 두 부모가 바꾼 것 (병합 기준 `819f405`)
-
-- **main 쪽 (`19d2b6c^2`)** — 구조 변경. 이 구조를 그대로 유지한다.
-  - `import { useEffect, useState, type ReactNode } from "react";`
-  - props에 `behindModel?: ReactNode`(주석 포함) 추가. `participant-reveal.tsx`가 `behindModel={<EmoteBalloons />}`로 쓴다.
-  - 반환값이 `<>…</>` 안의 세 층이다:
-    1. 뒤 배경 `<svg role="img" aria-label=…>`: defs, 커튼·바닥, 문, 문틀 path, 런웨이·원형 단, 전구, 조명 빔과 빛 웅덩이.
-    2. `{behindModel}`
-    3. 앞 `<svg … className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>`: 모델(`showModel &&`)과 관객석·카메라 두 대.
-- **visual_music_improvement 쪽 (`19d2b6c^1`)** — 시각 수치만 변경. 위 구조 안 같은 자리에 모두 반영한다.
-  - `Camera` 안 사각형·원 6개의 색·선(어둡게 낮춘 값).
-  - defs: `beam` 그라디언트를 `beamOuter`와 `beamCore` 두 개로 바꾸고 `filter id="beamSoft"`(feGaussianBlur stdDeviation 7) 추가. `pool` 첫 stop opacity 0.34.
-  - 원형 단 아래 테두리 path `strokeOpacity="0.22" strokeWidth="0.8"`, 원형 단 윗면 ellipse `strokeOpacity="0.32" strokeWidth="0.9"`.
-  - 조명: 빔 path 하나를 `beamOuter`(바깥, 원래 좌표)와 `beamCore`(가운데, `M190 0 L210 0 L${cx + rx * 0.62} ${cy} L${cx - rx * 0.62} ${cy} Z`) 두 path로 바꾸고 둘 다 `filter="url(#beamSoft)"`와 `mixBlendMode: "screen"`. 빛 웅덩이 ellipse에도 `filter="url(#beamSoft)"`.
+- 말풍선 로직(`emote-provider.tsx`, `lib/game/emote-reactions.ts`), 서버, 게임 상태.
+- 새 npm 패키지 없음.
 
 ## 구현
 
-1. `git show 19d2b6c^2:app/game/_components/runway-scene.tsx`(main 쪽)를 기준으로 삼고, `git diff 819f405 19d2b6c^1 -- app/game/_components/runway-scene.tsx`의 변경(위 목록)을 같은 요소에 그대로 적용해 파일을 다시 만든다. 빔·웅덩이·defs는 1층(뒤 배경) svg 안에 있다.
-2. 결과 파일에는 각 블록이 정확히 한 번씩만 있어야 한다: 문틀 path 1개, `{/* 런웨이와 원형 단 */}` 1개, `runway-model` 모델 `<g>` 1개, `{behindModel}` 1개, `<AudienceRow />` 1개, `<Camera` 2개.
-3. 이 파일 말고는 고치지 않는다. 동작·문구·타이밍은 바꾸지 않는다.
+### 1. 어두운 말풍선 (`app/game/_components/emote-reactions/emote-reactions.css`)
+
+`.emote-bubble`과 `.emote-bubble-tail`만 바꾼다.
+
+- 바탕: 밤 무대 톤의 어두운 보라 반투명. 예: `background: rgba(33, 28, 59, 0.88)`(= `--color-night-2` #211c3b 기반).
+- 테두리: 은은한 밝은 선 `border: 1px solid rgba(251, 247, 241, 0.22)`(크림 22%). 너무 하얗게 튀지 않게.
+- 그림자: `box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.5)`. 필요하면 `backdrop-filter: blur(4px)` (`-webkit-` 접두 포함).
+- 테두리가 1px 생겼으므로 `box-sizing`이 말풍선 크기를 바꾸지 않게 기존 폭 계산(`width: calc(100% + var(--bubble-extra-width))`)이 그대로 맞는지 확인한다(Tailwind preflight는 border-box).
+- 꼬리: 지금은 border 삼각형(크림색)이다. 어두운 바탕 + 테두리와 이어져 보이도록 **45도 회전한 작은 정사각형**으로 바꾼다.
+  - 크기 약 0.5rem, 바탕은 말풍선과 같은 색, 테두리는 위·왼쪽 두 변만 같은 1px 선(`border-top`, `border-left`), 나머지 두 변 없음.
+  - `position: absolute; top: 0; left: var(--bubble-tail-x); translate: -50% -50%; rotate: 45deg;` 처럼 말풍선 위 가장자리에 걸쳐 반쯤 나오게 둔다. 말풍선 안쪽 반은 말풍선 바탕에 가려지거나 같은 색이라 경계가 보이지 않아야 한다. 이모티콘 글자가 꼬리 위로 그려지도록(꼬리가 글자를 가리지 않게) 쌓임 순서를 맞춘다(예: 꼬리 `z-index: -1`이 말풍선 바탕 뒤로 숨으면 안 되므로, 이모티콘 글자를 `position: relative`인 span으로 감싸거나 꼬리를 먼저 그리고 글자에 `position: relative`를 준다. `emote-bubble.tsx`에서 글자를 `<span className="emote-bubble-char">`로 감싸도 된다).
+  - start/end 정렬일 때도 꼬리가 아바타 가운데를 가리키는 기존 `--bubble-tail-x` 규칙을 그대로 쓴다.
+- 이모티콘 글자는 지금 크기(1.1rem) 그대로.
+
+### 2. 글씨 드래그 막기 (`app/globals.css`)
+
+- `body`에 `-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;`을 추가하고 이유를 한 줄 주석으로 적는다(게임 화면이라 글씨가 드래그·길게 누르기로 선택되지 않게).
+- 입력이 가능한 요소는 선택을 다시 허용한다: `input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }`.
+- 이미지가 끌려 나가 고스트 이미지가 생기지 않게 `img { -webkit-user-drag: none; }`도 추가한다(`user-drag`는 표준 속성이 아니므로 `-webkit-` 만).
 
 ## 확인
 
-- `npx tsc --noEmit -p .` 오류 없음.
-- `npm test` 통과.
-- `npm run lint`에서 이 파일에 새 오류가 없다.
+- `npx tsc --noEmit`, `npm run lint`, `npm test` 통과.
