@@ -97,6 +97,8 @@
   flex-direction: column;
   align-items: center;
   transform: translateX(-50%) scale(var(--scale, 1));
+  /* 심사 장면 위에서 튀지 않게 반쯤 투명하게(떠오르기 애니메이션의 opacity와 곱해진다). */
+  opacity: 0.5;
 }
 .emote-balloon-sway {
   animation-name: emote-balloon-sway;
@@ -107,7 +109,7 @@
 .emote-balloon-char {
   font-size: 2.1rem;
   line-height: 1;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
 }
 /* 풍선 끈: 아래로 늘어진 가는 실 */
 .emote-balloon-string {
