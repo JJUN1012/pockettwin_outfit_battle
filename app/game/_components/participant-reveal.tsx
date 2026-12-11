@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type TransitionEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type TransitionEvent } from "react";
 import type { Outfit } from "../../../data/outfits";
 import { AUDIENCE_PERIOD, SUEDE_NAP_TILE, seamPhase, valanceSeamPhase } from "../../../lib/game/drapes";
 import { AUTO_ADVANCE_MS, CAMERA_PAN_MS, drawRevealDelays, RETURN_PAN_FALLBACK_MARGIN_MS, RUNWAY_SCENE_MS } from "../../../lib/game/reveal";
@@ -10,6 +10,8 @@ import { JUDGE_IDS, JUDGE_LABELS, type JudgeId } from "../../../lib/judge/judges
 import { RAISE_SCORE_VISIBLE_MS } from "../../../lib/judge-rig/data";
 import { playSfx } from "../../../lib/sound/engine";
 import { SCORE_DING_OFFSET_MS, scoreSoundId } from "../../../lib/sound/manifest";
+import { EmoteBalloons } from "./emote-reactions/emote-balloons";
+import { ScoreEmotePanel } from "./emote-reactions/score-emote-panel";
 import { JuryScene } from "./jury-scene";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { RoundScoreBadge } from "./round-score-badge";
@@ -32,7 +34,6 @@ export function ParticipantReveal({
   introDelayMs = 0,
   holdJuryRigs = false,
   returnToRunway,
-  onShowFrame,
   onScoreShown,
   onScoresDone,
   onDone,
@@ -49,9 +50,7 @@ export function ParticipantReveal({
   /** 무대 커튼이 아직 올라가는 중이면 true. 그동안 심사위원 리그(무거운 텍스처 올리기)를 만들지 않는다. */
   holdJuryRigs?: boolean;
   returnToRunway: boolean;
-  /** 쇼 화면 틀(런웨이·심사석을 담는 상자)이 생기고 없어질 때. 공유 채팅 층을 이 틀 위에 맞춰 겹친다. */
-  onShowFrame?: (frame: HTMLDivElement | null) => void;
-  /** 팻말 점수가 보이게 됐을 때(카운터에 더하는 시점). 연출 전용 반응(채팅)에 쓴다. */
+  /** 팻말 점수가 보이게 됐을 때(카운터에 더하는 시점). 연출 전용 반응(이모티콘)에 쓴다. */
   onScoreShown?: (judgeId: JudgeId, score: number) => void;
   /** 5명이 모두 공개되고 카운터가 멈췄을 때. */
   onScoresDone?: (total: number) => void;
@@ -70,11 +69,6 @@ export function ParticipantReveal({
   const showFrameRef = useRef<HTMLDivElement>(null);
   const advancedRef = useRef(false);
   const reducedMotion = usePrefersReducedMotion();
-  const reportShowFrame = useEffectEvent((frame: HTMLDivElement | null) => onShowFrame?.(frame));
-  useLayoutEffect(() => {
-    reportShowFrame(showFrameRef.current);
-    return () => reportShowFrame(null);
-  }, []);
   const runwayVisible = stage === "runway" || stage === "return";
 
   const raisedSet = new Set(raised);
@@ -213,14 +207,14 @@ export function ParticipantReveal({
     <Screen tone="dark" curtain top={hud} topWide={lineup}>
       {/* 쇼 화면: 런웨이와 심사석을 나란히 두고, 워킹이 끝나면 왼쪽으로 밀어 심사석을 비춘다.
           높이 하한은 폭에 비례시켜, 짧은 창에서도 런웨이 그림(세로로 긴 비율)의 원형 단이 잘리지 않게 한다(대신 화면이 스크롤된다). */}
-      <div ref={showFrameRef} className="relative h-[min(132vw,calc(100dvh-15.5rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+      <div ref={showFrameRef} className="relative h-[min(132vw,calc(100dvh-18rem),600px)] min-h-[min(112vw,30rem)] overflow-hidden rounded-[1.75rem] bg-night shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
         <div
           className="show-track"
           style={{ transform: trackTransform }}
           onTransitionEnd={handleTransitionEnd}
         >
           <div className="relative" aria-hidden={!runwayVisible}>
-            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
+            <RunwayScene outfit={outfit} lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} behindModel={<EmoteBalloons />} />
             <ShowValance />
             <div className="pointer-events-none absolute inset-0">
               <RunwayForeground lookNumber={lookNumber} delayMs={introDelayMs} showModel={showModel} />
@@ -236,6 +230,7 @@ export function ParticipantReveal({
               napPhase={juryNapPhase}
               audiencePhase={audiencePhase}
               holdRigs={holdJuryRigs}
+              behindJudges={<EmoteBalloons />}
             />
             <ShowValance phase={juryCurtainPhase} />
             <RoundScoreBadge value={roundDisplay} />
@@ -255,8 +250,8 @@ export function ParticipantReveal({
         )}
       </div>
 
-      {/* 참가자와 누적 총점 */}
-      <div className="mt-3 flex items-center gap-3 rounded-[1.5rem] bg-white/[0.07] px-3 py-2.5">
+      {/* 아래 점수판: 왼쪽 위 탭으로 참가자와 누적 총점(점수) / 이모티콘 버튼을 바꿔 본다. */}
+      <ScoreEmotePanel>
         <ParticipantAvatar participant={participant} size="md" />
         <div className="min-w-0 flex-1">
           <p className="ui-label text-[0.6rem] text-gold">Look {look}</p>
@@ -268,7 +263,7 @@ export function ParticipantReveal({
             {display}
           </p>
         </div>
-      </div>
+      </ScoreEmotePanel>
 
       {/* 화면 낭독기: 팻말이 오를 때마다 점수를, 끝나면 이번 코디 점수와 누적 총점을 알린다. */}
       <p className="sr-only" aria-live="polite">

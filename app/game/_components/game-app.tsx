@@ -21,7 +21,7 @@ import { clearGame, loadGame, saveGame } from "../../../lib/game/storage";
 import type { GameState, ParticipantId } from "../../../lib/game/types";
 import { judgeImageSources } from "../../../lib/judge-rig/data";
 import { CancelNotice, type CancelKind } from "./cancel-notice";
-import { EmoteChatProvider } from "./emote-chat/chat-provider";
+import { EmoteReactionsProvider } from "./emote-reactions/emote-provider";
 import { JudgingPhase } from "./judging-phase";
 import { preloadJudgeImages } from "./judge-rig/engine";
 import { MatchingPhase } from "./matching-phase";
@@ -169,7 +169,7 @@ function GameRoot() {
   const phaseKey = `${state.phase}-${state.rounds.length}`;
 
   // 심사 연출 공유 채팅은 게임 하나 동안 이어진다(메모리에만, 저장하지 않음).
-  return <EmoteChatProvider participants={state.participants}>{renderPhase()}</EmoteChatProvider>;
+  return <EmoteReactionsProvider participants={state.participants}>{renderPhase()}</EmoteReactionsProvider>;
 
   function renderPhase() {
     switch (state.phase) {
