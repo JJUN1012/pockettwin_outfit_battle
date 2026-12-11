@@ -107,15 +107,16 @@
   animation-direction: alternate;
 }
 .emote-balloon-char {
-  font-size: 2.1rem;
+  /* 처음 2.1rem의 70% */
+  font-size: 1.47rem;
   line-height: 1;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
 }
 /* 풍선 끈: 아래로 늘어진 가는 실 */
 .emote-balloon-string {
   width: 1px;
-  height: 1.1rem;
-  margin-top: -0.1rem;
+  height: 0.77rem;
+  margin-top: -0.07rem;
   background: linear-gradient(180deg, rgba(255, 240, 215, 0.7), rgba(255, 240, 215, 0));
   transform-origin: top;
   transform: rotate(var(--tilt, 0deg));
