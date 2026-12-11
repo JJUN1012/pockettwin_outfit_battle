@@ -36,10 +36,7 @@ function PodiumStep({ standings, step }: { standings: Standing[]; step: (typeof 
   useEffect(() => {
     if (!hasPlacement) return;
     const timer = setTimeout(() => {
-      if (isWinner) {
-        playSfx("winner");
-        playSfx("confetti");
-      } else playSfx("podiumPlace");
+      playSfx(isWinner ? "winner" : "podiumPlace");
     }, avatarDelay * 1000);
     return () => clearTimeout(timer);
   }, [avatarDelay, hasPlacement, isWinner]);
@@ -91,10 +88,7 @@ export function PodiumPhase({ state, onHome }: { state: GameState; onHome: () =>
       bottom={
         <button
           type="button"
-          onClick={() => {
-            playSfx("home");
-            onHome();
-          }}
+          onClick={onHome}
           className="ui-btn ui-btn-light w-full text-lg"
         >
           처음으로
