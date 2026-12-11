@@ -61,8 +61,8 @@ function Valance({ velvet, phase = 0 }: { velvet: string; phase?: number }) {
       </clipPath>
       {/* 물결 위치와 상관없이 원래 -20 ~ 420 범위에 그라디언트를 칠한다. */}
       <rect x={-halfPeriod} width={DRAPES_VIEW_W + VALANCE_PERIOD} height={VALANCE_BOTTOM} fill={velvet} clipPath={`url(#${clipId})`} />
-      <path d="M0 22 H400" stroke="#c9a35c" strokeWidth="1.6" strokeOpacity="0.85" />
-      <path d="M0 26 H400" stroke="#c9a35c" strokeWidth="0.6" strokeOpacity="0.5" strokeDasharray="1.5 3" />
+      <path d="M0 22 H400" stroke="#c9a35c" strokeWidth="1.6" strokeOpacity="0.5" />
+      <path d="M0 26 H400" stroke="#c9a35c" strokeWidth="0.6" strokeOpacity="0.3" strokeDasharray="1.5 3" />
     </g>
   );
 }
@@ -79,9 +79,9 @@ export function ShowValance({ phase = 0 }: { phase?: number }) {
     >
       <defs>
         <linearGradient id={velvetId} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#5e0f22" />
-          <stop offset="0.5" stopColor="#9b2340" />
-          <stop offset="1" stopColor="#6a1328" />
+          <stop offset="0" stopColor="#47111d" />
+          <stop offset="0.5" stopColor="#741d32" />
+          <stop offset="1" stopColor="#511423" />
         </linearGradient>
       </defs>
       <Valance velvet={velvet} phase={phase} />

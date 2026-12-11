@@ -54,12 +54,12 @@ function Camera({ flip = false, flashDelays }: { flip?: boolean; flashDelays: nu
             fill="url(#flash)"
           />
         ))}
-        <rect x="-4" y="-25" width="20" height="9" rx="2" fill="#2a2638" stroke="#4a4462" strokeWidth="1" />
-        <rect x="-22" y="-16" width="44" height="28" rx="6" fill="#1d1a2b" stroke="#4a4462" strokeWidth="1.2" />
-        <rect x="14" y="-11" width="22" height="18" rx="4" fill="#26223a" stroke="#4a4462" strokeWidth="1.2" />
-        <circle cx="36" cy="-2" r="8" fill="#0d0b18" stroke="#6a6290" strokeWidth="1.4" />
-        <circle cx="34" cy="-4" r="2.4" fill="#fff" fillOpacity="0.5" />
-        <circle cx="-12" cy="-9" r="2" fill="#e0566f" />
+        <rect x="-4" y="-25" width="20" height="9" rx="2" fill="#141120" stroke="#1d1a2a" strokeWidth="0.6" strokeOpacity="0.5" />
+        <rect x="-22" y="-16" width="44" height="28" rx="6" fill="#100e1a" stroke="#1d1a2a" strokeWidth="0.6" strokeOpacity="0.5" />
+        <rect x="14" y="-11" width="22" height="18" rx="4" fill="#13111e" stroke="#1d1a2a" strokeWidth="0.6" strokeOpacity="0.5" />
+        <circle cx="36" cy="-2" r="8" fill="#08070f" stroke="#25213a" strokeWidth="0.7" strokeOpacity="0.6" />
+        <circle cx="34" cy="-4" r="2.4" fill="#fff" fillOpacity="0.16" />
+        <circle cx="-12" cy="-9" r="2" fill="#7a2e3e" opacity="0.7" />
       </g>
     </g>
   );
@@ -122,13 +122,23 @@ export function RunwayScene({ outfit, lookNumber, delayMs = 0, showModel = true 
           <stop offset="0" stopColor="#fff7e6" />
           <stop offset="1" stopColor="#f1c986" />
         </linearGradient>
-        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="beamOuter" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff3dc" stopOpacity="0" />
-          <stop offset="0.35" stopColor="#fff3dc" stopOpacity="0.1" />
-          <stop offset="1" stopColor="#fff3dc" stopOpacity="0.16" />
+          <stop offset="0.3" stopColor="#fff3dc" stopOpacity="0.08" />
+          <stop offset="0.85" stopColor="#fff3dc" stopOpacity="0.13" />
+          <stop offset="1" stopColor="#fff3dc" stopOpacity="0.05" />
         </linearGradient>
+        <linearGradient id="beamCore" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff3dc" stopOpacity="0" />
+          <stop offset="0.3" stopColor="#fff3dc" stopOpacity="0.11" />
+          <stop offset="0.85" stopColor="#fff3dc" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#fff3dc" stopOpacity="0.06" />
+        </linearGradient>
+        <filter id="beamSoft" x="-25%" y="-10%" width="150%" height="120%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
         <radialGradient id="pool">
-          <stop offset="0" stopColor="#fff3dc" stopOpacity="0.32" />
+          <stop offset="0" stopColor="#fff3dc" stopOpacity="0.34" />
           <stop offset="1" stopColor="#fff3dc" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="doorGlow">
@@ -172,8 +182,8 @@ export function RunwayScene({ outfit, lookNumber, delayMs = 0, showModel = true 
         d={`M${cx - rx} ${cy} V${cy + depth} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy + depth} V${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy} Z`}
         fill="url(#stageSide)"
       />
-      <path d={`M${cx - rx} ${cy + depth} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy + depth}`} fill="none" stroke="#c9a35c" strokeOpacity="0.5" strokeWidth="1.2" />
-      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#stageTop)" stroke="#c9a35c" strokeOpacity="0.75" strokeWidth="1.4" />
+      <path d={`M${cx - rx} ${cy + depth} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy + depth}`} fill="none" stroke="#c9a35c" strokeOpacity="0.22" strokeWidth="0.8" />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#stageTop)" stroke="#c9a35c" strokeOpacity="0.32" strokeWidth="0.9" />
       {(["left", "right"] as const).flatMap((side) =>
         edgeBulbs(side).map(({ x, y, r, opacity }) => (
           <circle key={`${side}-${x}`} cx={x} cy={y} r={r} fill="#ffe6b0" opacity={opacity} />
@@ -181,8 +191,19 @@ export function RunwayScene({ outfit, lookNumber, delayMs = 0, showModel = true 
       )}
 
       {/* 위에서 내려오는 조명과 단 위의 빛 웅덩이 */}
-      <path d={`M182 0 L218 0 L${cx + rx + 6} ${cy} L${cx - rx - 6} ${cy} Z`} fill="url(#beam)" style={{ mixBlendMode: "screen" }} />
-      <ellipse cx={cx} cy={cy} rx={rx - 12} ry={ry - 6} fill="url(#pool)" />
+      <path
+        d={`M182 0 L218 0 L${cx + rx + 6} ${cy} L${cx - rx - 6} ${cy} Z`}
+        fill="url(#beamOuter)"
+        filter="url(#beamSoft)"
+        style={{ mixBlendMode: "screen" }}
+      />
+      <path
+        d={`M190 0 L210 0 L${cx + rx * 0.62} ${cy} L${cx - rx * 0.62} ${cy} Z`}
+        fill="url(#beamCore)"
+        filter="url(#beamSoft)"
+        style={{ mixBlendMode: "screen" }}
+      />
+      <ellipse cx={cx} cy={cy} rx={rx - 12} ry={ry - 6} fill="url(#pool)" filter="url(#beamSoft)" />
 
       {/* 모델: 문에서 걸어 나와 원형 단에서 포즈를 취하고 그대로 서 있는다 */}
       {showModel && (
