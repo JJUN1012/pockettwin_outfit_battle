@@ -177,7 +177,7 @@ float laceStretch() {
 }
 
 /* 아랫단 레이스(미리 곱한 알파). p는 천 좌표(p.y > 1), yh는 천 아래 끝에서 잰 px.
-   모양: 위 0.8rem 띠(#6f1229→#a32540) + 2rem마다 반지름 0.95rem 반원 물결 + 0.78rem 금색 줄 + 그림자(0 4px 6px, 0.45). */
+   모양: 위 0.8rem 띠(#521222→#7a1f33) + 2rem마다 반지름 0.95rem 반원 물결 + 0.78rem 금색 줄 + 그림자(0 4px 6px, 0.45). */
 vec4 lace(vec2 p, float yh) {
   float R = uRem;
   float aa = 1.0 / uDpr;
@@ -187,8 +187,8 @@ vec4 lace(vec2 p, float yh) {
   float y = yh / laceStretch();
   float tile = mod(xh, 2.0 * R) - R;
 
-  vec3 dark = vec3(0.435, 0.071, 0.161);
-  vec3 velvet = vec3(0.639, 0.145, 0.251);
+  vec3 dark = vec3(0.322, 0.071, 0.133);
+  vec3 velvet = vec3(0.478, 0.122, 0.200);
   float bandA = 1.0 - smoothstep(0.8 * R - 0.5 * aa, 0.8 * R + 0.5 * aa, y);
   vec3 bandCol = mix(dark, velvet, clamp(y / (0.8 * R), 0.0, 1.0));
   float dy = y - 0.75 * R;
@@ -200,11 +200,11 @@ vec4 lace(vec2 p, float yh) {
   float gather = folds(vec2(p.x - sway(vec2(p.x, 1.0)), 1.0));
   premul *= 1.0 + 0.1 * uCalm * clamp(gather, -1.0, 1.0);
 
-  // 금색 줄: 가운데 70%는 진하고 양 끝 15%에서 사라진다.
+  // 금색 줄: 가운데 70%는 불투명도가 일정하고 양 끝 15%에서 사라진다.
   float u = xh / hemW;
   float fade = clamp(u / 0.15, 0.0, 1.0) * clamp((1.0 - u) / 0.15, 0.0, 1.0);
   float lineTop = 0.78 * R;
-  float lineA = 0.8 * fade * smoothstep(lineTop - 0.5 * aa, lineTop + 0.5 * aa, y) * (1.0 - smoothstep(lineTop + 2.0 - 0.5 * aa, lineTop + 2.0 + 0.5 * aa, y));
+  float lineA = 0.5 * fade * smoothstep(lineTop - 0.5 * aa, lineTop + 0.5 * aa, y) * (1.0 - smoothstep(lineTop + 2.0 - 0.5 * aa, lineTop + 2.0 + 0.5 * aa, y));
   premul = vec3(0.788, 0.639, 0.361) * lineA + premul * (1.0 - lineA);
   float alpha = lineA + shapeA * (1.0 - lineA);
 

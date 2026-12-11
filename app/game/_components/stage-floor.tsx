@@ -39,7 +39,7 @@ export function AudienceRow({ phase = 0 }: { phase?: number }) {
         return (
           <g key={`${k}-${index}`}>
             <ellipse cx={x} cy={y + 22} rx="19" ry="14" fill="#0a0815" />
-            <circle cx={x} cy={y} r="11" fill="#0a0815" stroke="#c9a35c" strokeOpacity="0.16" strokeWidth="1" />
+            <circle cx={x} cy={y} r="11" fill="#0a0815" stroke="#2a2440" strokeOpacity="0.45" strokeWidth="0.8" />
           </g>
         );
       }))}

@@ -301,8 +301,8 @@ body {
   inset: 0 0 auto 0;
   height: 2.1rem;
   background:
-    radial-gradient(circle at 50% 0, #a32540 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
-    linear-gradient(180deg, #6f1229, #a32540 0.8rem, transparent 0.8rem);
+    radial-gradient(circle at 50% 0, #7a1f33 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
+    linear-gradient(180deg, #521222, #7a1f33 0.8rem, transparent 0.8rem);
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
   pointer-events: none;
 }
@@ -314,7 +314,7 @@ body {
   top: 0.78rem;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent);
-  opacity: 0.8;
+  opacity: 0.5;
 }
 
 /* ───────── 무대 커튼 (화면 전환) ─────────
@@ -390,8 +390,8 @@ body {
   transform-origin: top center;
   height: 2.1rem;
   background:
-    radial-gradient(circle at 50% 0, #a32540 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
-    linear-gradient(180deg, #6f1229, #a32540 0.8rem, transparent 0.8rem);
+    radial-gradient(circle at 50% 0, #7a1f33 0 0.95rem, transparent 1rem) 0 0.75rem / 2rem 1.35rem repeat-x,
+    linear-gradient(180deg, #521222, #7a1f33 0.8rem, transparent 0.8rem);
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
 }
 .stage-curtain-hem::after {
@@ -402,7 +402,7 @@ body {
   top: 0.78rem;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent);
-  opacity: 0.8;
+  opacity: 0.5;
 }
 .stage-curtain-cloth[data-motion] .stage-curtain-fold,
 .stage-curtain-cloth[data-motion="drop"] .stage-curtain-hem,
