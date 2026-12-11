@@ -1,7 +1,6 @@
 import {
   clampVolume,
   MUSIC_BUS_GAIN,
-  MUSIC_FADE_MS,
   parseSoundPref,
   parseVolumePref,
   SFX_BUS_GAIN,
@@ -13,13 +12,13 @@ import {
   type SfxId,
   type SoundId,
 } from "./manifest";
-import { musicLoopEnd, selectMusic, type MusicRequest } from "./music";
+import { equalPowerFadePoints, musicFadeInSec, musicFadeOutSec, musicLoopEnd, selectMusic, type MusicRequest } from "./music";
 import { isSfxOnTime } from "./sfx";
 
 type AudioGraph = { context: AudioContext; master: GainNode; music: GainNode; sfx: GainNode };
 type Track = { source: AudioBufferSourceNode; gain: GainNode };
 
-const MUSIC_FADE_SEC = MUSIC_FADE_MS / 1000;
+const MUSIC_FADE_STEPS = 16;
 const MUTE_FADE_SEC = 0.05;
 const loadingBuffers = new Map<SoundId, Promise<AudioBuffer | null>>();
 const readyBuffers = new Map<SoundId, AudioBuffer>();
@@ -29,7 +28,7 @@ const volumeListeners = new Set<() => void>();
 
 let graph: AudioGraph | undefined;
 let requestedMusic: MusicRequest | null = null;
-let playingMusic: Track | undefined;
+let playingMusic: (Track & { id: MusicId }) | undefined;
 let muteOverride: boolean | undefined;
 let volumeOverride: number | undefined;
 let observingStorage = false;
@@ -71,6 +70,21 @@ function rampGain(gain: AudioParam, value: number, now: number, duration: number
   gain.linearRampToValueAtTime(value, now + duration);
 }
 
+function fadeMusicGain(gain: AudioParam, to: number, now: number, duration: number) {
+  const from = gain.value;
+  if (typeof gain.cancelAndHoldAtTime === "function") {
+    gain.cancelAndHoldAtTime(now);
+  } else {
+    gain.cancelScheduledValues(now);
+  }
+  // Anchor the first ramp at now even if the previous fade already finished.
+  gain.setValueAtTime(from, now);
+  const points = equalPowerFadePoints(from, to, MUSIC_FADE_STEPS);
+  points.forEach((point, index) => {
+    gain.linearRampToValueAtTime(point, now + duration * ((index + 1) / MUSIC_FADE_STEPS));
+  });
+}
+
 function createTrack(context: AudioContext, bus: GainNode, buffer: AudioBuffer, initialGain: number): Track {
   const source = context.createBufferSource();
   const gain = context.createGain();
@@ -93,7 +107,7 @@ async function startMusic(audio: AudioGraph, request: MusicRequest) {
   if (!buffer || requestedMusic !== request) return;
 
   try {
-    const track = createTrack(context, music, buffer, 0);
+    const track = { ...createTrack(context, music, buffer, 0), id };
     const definition = SOUNDS[id];
     track.source.loop = definition.loop;
     if (definition.loop) {
@@ -110,8 +124,7 @@ async function startMusic(audio: AudioGraph, request: MusicRequest) {
       requestedMusic = null;
     };
     const now = context.currentTime;
-    track.gain.gain.setValueAtTime(0, now);
-    track.gain.gain.linearRampToValueAtTime(definition.gain, now + MUSIC_FADE_SEC);
+    fadeMusicGain(track.gain.gain, definition.gain, now, musicFadeInSec(definition));
     track.source.start(now);
     playingMusic = track;
   } catch (error) {
@@ -124,10 +137,11 @@ function fadeOutMusic(context: AudioContext) {
   if (!track) return;
   playingMusic = undefined;
   const now = context.currentTime;
+  const fadeOutSec = musicFadeOutSec(SOUNDS[track.id]);
   try {
     // Schedule the stop on the audio clock so it also pauses with the context.
-    track.source.stop(now + MUSIC_FADE_SEC);
-    rampGain(track.gain.gain, 0, now, MUSIC_FADE_SEC);
+    track.source.stop(now + fadeOutSec);
+    fadeMusicGain(track.gain.gain, 0, now, fadeOutSec);
   } catch (error) {
     warn("Could not fade out music", error);
   }

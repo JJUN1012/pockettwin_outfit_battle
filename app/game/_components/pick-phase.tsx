@@ -5,7 +5,7 @@ import { findOutfit, outfitLabel, OUTFITS } from "../../../data/outfits";
 import { currentRound, currentTheme, nextEmptySeat, roundNumber } from "../../../lib/game/flow";
 import { SCREEN_SLIDE_IN_MS, STAGE_CURTAIN_DROP_MS } from "../../../lib/game/transitions";
 import { PARTICIPANT_COUNT, type GameState, type ParticipantId } from "../../../lib/game/types";
-import { playSfx } from "../../../lib/sound/engine";
+import { playSfx, setMusic } from "../../../lib/sound/engine";
 import { OutfitImage } from "./outfit-image";
 import { ParticipantAvatar, ParticipantName } from "./participant-avatar";
 import { ThemeHud } from "./round-badge";
@@ -70,6 +70,7 @@ export function PickPhase({
       if (requestedRef.current) return;
       submittedRef.current = false;
       setSubmitting(false);
+      setMusic("dressing");
     };
   }, [submitting]);
 
@@ -95,6 +96,7 @@ export function PickPhase({
     if (!allFilled || submittedRef.current) return;
     submittedRef.current = true;
     setSubmitting(true);
+    setMusic("backstage");
   }
 
   return (

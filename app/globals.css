@@ -348,11 +348,11 @@ body {
   margin-inline: -3px;
   transform-origin: top center;
   background: linear-gradient(90deg,
-    transparent, #5a0e20 10%, #80192f 26%,
-    color-mix(in srgb, #b02a49 var(--fold-light), #5a0e20) 49%,
-    #8c1c34 68%, #5a0e20 90%, transparent);
+    transparent, #5a0e20 10%, #7a1a30 28%,
+    color-mix(in srgb, #94283f var(--fold-light), #5a0e20) 50%,
+    #80192f 70%, #5a0e20 90%, transparent);
 }
-/* WebGL 벨벳 천(curtain-cloth.ts)이 붙으면 CSS 주름 천과 아랫단은 숨긴다. 캔버스가 천과 레이스를 함께 그린다.
+/* WebGL 스웨이드 천(curtain-cloth.ts)이 붙으면 CSS 주름 천과 아랫단은 숨긴다. 캔버스가 천과 레이스를 함께 그린다.
    캔버스 크기는 stage-curtain.tsx가 정한다(주름 천 폭 × 천 + 아랫단 + 그림자 여유). */
 .stage-curtain-canvas {
   position: absolute;
@@ -375,7 +375,7 @@ body {
   pointer-events: none;
 }
 .stage-curtain-folds::before {
-  opacity: 0.13;
+  opacity: 0.18;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .07' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h180v180H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
   mix-blend-mode: soft-light;
 }
