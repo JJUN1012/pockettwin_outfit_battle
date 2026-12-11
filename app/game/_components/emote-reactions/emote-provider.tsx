@@ -41,6 +41,12 @@ type EmoteContextValue = {
   floated: FloatedEmotes;
   tab: PanelTab;
   setTab: (tab: PanelTab) => void;
+  /**
+   * 점수판이 참가자마다 다시 만들어질 때 키보드 초점을 이어 준다. 사라지는 점수판 안에 초점이 있었으면
+   * 그 버튼의 data-focus-key를 적어 두고(rememberPanelFocus), 새 점수판이 꺼내 같은 버튼에 초점을 돌려준다(takePanelFocus).
+   */
+  rememberPanelFocus: (key: string | null) => void;
+  takePanelFocus: () => string | null;
   /** 플레이어가 이모티콘을 보낸다. 이번 참가자 동안 이미 떠오른 종류면 띄우지 않고 false. */
   sendEmote: (emoteId: EmoteId) => boolean;
   notifyShow: (event: ShowEvent) => void;
@@ -65,6 +71,15 @@ export function EmoteReactionsProvider({ participants, children }: { participant
   const [balloons, setBalloons] = useState<Balloon[]>([]);
   const [floated, setFloated] = useState<FloatedEmotes>(() => new Map());
   const [tab, setTab] = useState<PanelTab>("score");
+  const panelFocusRef = useRef<string | null>(null);
+  const rememberPanelFocus = useCallback((key: string | null) => {
+    panelFocusRef.current = key;
+  }, []);
+  const takePanelFocus = useCallback(() => {
+    const key = panelFocusRef.current;
+    panelFocusRef.current = null;
+    return key;
+  }, []);
 
   const nextIdRef = useRef(1);
   const floatedRef = useRef<FloatedEmotes>(new Map());
@@ -159,8 +174,8 @@ export function EmoteReactionsProvider({ participants, children }: { participant
   }, [clearBotTimers]);
 
   const value = useMemo<EmoteContextValue>(
-    () => ({ participants, playerId, balloons, floated, tab, setTab, sendEmote, notifyShow, cancelPending }),
-    [participants, playerId, balloons, floated, tab, sendEmote, notifyShow, cancelPending],
+    () => ({ participants, playerId, balloons, floated, tab, setTab, rememberPanelFocus, takePanelFocus, sendEmote, notifyShow, cancelPending }),
+    [participants, playerId, balloons, floated, tab, rememberPanelFocus, takePanelFocus, sendEmote, notifyShow, cancelPending],
   );
 
   return <EmoteContext.Provider value={value}>{children}</EmoteContext.Provider>;
