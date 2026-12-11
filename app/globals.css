@@ -86,6 +86,22 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .theme-title-marquee[data-overflow] {
+    --marquee-fade-left: 0.4rem;
+    --marquee-fade-right: 14px;
+    margin-left: calc(-1 * var(--marquee-fade-left));
+    text-overflow: clip;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--marquee-fade-left), #000 calc(100% - var(--marquee-fade-right)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--marquee-fade-left), #000 calc(100% - var(--marquee-fade-right)), transparent);
+  }
+
+  .theme-title-marquee[data-overflow] > span {
+    padding-left: var(--marquee-fade-left);
+    padding-right: var(--marquee-fade-right);
+  }
+}
+
 body {
   color: var(--foreground);
   font-family: var(--font-sans);
