@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "outfits": "node scripts/generate-outfits.mjs",
+    "outfits": "node scripts/generate-outfits.mjs && node scripts/optimize-outfits.mjs",
     "predev": "npm run outfits",
     "dev": "next dev",
     "prebuild": "npm run outfits",
