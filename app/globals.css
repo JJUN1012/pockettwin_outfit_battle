@@ -95,6 +95,21 @@ body {
   /* 휴대폰 화면 바깥(데스크톱)의 배경 */
   background: #e8e1d7;
   -webkit-tap-highlight-color: transparent;
+  /* 게임 화면 글씨가 드래그나 길게 누르기로 선택되지 않게 한다. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+img {
+  -webkit-user-drag: none;
 }
 
 /*

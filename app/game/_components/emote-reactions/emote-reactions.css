@@ -55,17 +55,31 @@
 }
 /* 프로필 양 끝에서는 바깥쪽 모서리를 맞추고, 꼬리는 아바타 가운데를 가리킨다. */
 .emote-bubble {
+  --bubble-background: rgba(33, 28, 59, 0.88);
+  --bubble-border: rgba(251, 247, 241, 0.22);
   --bubble-extra-width: 0.25rem;
   --bubble-tail-x: 50%;
+  --bubble-tail-size: 0.5rem;
+  --bubble-tail-half-width: calc(var(--bubble-tail-size) * 0.7071);
   position: absolute;
   top: calc(100% + 0.25rem);
   left: 50%;
   translate: -50% 0;
   width: calc(100% + var(--bubble-extra-width));
-  padding: 0.25rem;
+  padding: calc(0.25rem - 1px);
+  border: 1px solid var(--bubble-border);
+  border-top-color: transparent;
   border-radius: 0.6rem;
-  background: var(--color-cream);
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.25);
+  /* 꼬리가 붙는 구간을 비워 윗선이 꼬리를 가로지르지 않게 한다. */
+  background:
+    linear-gradient(
+      to right,
+      var(--bubble-border) calc(var(--bubble-tail-x) - var(--bubble-tail-half-width)),
+      transparent 0 calc(var(--bubble-tail-x) + var(--bubble-tail-half-width)),
+      var(--bubble-border) 0
+    ) top / 100% 1px no-repeat border-box,
+    var(--bubble-background);
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.5);
   font-size: 1.1rem;
   line-height: 1;
   text-align: center;
@@ -87,12 +101,17 @@
 }
 .emote-bubble-tail {
   position: absolute;
-  bottom: 100%;
+  top: -1px;
   left: var(--bubble-tail-x);
-  translate: -50% 0;
-  border: 0.25rem solid transparent;
-  border-top: 0;
-  border-bottom-color: var(--color-cream);
+  width: var(--bubble-tail-size);
+  height: var(--bubble-tail-size);
+  translate: -50% -50%;
+  rotate: 45deg;
+  background: var(--bubble-background);
+  border-top: 1px solid var(--bubble-border);
+  border-left: 1px solid var(--bubble-border);
+  /* 반투명 바탕이 겹쳐 진해지지 않도록 윗부분만 그린다. */
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .emote-bubble[data-reduced-motion="true"] {
   animation-name: none;
