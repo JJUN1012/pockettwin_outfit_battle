@@ -22,8 +22,8 @@ it("registers unique non-blank titles", () => {
   expect(new Set(titles).size).toBe(titles.length);
 });
 
-it("registers 137 drawable themes", () => {
-  expect(drawableThemes).toHaveLength(137);
+it("registers 140 drawable themes", () => {
+  expect(drawableThemes).toHaveLength(140);
 });
 
 it.each([0, 0.999])("draws distinct registered non-sample themes with random value %f", (random) => {
@@ -35,7 +35,7 @@ it.each([0, 0.999])("draws distinct registered non-sample themes with random val
 
 it("uses the injected random source to select themes in draw order", () => {
   expect(drawThemes(3, () => 0.999).map(({ id }) => id)).toEqual([
-    "fairy-tale-newlywed-morning", "cheer-second", "dino-last-supper",
+    "heavy-snow-first-date", "cheer-second", "dino-last-supper",
   ]);
 });
 
