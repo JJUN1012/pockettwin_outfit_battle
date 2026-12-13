@@ -145,6 +145,10 @@ export const THEMES: readonly Theme[] = [
   { id: "caught-cheating-civil-exam", title: "과거 시험 커닝 페이퍼를 들킨 선비" },
   { id: "palace-ball-treasure-hunt", title: "궁전 무도회에서 춤 대신 보물찾기" },
   { id: "fairy-tale-newlywed-morning", title: "동화 속 결말 이후 신혼 첫날 아침" },
+  // 보편적인 주제 (2026-12-13)
+  { id: "fairy-forest-festival-invite", title: "요정의 숲 축제에 초대받았다" },
+  { id: "first-school-day-reunion-walk", title: "방학 끝나고 처음 만나는 개학 첫날 등굣길" },
+  { id: "heavy-snow-first-date", title: "함박눈 내리는 날 첫 데이트" },
   // battle-contract.json 샘플 화면용 주제
   { id: "late-mage", title: "지각한 마법학교 학생", sample: true },
 ];
